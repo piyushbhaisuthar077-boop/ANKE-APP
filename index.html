@@ -43,6 +43,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Anke OS" />
 
+    <!-- Google Identity Services (Client-Side OAuth 2.0 for Personal Google Drive Sync) -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
     <!-- Schema.org JSON-LD Structured Data: SoftwareApplication & Karma Accounts -->
     <script type="application/ld+json">
     {
@@ -900,7 +903,7 @@
             id="entry-minimal-card"
             class="w-full max-w-[460px] bg-[#FFFFFF] border border-[#DFD8C8] rounded-lg p-7 sm:p-8"
           >
-            <!-- CASE A: Fresh User (0 Companies in Local Storage) -->
+            <!-- CASE A: Fresh User (0 Companies in Local Storage & Drive) -->
             <div id="entry-empty-state" class="flex flex-col items-stretch text-center">
               <h2 class="text-base sm:text-[17px] font-semibold text-[#333333] tracking-tight mb-6">
                 Select how you want to begin
@@ -917,10 +920,17 @@
 
                 <button
                   type="button"
-                  id="entry-fetch-drive-btn"
-                  class="w-full py-3 px-4 rounded-md bg-[#FFFFFF] hover:bg-[#F7F3EA] text-[#333333] border border-[#333333] text-sm font-semibold tracking-wide transition-colors cursor-pointer"
+                  id="entry-empty-connect-gdrive-btn"
+                  data-gdrive-connect="true"
+                  class="w-full py-3 px-4 rounded-md bg-[#FFFFFF] hover:bg-[#F7F3EA] text-[#333333] border border-[#333333] text-sm font-semibold tracking-wide transition-colors cursor-pointer inline-flex items-center justify-center gap-2.5"
                 >
-                  Fetch Data from Google Drive
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                    <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                    <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                    <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                  </svg>
+                  <span>Connect Google Drive</span>
                 </button>
               </div>
 
@@ -935,7 +945,7 @@
               </div>
             </div>
 
-            <!-- CASE B: Existing Companies Saved Locally -->
+            <!-- CASE B: Existing Companies (Local & Google Drive Anke_Cloud_OS_Vault) -->
             <div id="entry-existing-state" class="hidden flex flex-col items-stretch">
               <div class="flex items-center justify-between mb-4">
                 <h2 class="text-sm font-semibold text-[#333333] tracking-tight">
@@ -944,18 +954,18 @@
                 <span class="text-[11px] font-mono text-[#787166]">↑ / ↓ + Enter</span>
               </div>
 
-              <!-- Clean Minimal List: ONLY Company Name & Financial Year (Zero balances/tags) -->
+              <!-- Clean Minimal List: Company Name & Financial Year (+ subtle Drive sync cue) -->
               <div
                 id="entry-companies-list"
                 role="listbox"
-                aria-label="Saved Local Companies"
+                aria-label="Saved Local and Google Drive Companies"
                 class="space-y-2 max-h-[280px] overflow-y-auto"
               >
                 <!-- Populated dynamically by AnkeEntryGatewayController -->
               </div>
 
               <!-- Subtle Secondary Action Links Directly Below List -->
-              <div class="mt-6 pt-5 border-t border-[#DFD8C8] flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div class="mt-5 pt-4 border-t border-[#EFEAE0] flex flex-wrap items-center justify-between gap-3 text-xs">
                 <button
                   type="button"
                   id="entry-existing-create-btn"
@@ -965,12 +975,61 @@
                 </button>
                 <button
                   type="button"
-                  id="entry-existing-drive-btn"
+                  id="entry-existing-restore-json-btn"
                   class="font-medium text-[#5C5852] hover:text-[#333333] hover:underline underline-offset-4 cursor-pointer"
                 >
-                  Sync / Fetch from Google Drive
+                  Restore Backup (.json)
                 </button>
               </div>
+            </div>
+
+            <!-- Seamless Personal Google Drive Sync Strip (Merged into Company Gateway) -->
+            <div id="entry-gdrive-bar" class="mt-5 pt-4 border-t border-[#DFD8C8]">
+              <!-- Disconnected View (shown in Case B; Case A already displays primary Connect button above) -->
+              <div id="entry-gdrive-disconnected-row" class="hidden flex items-center justify-between gap-3">
+                <span class="text-xs text-[#5C5852]">Personal Google Drive Sync</span>
+                <button
+                  type="button"
+                  id="entry-connect-gdrive-btn"
+                  data-gdrive-connect="true"
+                  class="px-3 py-1.5 rounded-md bg-[#FFFFFF] hover:bg-[#F7F3EA] text-[#333333] border border-[#333333] text-xs font-semibold transition-colors cursor-pointer inline-flex items-center gap-2 shrink-0"
+                >
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                    <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+                    <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                    <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                  </svg>
+                  <span>Connect Google Drive</span>
+                </button>
+              </div>
+
+              <!-- Connected View (shown seamlessly in BOTH Case A and Case B once authorized) -->
+              <div id="entry-gdrive-connected-row" class="hidden rounded-md bg-[#F7F3EA] border border-[#DFD8C8] px-3 py-2.5 flex items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 rounded-full bg-[#2E5A44] shrink-0" aria-hidden="true"></span>
+                  <span id="entry-gdrive-email" class="font-medium text-[#333333] truncate">Connected</span>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    id="entry-gdrive-refresh-btn"
+                    class="text-[11px] font-semibold text-[#333333] hover:text-[#800000] hover:underline underline-offset-2 cursor-pointer"
+                  >
+                    Refresh
+                  </button>
+                  <button
+                    type="button"
+                    id="entry-gdrive-disconnect-btn"
+                    class="text-[11px] font-semibold text-[#800000] hover:underline underline-offset-2 cursor-pointer"
+                  >
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+
+              <!-- Subtle inline status/error cue (hidden when idle) -->
+              <p id="entry-gdrive-status-msg" class="hidden mt-2 text-[11px] text-[#5C5852] text-left"></p>
             </div>
           </div>
         </div>
@@ -1100,59 +1159,6 @@
           </div>
         </div>
 
-        <!-- PROGRESSIVE DISCLOSURE MODAL 2: Fetch from Google Drive / Local Restore -->
-        <div
-          id="entry-drive-fetch-modal"
-          class="hidden fixed inset-0 z-50 bg-[#1F1F1F]/60 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="entry-drive-modal-title"
-        >
-          <div class="w-full max-w-[460px] bg-[#FFFFFF] border border-[#DFD8C8] rounded-lg overflow-hidden">
-            <div class="bg-[#333333] text-[#FDFBF7] px-5 py-3.5 flex items-center justify-between">
-              <h2 id="entry-drive-modal-title" class="text-sm font-bold tracking-wide">
-                Fetch Data from Google Drive
-              </h2>
-              <button
-                type="button"
-                id="entry-drive-modal-close"
-                class="text-[#D6D1C7] hover:text-[#FDFBF7] text-sm font-mono cursor-pointer px-1"
-                aria-label="Close Google Drive Fetch dialog"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div class="p-6 space-y-4">
-              <div class="p-3.5 rounded bg-[#F7F3EA] border border-[#DFD8C8] text-xs space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="text-[#5C5852] font-medium">Google Drive Vault</span>
-                  <span id="entry-drive-link-state" class="font-mono font-semibold text-[#5C5852]">Not Connected</span>
-                </div>
-                <div id="entry-drive-revisions-list" class="space-y-1.5 text-[11px] text-[#5C5852]">
-                  Connect your Google Drive account to fetch encrypted company books, or restore an offline JSON backup.
-                </div>
-              </div>
-
-              <div class="space-y-2.5">
-                <button
-                  type="button"
-                  id="entry-connect-drive-btn"
-                  class="w-full py-2.5 px-4 rounded-md bg-[#800000] hover:bg-[#660000] text-[#FDFBF7] text-xs font-semibold tracking-wide transition-colors cursor-pointer"
-                >
-                  Open Google Drive Vault &amp; Sync
-                </button>
-                <button
-                  type="button"
-                  id="entry-modal-restore-json-btn"
-                  class="w-full py-2.5 px-4 rounded-md bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] text-[#333333] text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  Restore Local Backup (.json)
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
       </section>
 
       <!-- ======================================================================= -->
@@ -1362,7 +1368,6 @@
                 <span class="text-[10px] text-[#D4AF37]" aria-hidden="true">▾</span>
               </button>
               <div data-menu-panel="utilities" role="menu" class="hidden absolute right-0 mt-1 w-64 bg-[#FFFFFF] text-[#333333] border border-[#DFD8C8] rounded-md py-1 z-50">
-                <button type="button" role="menuitem" data-menubar-action="google-drive-vault" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Google Drive Backup</span><span class="font-mono text-[10px] text-[#2E5A44]">Sync</span></button>
                 <button type="button" id="anke-export-json-btn" role="menuitem" data-menubar-action="export-json" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Export JSON Backup</span><span class="font-mono text-[10px] text-[#666666]">.JSON</span></button>
                 <button type="button" id="anke-import-json-btn" role="menuitem" data-menubar-action="import-json" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Import JSON Backup</span><span class="font-mono text-[10px] text-[#666666]">Restore</span></button>
                 <div class="my-1 border-t border-[#DFD8C8]"></div>
@@ -1370,6 +1375,17 @@
                 <button type="button" role="menuitem" data-menubar-action="configure" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Configure Workspace</span><span class="font-mono text-[10px] text-[#666666]">F12</span></button>
               </div>
             </div>
+
+            <!-- Minimal Google Drive Sync Status Pill (Local Only / Syncing... / Drive Synced ✓) -->
+            <button
+              type="button"
+              id="anke-header-drive-pill"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#5C5C5C] bg-[#2B2B2B] hover:border-[#D4AF37] text-[11px] font-medium text-[#E8E2D6] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title="Click to connect your personal Google Drive for silent background sync"
+            >
+              <span id="anke-header-drive-dot" class="w-1.5 h-1.5 rounded-full bg-[#9B9488] shrink-0" aria-hidden="true"></span>
+              <span id="anke-header-drive-text">Local Only</span>
+            </button>
 
             <!-- Logged-in User Identity & Logout (Subtle Matte Charcoal Control) -->
             <div id="anke-menubar-user-wrap" class="hidden sm:inline-flex items-center gap-2 pl-2 ml-1 border-l border-[#4D4D4D] shrink-0">
@@ -6687,627 +6703,6 @@
 
       </div>
 
-      <!-- PROMPT 24: PERSONAL GOOGLE DRIVE BACKUP & CLIENT-SIDE ENCRYPTED CLOUD VAULT HUB -->
-      <div
-        id="anke-backup-vault-container"
-        class="hidden flex-1 flex flex-col bg-[#06141D] text-slate-100 overflow-hidden font-sans relative"
-        aria-label="Data Sovereignty and Cloud Vault Hub"
-      >
-        <!-- 1. High-Contrast Enterprise Vault Header & Navigation Strip -->
-        <header class="bg-[#071822] border-b border-[#1E4D6E] px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 shadow-lg z-10">
-          <div class="flex items-center gap-3">
-            <button
-              type="button"
-              id="vault-back-btn"
-              class="px-2.5 py-1.5 rounded-lg bg-[#0B2130] hover:bg-gold-500 hover:text-slate-950 text-slate-300 font-bold border border-[#1E4D6E] transition-all flex items-center gap-1.5 text-xs font-mono cursor-pointer"
-              title="Return cleanly to Gateway of Anke [Esc]"
-            >
-              <span>←</span>
-              <span>Gateway</span>
-              <kbd class="px-1 py-0.2 bg-[#06141D] text-gold-400 rounded text-[10px]">Esc</kbd>
-            </button>
-
-            <div class="h-5 w-px bg-slate-700 hidden sm:block"></div>
-
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                <h1 class="text-sm sm:text-base font-bold text-white tracking-wide uppercase font-mono">
-                  DATA SOVEREIGNTY &amp; CLOUD VAULT HUB
-                </h1>
-                <span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-950/80 text-emerald-300 border border-emerald-500/40">
-                  AES-256-GCM
-                </span>
-              </div>
-              <p class="text-[11px] text-slate-400 font-mono hidden md:block">
-                Zero-Knowledge Local Storage Telemetry, Web Crypto AES-256, &amp; Direct Personal Google Drive Sync
-              </p>
-            </div>
-          </div>
-
-          <!-- Right Telemetry & Instant Snapshot Controls -->
-          <div class="flex items-center gap-2.5 flex-wrap text-xs font-mono">
-            <!-- Quota Gauge -->
-            <div
-              id="vault-storage-quota-meter"
-              class="px-2.5 py-1 rounded bg-[#0B2130] border border-[#1E4D6E] text-[11px] flex items-center gap-2"
-              title="Current browser LocalStorage database weight"
-            >
-              <span class="text-slate-400">Database Size:</span>
-              <span id="vault-quota-size-disp" class="text-gold-300 font-bold">24.5 KB / 5.0 MB (0.5%)</span>
-              <div class="w-16 h-1.5 bg-[#06141D] rounded-full overflow-hidden border border-slate-700">
-                <div id="vault-quota-bar" class="h-full bg-emerald-400 rounded-full transition-all" style="width: 1%"></div>
-              </div>
-            </div>
-
-            <!-- Instant Snapshot Button -->
-            <button
-              type="button"
-              id="vault-instant-snapshot-btn"
-              class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold transition-all flex items-center gap-1.5 shadow-md text-xs cursor-pointer"
-              title="Create instant local safety snapshot [Ctrl+S]"
-            >
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                <polyline points="17 21 17 13 7 13 7 21"/>
-                <polyline points="7 3 7 8 15 8"/>
-              </svg>
-              <span>Instant Snapshot</span>
-              <kbd class="px-1 py-0.2 bg-emerald-800 text-white rounded text-[10px]">Ctrl+S</kbd>
-            </button>
-          </div>
-        </header>
-
-        <!-- 2. Main Scrollable Workspace Hub -->
-        <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-          
-          <!-- Storage Telemetry & Diagnostic Inspector Bar -->
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 font-mono text-xs">
-            <div class="p-3 rounded-xl bg-[#0B2130] border border-[#1E4D6E]">
-              <div class="text-[10px] text-slate-400 uppercase tracking-wider">Company Identity:</div>
-              <div id="telemetry-company-size" class="text-white font-bold text-sm mt-0.5">-- B</div>
-              <div id="telemetry-company-status" class="text-[10px] text-emerald-400 mt-0.5">Verified Profile</div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-[#0B2130] border border-[#1E4D6E]">
-              <div class="text-[10px] text-slate-400 uppercase tracking-wider">Chart of Accounts:</div>
-              <div id="telemetry-ledgers-size" class="text-gold-300 font-bold text-sm mt-0.5">-- B</div>
-              <div id="telemetry-ledgers-count" class="text-[10px] text-slate-400 mt-0.5">0 Ledgers Loaded</div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-[#0B2130] border border-[#1E4D6E]">
-              <div class="text-[10px] text-slate-400 uppercase tracking-wider">Stock &amp; Inventory:</div>
-              <div id="telemetry-stock-size" class="text-gold-300 font-bold text-sm mt-0.5">-- B</div>
-              <div id="telemetry-stock-count" class="text-[10px] text-slate-400 mt-0.5">0 Items Loaded</div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-[#0B2130] border border-[#1E4D6E]">
-              <div class="text-[10px] text-slate-400 uppercase tracking-wider">Voucher Journal:</div>
-              <div id="telemetry-vouchers-size" class="text-gold-300 font-bold text-sm mt-0.5">-- B</div>
-              <div id="telemetry-vouchers-count" class="text-[10px] text-emerald-400 mt-0.5">0 Transactions</div>
-            </div>
-
-            <div class="p-3 rounded-xl bg-[#0B2130] border border-[#1E4D6E] col-span-2 sm:col-span-1">
-              <div class="text-[10px] text-slate-400 uppercase tracking-wider">Active Rollback Point:</div>
-              <div id="telemetry-rollback-status" class="text-blue-300 font-bold text-xs mt-0.5">Ready (Auto-Armed)</div>
-              <button
-                type="button"
-                id="vault-restore-rollback-btn"
-                class="hidden text-[10px] text-amber-400 hover:underline mt-0.5 cursor-pointer"
-              >
-                Undo Last Restore
-              </button>
-            </div>
-          </div>
-
-          <!-- Dual Operations Architecture: Grid of 2 Primary Columns -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            
-            <!-- COLUMN 1: Personal Google Drive Cloud Sync Hub (7 cols) -->
-            <div class="lg:col-span-7 space-y-4">
-              <div class="bg-[#0B2130] rounded-xl border border-[#1E4D6E] p-4 sm:p-5 space-y-4 shadow-xl">
-                
-                <div class="flex items-center justify-between border-b border-[#1E4D6E] pb-3">
-                  <div class="flex items-center gap-2.5">
-                    <div class="w-8 h-8 rounded-lg bg-blue-950/80 border border-blue-500/40 flex items-center justify-center text-blue-400">
-                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-                      </svg>
-                    </div>
-                    <div>
-                      <h2 class="text-sm sm:text-base font-bold text-white">Personal Google Drive Cloud Sync</h2>
-                      <p class="text-[11px] text-slate-400 font-mono">
-                        Direct Client-to-Drive REST API • Zero Intermediate Servers
-                      </p>
-                    </div>
-                  </div>
-
-                  <span
-                    id="vault-gdrive-status-badge"
-                    class="px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-800 text-slate-400 border border-slate-700 flex items-center gap-1.5"
-                  >
-                    <span class="w-2 h-2 rounded-full bg-slate-500" id="vault-gdrive-status-dot"></span>
-                    <span id="vault-gdrive-status-text">Not Connected</span>
-                  </span>
-                </div>
-
-                <!-- Google Drive Connection Details & Privacy Guarantee Card -->
-                <div class="p-3.5 rounded-lg bg-[#071822] border border-[#1E4D6E] space-y-2 text-xs font-mono">
-                  <div class="flex items-center justify-between text-slate-300">
-                    <span class="text-slate-400">OAuth 2.0 Scope:</span>
-                    <span class="text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30 text-[10px]">
-                      https://www.googleapis.com/auth/drive.file
-                    </span>
-                  </div>
-                  <div class="flex items-center justify-between text-slate-300">
-                    <span class="text-slate-400">Target Cloud Folder:</span>
-                    <span class="text-gold-300 font-bold">Anke Cloud Accounting Backups</span>
-                  </div>
-                  <div class="flex items-center justify-between text-slate-300">
-                    <span class="text-slate-400">Cloud Privacy Policy:</span>
-                    <span class="text-slate-300 text-[11px]">Strict zero-knowledge client isolation</span>
-                  </div>
-                  <div id="vault-gdrive-account-row" class="hidden flex items-center justify-between text-slate-300 border-t border-slate-800 pt-2">
-                    <span class="text-slate-400">Authorized Account:</span>
-                    <span id="vault-gdrive-user-email" class="text-white font-bold">--</span>
-                  </div>
-                </div>
-
-                <!-- Drive Action Command Buttons -->
-                <div class="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    id="vault-gdrive-auth-btn"
-                    class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs font-sans transition-all flex items-center gap-2 shadow-md cursor-pointer"
-                  >
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15h-2v-6h2v6zm0-8h-2V7h2v2zm5 8h-2v-4h2v4zm0-6h-2V7h2v4z"/>
-                    </svg>
-                    <span id="vault-gdrive-auth-btn-text">Authorize Google Drive</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    id="vault-gdrive-sync-btn"
-                    class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs font-sans transition-all flex items-center gap-2 shadow-md cursor-pointer"
-                  >
-                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
-                      <polyline points="21 5 12 14 8 10"/>
-                    </svg>
-                    <span>Sync Current Books Now</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    id="vault-gdrive-refresh-btn"
-                    class="px-3 py-2 rounded-lg bg-[#071822] hover:bg-[#133B54] text-slate-200 border border-[#1E4D6E] text-xs font-mono transition-all flex items-center gap-1.5 cursor-pointer"
-                    title="Refresh remote backups list from Google Drive"
-                  >
-                    <svg class="w-3.5 h-3.5 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
-                    </svg>
-                    <span>Refresh</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    id="vault-gdrive-disconnect-btn"
-                    class="hidden px-3 py-2 rounded-lg bg-red-950/60 hover:bg-red-900 text-red-300 border border-red-800 text-xs font-mono transition-all ml-auto cursor-pointer"
-                  >
-                    Disconnect
-                  </button>
-                </div>
-
-                <!-- Auto-Sync Toggle Control -->
-                <div class="p-3 rounded-lg bg-[#071822] border border-[#1E4D6E] flex items-center justify-between text-xs font-sans">
-                  <div class="space-y-0.5">
-                    <label for="vault-gdrive-autosync-toggle" class="font-bold text-white cursor-pointer">
-                      Auto-Sync to Google Drive on Voucher Save
-                    </label>
-                    <p class="text-[11px] text-slate-400 font-mono">
-                      Automatically uploads an updated backup snapshot after saving any Sales, Purchase, or Journal voucher.
-                    </p>
-                  </div>
-                  <label class="relative inline-flex items-center cursor-pointer shrink-0">
-                    <input type="checkbox" id="vault-gdrive-autosync-toggle" class="sr-only peer" />
-                    <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
-                  </label>
-                </div>
-
-                <!-- Cloud Revision History Table -->
-                <div class="space-y-2 pt-1">
-                  <div class="flex items-center justify-between text-xs font-mono">
-                    <span class="text-gold-400 font-bold uppercase tracking-wider">
-                      Google Drive Cloud Snapshots &amp; Revisions
-                    </span>
-                    <span id="vault-revisions-count" class="text-slate-400 text-[11px]">0 Files Found</span>
-                  </div>
-
-                  <div class="rounded-lg border border-[#1E4D6E] overflow-hidden bg-[#071822]">
-                    <div class="max-h-56 overflow-y-auto">
-                      <table class="w-full text-left text-xs font-mono">
-                        <thead class="bg-[#0B2130] text-slate-400 text-[11px] border-b border-[#1E4D6E] sticky top-0">
-                          <tr>
-                            <th class="px-3 py-2 font-bold">Snapshot File</th>
-                            <th class="px-3 py-2 font-bold">Date &amp; Time</th>
-                            <th class="px-3 py-2 font-bold">Size</th>
-                            <th class="px-3 py-2 font-bold text-right">Actions</th>
-                          </tr>
-                        </thead>
-                        <tbody id="vault-gdrive-revisions-tbody" class="divide-y divide-[#133B54] text-slate-300">
-                          <tr>
-                            <td colspan="4" class="px-3 py-6 text-center text-slate-400 italic">
-                              No cloud backups found yet. Connect Google Drive and click "Sync Current Books Now" to push your first snapshot.
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            </div>
-
-            <!-- COLUMN 2: Local Encrypted Vault & Sovereign File Export / Import (5 cols) -->
-            <div class="lg:col-span-5 space-y-4">
-              <div class="bg-[#0B2130] rounded-xl border border-[#1E4D6E] p-4 sm:p-5 space-y-4 shadow-xl">
-                
-                <div class="border-b border-[#1E4D6E] pb-3">
-                  <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-emerald-950/80 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                      </svg>
-                    </div>
-                    <div>
-                      <h2 class="text-sm sm:text-base font-bold text-white">Local Encrypted Vault &amp; Export</h2>
-                      <p class="text-[11px] text-slate-400 font-mono">
-                        Browser Web Crypto API • PBKDF2 (100,000 Iterations)
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Passphrase Configuration & Strength Meter -->
-                <div class="p-3.5 rounded-lg bg-[#071822] border border-[#1E4D6E] space-y-2.5 font-mono text-xs">
-                  <div class="flex items-center justify-between">
-                    <label for="vault-passphrase-input" class="text-slate-300 font-bold">
-                      Master Vault Passphrase:
-                    </label>
-                    <span id="vault-pwd-strength-badge" class="text-[10px] text-slate-400 font-normal">
-                      Min 8 characters
-                    </span>
-                  </div>
-
-                  <div class="relative">
-                    <input
-                      type="password"
-                      id="vault-passphrase-input"
-                      placeholder="Enter strong passphrase for .anke export"
-                      class="w-full bg-[#06141D] border border-[#1E4D6E] px-3 py-2 rounded-lg text-white font-mono text-xs focus:border-gold-500 focus:outline-none pr-10"
-                    />
-                    <button
-                      type="button"
-                      id="vault-toggle-passphrase-visibility"
-                      class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer text-xs"
-                      title="Show / hide passphrase"
-                    >
-                      👁
-                    </button>
-                  </div>
-
-                  <!-- Strength progress bar -->
-                  <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-                    <div id="vault-pwd-strength-bar" class="h-full bg-slate-600 transition-all duration-300" style="width: 0%"></div>
-                  </div>
-
-                  <p class="text-[10px] text-slate-500 leading-tight">
-                    * Used to encrypt `.anke` files with AES-256-GCM. Your passphrase is never stored on disk.
-                  </p>
-                </div>
-
-                <!-- Export Action Buttons -->
-                <div class="space-y-2 font-mono text-xs">
-                  <div class="text-[11px] text-gold-400 font-bold uppercase tracking-wider">
-                    Sovereign Export Formats
-                  </div>
-                  
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      id="vault-export-json-btn"
-                      class="p-2.5 rounded-lg bg-[#071822] hover:bg-[#133B54] border border-[#1E4D6E] text-slate-200 transition-all flex flex-col items-start gap-1 cursor-pointer group"
-                    >
-                      <div class="flex items-center justify-between w-full">
-                        <span class="font-bold text-white group-hover:text-gold-300">Plain JSON</span>
-                        <span class="text-[10px] text-slate-400">.json</span>
-                      </div>
-                      <span class="text-[10px] text-slate-400">Unencrypted audit dump</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      id="vault-export-anke-btn"
-                      class="p-2.5 rounded-lg bg-emerald-950/40 hover:bg-emerald-900/60 border border-emerald-500/50 text-emerald-300 transition-all flex flex-col items-start gap-1 cursor-pointer group shadow-sm"
-                    >
-                      <div class="flex items-center justify-between w-full">
-                        <span class="font-bold text-emerald-200 group-hover:text-white">Encrypted Vault</span>
-                        <span class="text-[10px] text-emerald-400 font-bold">.anke</span>
-                      </div>
-                      <span class="text-[10px] text-emerald-400/80">AES-256-GCM sealed</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Restore & Import Drop Zone -->
-                <div class="space-y-2 font-mono text-xs pt-1">
-                  <div class="text-[11px] text-gold-400 font-bold uppercase tracking-wider">
-                    Restore &amp; Import Station
-                  </div>
-
-                  <div
-                    id="vault-drop-zone"
-                    class="border-2 border-dashed border-[#1E4D6E] hover:border-gold-500 rounded-xl p-5 text-center bg-[#071822]/80 transition-all cursor-pointer flex flex-col items-center justify-center gap-2"
-                  >
-                    <svg class="w-8 h-8 text-gold-400/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                      <polyline points="17 8 12 3 7 8"/>
-                      <line x1="12" y1="3" x2="12" y2="15"/>
-                    </svg>
-                    <div>
-                      <span class="font-bold text-slate-200">Drag &amp; drop your `.anke` or `.json` file</span>
-                      <p class="text-[11px] text-slate-400 mt-0.5">or click to browse files from your computer</p>
-                    </div>
-                    <span class="text-[10px] text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-500/30">
-                      Automatic Pre-Commit Integrity Inspector
-                    </span>
-                  </div>
-                  <input type="file" id="vault-file-input" class="hidden" accept=".anke,.json" />
-                </div>
-
-              </div>
-            </div>
-
-          </div>
-
-          <!-- Danger Zone: Sovereign Purge & Factory Reset -->
-          <div class="border border-red-900/60 bg-red-950/20 rounded-xl p-4 sm:p-5 space-y-3 font-mono text-xs">
-            <div class="flex items-center justify-between border-b border-red-900/40 pb-2">
-              <div class="flex items-center gap-2 text-red-400 font-bold text-sm">
-                <svg class="w-4 h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                  <line x1="12" y1="9" x2="12" y2="13"/>
-                  <line x1="12" y1="17" x2="12.01" y2="17"/>
-                </svg>
-                <span>DANGER ZONE: SOVEREIGN PURGE &amp; REINITIALIZATION</span>
-              </div>
-              <span class="text-[10px] text-red-400 bg-red-950 px-2 py-0.5 rounded border border-red-800">
-                Irreversible Action
-              </span>
-            </div>
-
-            <p class="text-slate-300 text-xs">
-              Actions in this section permanently alter or remove local accounting records. An emergency JSON backup snapshot will be downloaded automatically before execution.
-            </p>
-
-            <div class="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                id="vault-purge-vouchers-btn"
-                class="px-3.5 py-2 rounded-lg bg-red-950/80 hover:bg-red-900 text-red-200 border border-red-700 font-bold transition-all cursor-pointer"
-              >
-                Erase All Transaction Vouchers
-              </button>
-
-              <button
-                type="button"
-                id="vault-factory-reset-btn"
-                class="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold transition-all shadow-md cursor-pointer"
-              >
-                Factory Reset Entire Application
-              </button>
-            </div>
-          </div>
-
-        </div>
-
-        <!-- 3. Pre-Commit Integrity Inspector Modal Overlay -->
-        <div
-          id="vault-precommit-modal"
-          class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div class="bg-[#0B2130] border-2 border-gold-500 rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl text-slate-200">
-            
-            <div class="flex items-center justify-between border-b border-[#1E4D6E] pb-3">
-              <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
-                <h3 class="text-base font-bold text-white font-sans">Pre-Commit Integrity Inspector</h3>
-              </div>
-              <button
-                type="button"
-                id="vault-precommit-cancel-btn"
-                class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <p class="text-slate-300 text-xs">
-              The backup payload has been parsed and verified. Please review the database details below before applying:
-            </p>
-
-            <div class="p-3.5 rounded-xl bg-[#071822] border border-[#1E4D6E] space-y-2">
-              <div class="flex justify-between">
-                <span class="text-slate-400">Company Name:</span>
-                <span id="precommit-company-name" class="text-white font-bold">--</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-400">GSTIN / Tax ID:</span>
-                <span id="precommit-gstin" class="text-gold-300 font-bold">--</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-400">Chart of Accounts:</span>
-                <span id="precommit-ledgers-count" class="text-slate-200">0 Ledgers</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-400">Stock Inventory Items:</span>
-                <span id="precommit-stock-count" class="text-slate-200">0 Items</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-slate-400">Total Vouchers:</span>
-                <span id="precommit-vouchers-count" class="text-emerald-400 font-bold">0 Transactions</span>
-              </div>
-              <div class="flex justify-between border-t border-slate-800 pt-2">
-                <span class="text-slate-400">Snapshot Timestamp:</span>
-                <span id="precommit-timestamp" class="text-slate-400 text-[11px]">--</span>
-              </div>
-            </div>
-
-            <!-- Rollback Snapshot Safety Banner -->
-            <div class="p-3 rounded-lg bg-blue-950/50 border border-blue-500/40 text-[11px] text-blue-200 leading-relaxed flex items-start gap-2">
-              <span class="text-blue-400 font-bold text-sm">ℹ</span>
-              <div>
-                <strong>Automated Rollback Snapshot:</strong> Your current workspace state will be automatically preserved to <code class="text-gold-300">ANKE_ROLLBACK_RESTORE_POINT</code> before applying this restore, allowing instant recovery if needed.
-              </div>
-            </div>
-
-            <div class="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                id="vault-precommit-abort-btn"
-                class="px-4 py-2 rounded-lg bg-[#071822] hover:bg-slate-800 text-slate-300 border border-[#1E4D6E] cursor-pointer"
-              >
-                Discard &amp; Exit [Esc]
-              </button>
-
-              <button
-                type="button"
-                id="vault-confirm-restore-btn"
-                class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold font-sans transition-all shadow-md cursor-pointer flex items-center gap-1.5"
-              >
-                <span>Confirm &amp; Restore Active Workspace</span>
-              </button>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- 4. Decryption Passphrase Prompt Modal (for .anke files) -->
-        <div
-          id="vault-decrypt-modal"
-          class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div class="bg-[#0B2130] border-2 border-emerald-500 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl text-slate-200">
-            <div class="flex items-center justify-between border-b border-[#1E4D6E] pb-3">
-              <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
-                <h3 class="text-base font-bold text-white font-sans">Decrypt Secure Vault (.anke)</h3>
-              </div>
-              <button
-                type="button"
-                id="vault-decrypt-cancel-btn"
-                class="text-slate-400 hover:text-white text-lg font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <p class="text-slate-300 text-xs">
-              This file is protected with AES-256-GCM encryption. Please enter the master passphrase that was used to seal it:
-            </p>
-
-            <div class="space-y-1.5">
-              <label for="vault-decrypt-passphrase-input" class="text-slate-300 font-bold">Master Passphrase:</label>
-              <input
-                type="password"
-                id="vault-decrypt-passphrase-input"
-                placeholder="Enter decryption passphrase"
-                class="w-full bg-[#06141D] border border-[#1E4D6E] px-3 py-2 rounded-lg text-white font-mono text-xs focus:border-gold-500 focus:outline-none"
-              />
-              <div id="vault-decrypt-error" class="hidden text-red-400 text-[11px] pt-1">
-                Decryption failed: Incorrect master passphrase.
-              </div>
-            </div>
-
-            <div class="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                id="vault-decrypt-abort-btn"
-                class="px-4 py-2 rounded-lg bg-[#071822] hover:bg-slate-800 text-slate-300 border border-[#1E4D6E] cursor-pointer"
-              >
-                Cancel [Esc]
-              </button>
-
-              <button
-                type="button"
-                id="vault-decrypt-submit-btn"
-                class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold font-sans transition-all shadow-md cursor-pointer"
-              >
-                Decrypt &amp; Inspect
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. Two-Step Purge Confirmation Modal -->
-        <div
-          id="vault-purge-modal"
-          class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div class="bg-[#0B2130] border-2 border-red-500 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl text-slate-200">
-            <div class="flex items-center gap-2 border-b border-red-900/60 pb-3 text-red-400 font-bold text-base font-sans">
-              <span>⚠️</span>
-              <h3 id="vault-purge-modal-title">Confirm Database Purge</h3>
-            </div>
-
-            <p id="vault-purge-modal-desc" class="text-slate-300 text-xs leading-relaxed">
-              Are you sure you want to proceed? An emergency JSON backup will be created and saved to your downloads before this action takes effect.
-            </p>
-
-            <div class="space-y-2">
-              <label id="vault-purge-prompt-label" for="vault-purge-confirmation-input" class="text-slate-300 font-bold block">
-                Type "RESET" to confirm:
-              </label>
-              <input
-                type="text"
-                id="vault-purge-confirmation-input"
-                placeholder="Type here..."
-                class="w-full bg-[#06141D] border border-red-800 px-3 py-2 rounded-lg text-white font-mono text-xs focus:border-red-400 focus:outline-none uppercase"
-              />
-            </div>
-
-            <div class="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                id="vault-purge-cancel-btn"
-                class="px-4 py-2 rounded-lg bg-[#071822] hover:bg-slate-800 text-slate-300 border border-[#1E4D6E] cursor-pointer"
-              >
-                Cancel [Esc]
-              </button>
-
-              <button
-                type="button"
-                id="vault-purge-submit-btn"
-                disabled
-                class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold font-sans transition-all shadow-md cursor-pointer"
-              >
-                Execute Purge
-              </button>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
       <!-- PROMPT 25: ANKE PRINT STUDIO & DYNAMIC MULTI-LAYOUT RENDERER -->
       <div
         id="anke-print-studio-container"
@@ -12220,10 +11615,6 @@
               <div><span class="font-bold text-[#333333] block">50+ Invoice Print Studio</span><span class="text-[#5C5852]">300 DPI Thermal, A4 &amp; Traditional Templates</span></div>
               <span class="font-mono font-bold text-[#800000]">Alt+P</span>
             </button>
-            <button type="button" data-hub-dispatch="google-drive-vault" class="w-full p-3.5 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
-              <div><span class="font-bold text-[#333333] block">Google Drive Backup Vault</span><span class="text-[#5C5852]">Zero-Knowledge Client-Side Encrypted Sync</span></div>
-              <span class="font-mono font-bold text-[#2E5A44]">Drive</span>
-            </button>
             <button type="button" data-hub-dispatch="export-json" class="w-full p-3.5 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
               <div><span class="font-bold text-[#333333] block">Export Offline JSON Archive</span><span class="text-[#5C5852]">Download complete local company ledger backup</span></div>
               <span class="font-mono font-bold text-[#800000]">.JSON</span>
@@ -16283,6 +15674,38 @@ All 35 accounting modules verified.
               </p>
             </div>
           </div>
+
+          <!-- Google Drive OAuth 2.0 Web Client ID (Public Client ID Only — Never a Client Secret) -->
+          <div class="pt-3 border-t border-[#DFD8C8]">
+            <label for="admin-google-client-id-input" class="block text-[11px] font-bold uppercase tracking-wider text-[#333333] mb-1">
+              Google Drive OAuth 2.0 Web Client ID (Public — Scope: drive.file)
+            </label>
+            <div class="flex flex-wrap sm:flex-nowrap gap-2">
+              <input
+                type="text"
+                id="admin-google-client-id-input"
+                placeholder="770901475615-kdh8ellqh5ll3gndg4m59dhrjd2cr06d.apps.googleusercontent.com"
+                class="flex-1 min-w-0 px-3 py-2 rounded-md border border-[#DFD8C8] bg-[#FFFFFF] text-xs font-mono text-[#333333] placeholder-[#9B9488] focus:outline-none focus:border-[#800000]"
+              />
+              <button
+                type="button"
+                id="admin-save-google-client-btn"
+                class="px-3.5 py-2 rounded-md bg-[#333333] hover:bg-[#1F1E1C] text-[#FDFBF7] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Save Client ID
+              </button>
+              <button
+                type="button"
+                id="admin-reset-google-client-btn"
+                class="px-3 py-2 rounded-md border border-[#DFD8C8] bg-[#FFFFFF] hover:bg-[#EFEAE0] text-[#333333] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Reset Default
+              </button>
+            </div>
+            <p id="admin-google-client-status" class="text-[11px] text-[#5C5852] mt-1">
+              Public Web Client ID only (no Client Secret). Users connect directly to their own Anke_Cloud_OS_Vault Drive folder.
+            </p>
+          </div>
         </div>
 
         <!-- Search Filter -->
@@ -16773,6 +16196,10 @@ All 35 accounting modules verified.
             if (gate) gate.classList.add('hidden');
             if (panel) panel.classList.remove('hidden');
             if (webhookInput) webhookInput.value = getWebhookUrl();
+            const googleClientInput = document.getElementById('admin-google-client-id-input');
+            if (googleClientInput && window.AnkeDriveSync && typeof window.AnkeDriveSync.getClientId === 'function') {
+              googleClientInput.value = window.AnkeDriveSync.getClientId();
+            }
             renderAdminLeadsTable('');
           } else {
             if (panel) panel.classList.add('hidden');
@@ -17116,6 +16543,44 @@ All 35 accounting modules verified.
             });
           }
 
+          const saveGoogleClientBtn = document.getElementById('admin-save-google-client-btn');
+          if (saveGoogleClientBtn) {
+            saveGoogleClientBtn.addEventListener('click', function () {
+              const input = document.getElementById('admin-google-client-id-input');
+              const status = document.getElementById('admin-google-client-status');
+              const raw = input ? input.value.trim() : '';
+              if (!window.AnkeDriveSync || typeof window.AnkeDriveSync.setClientId !== 'function') return;
+              const res = window.AnkeDriveSync.setClientId(raw);
+              if (!res.ok) {
+                if (status) {
+                  status.textContent = res.message || 'Enter a valid Google OAuth 2.0 Web Client ID (*.apps.googleusercontent.com).';
+                  status.className = 'text-[11px] text-[#800000] font-medium mt-1';
+                }
+                return;
+              }
+              if (input) input.value = res.clientId;
+              if (status) {
+                status.textContent = 'Google OAuth Web Client ID saved.';
+                status.className = 'text-[11px] text-[#2E5A44] font-medium mt-1';
+              }
+            });
+          }
+
+          const resetGoogleClientBtn = document.getElementById('admin-reset-google-client-btn');
+          if (resetGoogleClientBtn) {
+            resetGoogleClientBtn.addEventListener('click', function () {
+              const input = document.getElementById('admin-google-client-id-input');
+              const status = document.getElementById('admin-google-client-status');
+              if (!window.AnkeDriveSync || typeof window.AnkeDriveSync.resetClientId !== 'function') return;
+              const defId = window.AnkeDriveSync.resetClientId();
+              if (input) input.value = defId;
+              if (status) {
+                status.textContent = 'Restored default Google OAuth Web Client ID.';
+                status.className = 'text-[11px] text-[#2E5A44] font-medium mt-1';
+              }
+            });
+          }
+
           // Global Keyboard Shortcuts: Ctrl+Shift+L (Owner Lead Directory) + Esc for Auth/Admin modals
           window.addEventListener('keydown', function (e) {
             if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'L' || e.key === 'l')) {
@@ -17366,12 +16831,6 @@ All 35 accounting modules verified.
               if (entryCreateModal && !entryCreateModal.classList.contains('hidden')) {
                 e.preventDefault();
                 entryCreateModal.classList.add('hidden');
-                return;
-              }
-              const entryDriveModal = document.getElementById('entry-drive-fetch-modal');
-              if (entryDriveModal && !entryDriveModal.classList.contains('hidden')) {
-                e.preventDefault();
-                entryDriveModal.classList.add('hidden');
                 return;
               }
               if (window.AnkeEntryGateway && typeof window.AnkeEntryGateway.closeAnyDropdownOrHub === 'function') {
@@ -21948,21 +21407,13 @@ All 35 accounting modules verified.
 
         if (syncDriveBtn) {
           syncDriveBtn.addEventListener('click', function () {
-            if (window.AnkeBackupVaultController) {
-              window.AnkeBackupVaultController.openBackupVault();
-              return;
+            if (window.AnkeDriveSync) {
+              if (window.AnkeDriveSync.isConnected()) {
+                window.AnkeDriveSync.flushSyncNow();
+              } else {
+                window.AnkeDriveSync.connect();
+              }
             }
-            syncDriveBtn.innerHTML = `
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-              <span>Syncing...</span>
-            `;
-            setTimeout(function () {
-              syncDriveBtn.innerHTML = `
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span>Sync Drive</span>
-              `;
-              showAnkeToast('Drive Vault Synced • AES-256 Client-Side Zero Knowledge Encryption');
-            }, 800);
           });
         }
 
@@ -24725,10 +24176,12 @@ All 35 accounting modules verified.
             }
           },
           'google-drive-vault': () => {
-            if (window.AnkeBackupVaultController) {
-              window.AnkeBackupVaultController.openBackupVault();
-            } else if (syncDriveBtn) {
-              syncDriveBtn.click();
+            if (window.AnkeDriveSync) {
+              if (window.AnkeDriveSync.isConnected()) {
+                window.AnkeDriveSync.flushSyncNow();
+              } else {
+                window.AnkeDriveSync.connect();
+              }
             }
           },
           'balance-sheet': () => {
@@ -25910,6 +25363,815 @@ All 35 accounting modules verified.
       })();
 
       // =========================================================================
+      // REAL USER-OWNED GOOGLE DRIVE OAUTH 2.0 (GIS) & DRIVE REST API v3 ENGINE
+      // Scope: https://www.googleapis.com/auth/drive.file ONLY (In-Memory Token)
+      // Dedicated Folder: Anke_Cloud_OS_Vault | Files: <CompanyName>_<CompanyID>.json
+      // =========================================================================
+      (function initAnkeGoogleDriveSync() {
+        'use strict';
+
+        const DEFAULT_GOOGLE_CLIENT_ID = '770901475615-kdh8ellqh5ll3gndg4m59dhrjd2cr06d.apps.googleusercontent.com';
+        const CLIENT_ID_STORAGE_KEY = 'anke_google_oauth_client_id';
+        const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+        const VAULT_FOLDER_NAME = 'Anke_Cloud_OS_Vault';
+        const AUTO_SYNC_DEBOUNCE_MS = 2500;
+        const REGISTRY_KEY = 'ANKE_COMPANIES_REGISTRY_V1';
+        const ACTIVE_STATE_KEY = 'ANKE_ERP_STATE_V1';
+        const DRIVE_API_BASE = 'https://www.googleapis.com/drive/v3';
+        const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3';
+
+        // Purge any legacy simulated token keys so OAuth tokens stay strictly in memory
+        try {
+          localStorage.removeItem('ANKE_GDRIVE_OAUTH_TOKEN_V1');
+          sessionStorage.removeItem('ANKE_GDRIVE_TOKEN');
+        } catch (_) {}
+
+        // Strictly in-memory OAuth session state (never persisted to localStorage or sessionStorage)
+        let accessToken = null;
+        let tokenExpiresAt = 0;
+        let connectedEmail = '';
+        let vaultFolderId = null;
+        let driveCompanies = [];
+        let syncStatus = 'local'; // 'local' | 'connecting' | 'syncing' | 'synced' | 'error'
+        let lastSyncIso = '';
+        let statusMessage = '';
+        let statusIsError = false;
+        let debounceTimer = null;
+        let pendingCompanyId = null;
+        let activeSyncPromise = null;
+        let storageHookInternalWrite = false;
+
+        function isValidClientId(raw) {
+          const trimmed = String(raw || '').trim();
+          return /^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$/.test(trimmed);
+        }
+
+        function getClientId() {
+          try {
+            const custom = (localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '').trim();
+            if (custom && isValidClientId(custom) && !/placeholder|290785544309/i.test(custom)) {
+              return custom;
+            }
+            if (custom) {
+              localStorage.removeItem(CLIENT_ID_STORAGE_KEY);
+            }
+          } catch (_) {}
+          return DEFAULT_GOOGLE_CLIENT_ID.trim();
+        }
+
+        function setClientId(raw) {
+          const trimmed = String(raw || '').trim();
+          if (!isValidClientId(trimmed)) {
+            return { ok: false, message: 'Enter a valid Google OAuth 2.0 Web Client ID (*.apps.googleusercontent.com).' };
+          }
+          try {
+            localStorage.setItem(CLIENT_ID_STORAGE_KEY, trimmed);
+          } catch (_) {}
+          return { ok: true, clientId: trimmed };
+        }
+
+        function resetClientId() {
+          try {
+            localStorage.removeItem(CLIENT_ID_STORAGE_KEY);
+          } catch (_) {}
+          return DEFAULT_GOOGLE_CLIENT_ID;
+        }
+
+        function escapeDriveQuery(val) {
+          return String(val || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        }
+
+        function buildCompanyFilename(companyName, companyId) {
+          const safeName = String(companyName || 'Company')
+            .trim()
+            .replace(/[^a-zA-Z0-9]+/g, '_')
+            .replace(/^_+|_+$/g, '')
+            .slice(0, 64) || 'Company';
+          const safeId = String(companyId || 'default')
+            .trim()
+            .replace(/[^a-zA-Z0-9_-]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 48) || 'default';
+          return `${safeName}_${safeId}.json`;
+        }
+
+        function parseFilename(filename) {
+          const stripped = String(filename || '').trim().replace(/\.json$/i, '');
+          const lastUnderscore = stripped.lastIndexOf('_');
+          if (lastUnderscore > 0 && lastUnderscore < stripped.length - 1) {
+            return {
+              companyName: stripped.slice(0, lastUnderscore).replace(/_/g, ' ').trim() || stripped,
+              companyId: stripped.slice(lastUnderscore + 1).trim() || stripped
+            };
+          }
+          return {
+            companyName: stripped.replace(/_/g, ' ').trim() || 'Drive Company',
+            companyId: `drive-${stripped.replace(/[^a-zA-Z0-9_-]/g, '') || 'file'}`
+          };
+        }
+
+        function isConnected() {
+          return Boolean(accessToken && (!tokenExpiresAt || Date.now() < tokenExpiresAt));
+        }
+
+        function setGatewayStatus(msg, isError) {
+          statusMessage = msg || '';
+          statusIsError = Boolean(isError);
+          updateDriveUI();
+        }
+
+        function updateDriveUI() {
+          // 1. Minimal Top Workspace Header Pill (#anke-header-drive-pill)
+          const pill = document.getElementById('anke-header-drive-pill');
+          const dot = document.getElementById('anke-header-drive-dot');
+          const text = document.getElementById('anke-header-drive-text');
+
+          if (pill && dot && text) {
+            if (!isConnected()) {
+              pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#5C5C5C] bg-[#2B2B2B] hover:border-[#D4AF37] text-[11px] font-medium text-[#E8E2D6] transition-colors cursor-pointer whitespace-nowrap shrink-0';
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-[#9B9488] shrink-0';
+              text.textContent = syncStatus === 'connecting' ? 'Connecting...' : 'Local Only';
+              pill.title = 'Click to connect your personal Google Drive for silent background sync';
+            } else if (syncStatus === 'syncing') {
+              pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#D4AF37]/70 bg-[#2B2B2B] text-[11px] font-semibold text-[#D4AF37] transition-colors cursor-pointer whitespace-nowrap shrink-0';
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-[#D4AF37] animate-pulse shrink-0';
+              text.textContent = 'Syncing...';
+              pill.title = connectedEmail ? `Syncing to Google Drive (${connectedEmail})` : 'Syncing to Google Drive...';
+            } else if (syncStatus === 'error') {
+              pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#800000] bg-[#4A1C1C] text-[11px] font-semibold text-[#FDFBF7] transition-colors cursor-pointer whitespace-nowrap shrink-0';
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-[#F87171] shrink-0';
+              text.textContent = 'Sync Retry';
+              pill.title = statusMessage || 'Click to retry syncing with Google Drive';
+            } else {
+              pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#2E5A44] bg-[#2E5A44] hover:bg-[#254A38] text-[11px] font-semibold text-[#FDFBF7] transition-colors cursor-pointer whitespace-nowrap shrink-0';
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-[#A7F3D0] shrink-0';
+              text.textContent = 'Drive Synced ✓';
+              pill.title = connectedEmail
+                ? `Connected: ${connectedEmail} · Anke_Cloud_OS_Vault (Click to sync now)`
+                : 'Synced to Anke_Cloud_OS_Vault (Click to sync now)';
+            }
+          }
+
+          // 2. Company Gateway Integrated Drive Strip (#entry-gdrive-bar)
+          const emptyConnectBtn = document.getElementById('entry-empty-connect-gdrive-btn');
+          const disconnectedRow = document.getElementById('entry-gdrive-disconnected-row');
+          const connectedRow = document.getElementById('entry-gdrive-connected-row');
+          const emailEl = document.getElementById('entry-gdrive-email');
+          const msgEl = document.getElementById('entry-gdrive-status-msg');
+          const existingState = document.getElementById('entry-existing-state');
+          const gdriveBar = document.getElementById('entry-gdrive-bar');
+          const isCaseB = Boolean(existingState && !existingState.classList.contains('hidden'));
+
+          if (isConnected()) {
+            if (emptyConnectBtn) emptyConnectBtn.classList.add('hidden');
+            if (disconnectedRow) disconnectedRow.classList.add('hidden');
+            if (connectedRow) connectedRow.classList.remove('hidden');
+            if (emailEl) {
+              emailEl.textContent = connectedEmail ? `Connected: ${connectedEmail}` : 'Connected: Google Drive';
+            }
+            if (gdriveBar) gdriveBar.classList.remove('hidden');
+          } else {
+            if (emptyConnectBtn) emptyConnectBtn.classList.remove('hidden');
+            if (connectedRow) connectedRow.classList.add('hidden');
+            if (disconnectedRow) {
+              disconnectedRow.classList.toggle('hidden', !isCaseB);
+            }
+            if (gdriveBar) {
+              gdriveBar.classList.toggle('hidden', !isCaseB && !statusMessage);
+            }
+          }
+
+          if (msgEl) {
+            if (statusMessage) {
+              msgEl.textContent = statusMessage;
+              msgEl.className = statusIsError
+                ? 'mt-2 text-[11px] font-medium text-[#800000] text-left'
+                : 'mt-2 text-[11px] text-[#5C5852] text-left';
+              msgEl.classList.remove('hidden');
+            } else {
+              msgEl.textContent = '';
+              msgEl.classList.add('hidden');
+            }
+          }
+        }
+
+        async function driveFetch(url, options) {
+          if (!isConnected()) {
+            throw new Error('Google Drive session expired. Please reconnect.');
+          }
+          const opts = Object.assign({}, options || {});
+          const headers = new Headers(opts.headers || {});
+          headers.set('Authorization', 'Bearer ' + accessToken);
+          opts.headers = headers;
+
+          const res = await fetch(url, opts);
+          if (res.status === 401) {
+            accessToken = null;
+            tokenExpiresAt = 0;
+            syncStatus = 'local';
+            setGatewayStatus('Google Drive authorization expired. Click Connect Google Drive to sign in again.', true);
+            throw new Error('Google Drive authorization expired.');
+          }
+          return res;
+        }
+
+        async function fetchUserEmail() {
+          try {
+            const res = await driveFetch(`${DRIVE_API_BASE}/about?fields=user(emailAddress,displayName)`, {
+              method: 'GET'
+            });
+            if (!res.ok) return '';
+            const data = await res.json();
+            const email = data && data.user && data.user.emailAddress ? String(data.user.emailAddress) : '';
+            connectedEmail = email;
+            return email;
+          } catch (_) {
+            return '';
+          }
+        }
+
+        async function ensureVaultFolder() {
+          if (vaultFolderId) return vaultFolderId;
+          const q = `name='${escapeDriveQuery(VAULT_FOLDER_NAME)}' and mimeType='application/vnd.google-apps.folder' and trashed=false`;
+          const searchUrl = `${DRIVE_API_BASE}/files?q=${encodeURIComponent(q)}&fields=files(id,name)&spaces=drive&pageSize=5`;
+          const searchRes = await driveFetch(searchUrl, { method: 'GET' });
+          if (!searchRes.ok) {
+            throw new Error(`Unable to locate ${VAULT_FOLDER_NAME} folder (${searchRes.status}).`);
+          }
+          const searchData = await searchRes.json();
+          if (searchData && Array.isArray(searchData.files) && searchData.files.length > 0) {
+            vaultFolderId = searchData.files[0].id;
+            return vaultFolderId;
+          }
+
+          const createRes = await driveFetch(`${DRIVE_API_BASE}/files?fields=id,name`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+            body: JSON.stringify({
+              name: VAULT_FOLDER_NAME,
+              mimeType: 'application/vnd.google-apps.folder'
+            })
+          });
+          if (!createRes.ok) {
+            throw new Error(`Unable to create ${VAULT_FOLDER_NAME} folder (${createRes.status}).`);
+          }
+          const created = await createRes.json();
+          vaultFolderId = created.id;
+          return vaultFolderId;
+        }
+
+        async function refreshVaultCompanies() {
+          if (!isConnected()) return [];
+          const folderId = await ensureVaultFolder();
+          const q = `'${escapeDriveQuery(folderId)}' in parents and trashed=false and mimeType='application/json'`;
+          const listUrl = `${DRIVE_API_BASE}/files?q=${encodeURIComponent(q)}&fields=files(id,name,modifiedTime,size,appProperties)&orderBy=modifiedTime desc&pageSize=100`;
+          const res = await driveFetch(listUrl, { method: 'GET' });
+          if (!res.ok) {
+            throw new Error(`Unable to list companies from Google Drive (${res.status}).`);
+          }
+          const data = await res.json();
+          const files = (data && Array.isArray(data.files)) ? data.files : [];
+          driveCompanies = files
+            .filter(function (f) { return f && f.id && f.name && /\.json$/i.test(f.name); })
+            .map(function (f) {
+              const parsed = parseFilename(f.name);
+              const props = f.appProperties || {};
+              return {
+                id: props.ankeCompanyId || parsed.companyId,
+                name: props.ankeCompanyName || parsed.companyName,
+                fyFrom: props.ankeFyFrom || '2026-04-01',
+                fyTo: props.ankeFyTo || '2027-03-31',
+                driveFileId: f.id,
+                driveFileName: f.name,
+                driveModifiedTime: f.modifiedTime || '',
+                source: 'drive'
+              };
+            });
+
+          if (window.AnkeEntryGateway && typeof window.AnkeEntryGateway.refreshCompanyViews === 'function') {
+            window.AnkeEntryGateway.refreshCompanyViews();
+          }
+          updateDriveUI();
+          return driveCompanies;
+        }
+
+        function loadLocalRegistrySafe() {
+          try {
+            const raw = localStorage.getItem(REGISTRY_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+          } catch (_) {
+            return [];
+          }
+        }
+
+        function saveLocalRegistrySafe(list) {
+          try {
+            localStorage.setItem(REGISTRY_KEY, JSON.stringify(list));
+          } catch (_) {}
+        }
+
+        function findActiveCompanyEntry(explicitCompanyId) {
+          const reg = loadLocalRegistrySafe();
+          const targetId =
+            explicitCompanyId ||
+            (window.AnkeEntryGateway && typeof window.AnkeEntryGateway.getActiveCompanyId === 'function'
+              ? window.AnkeEntryGateway.getActiveCompanyId()
+              : null) ||
+            (window.ANKE_STATE && window.ANKE_STATE.company && window.ANKE_STATE.company.id) ||
+            null;
+          if (!targetId) return null;
+          const found = reg.find(function (c) { return c && c.id === targetId; });
+          if (found) return found;
+          if (window.ANKE_STATE && window.ANKE_STATE.company && window.ANKE_STATE.company.name) {
+            return {
+              id: targetId,
+              name: window.ANKE_STATE.company.name,
+              fyFrom: window.ANKE_STATE.company.fyFrom || '2026-04-01',
+              fyTo: window.ANKE_STATE.company.fyTo || '2027-03-31'
+            };
+          }
+          return null;
+        }
+
+        function readCompanyStateSnapshot(companyId) {
+          try {
+            const vaultRaw = localStorage.getItem(`ANKE_COMPANY_VAULT_${companyId}`);
+            if (vaultRaw) return JSON.parse(vaultRaw);
+          } catch (_) {}
+          if (window.ANKE_STATE && window.ANKE_STATE.company && (!companyId || window.ANKE_STATE.company.id === companyId)) {
+            return window.ANKE_STATE;
+          }
+          try {
+            const activeRaw = localStorage.getItem(ACTIVE_STATE_KEY);
+            if (activeRaw) return JSON.parse(activeRaw);
+          } catch (_) {}
+          return null;
+        }
+
+        function buildMultipartBody(metadata, jsonContent) {
+          const boundary = 'anke_cloud_os_drive_v3_' + Math.random().toString(36).slice(2);
+          const body =
+            `--${boundary}\r\n` +
+            `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+            `${JSON.stringify(metadata)}\r\n` +
+            `--${boundary}\r\n` +
+            `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+            `${jsonContent}\r\n` +
+            `--${boundary}--`;
+          return {
+            contentType: `multipart/related; boundary=${boundary}`,
+            body: body
+          };
+        }
+
+        async function syncCompanyNow(companyEntry, stateOverride) {
+          if (!isConnected()) return false;
+          const entry = companyEntry || findActiveCompanyEntry();
+          if (!entry || !entry.id || !entry.name) return false;
+          const stateObj = stateOverride || readCompanyStateSnapshot(entry.id);
+          if (!stateObj) return false;
+
+          syncStatus = 'syncing';
+          statusMessage = '';
+          statusIsError = false;
+          updateDriveUI();
+
+          const doUpload = async function () {
+            const folderId = await ensureVaultFolder();
+            const filename = buildCompanyFilename(entry.name, entry.id);
+
+            // Resolve existing Drive fileId from local entry, cached driveCompanies, or Drive search
+            let existingFileId = entry.driveFileId || null;
+            if (!existingFileId) {
+              const cached = driveCompanies.find(function (d) { return d.id === entry.id; });
+              if (cached && cached.driveFileId) existingFileId = cached.driveFileId;
+            }
+            if (!existingFileId) {
+              const q = `'${escapeDriveQuery(folderId)}' in parents and trashed=false and (name='${escapeDriveQuery(filename)}' or appProperties has { key='ankeCompanyId' and value='${escapeDriveQuery(entry.id)}' })`;
+              const findRes = await driveFetch(`${DRIVE_API_BASE}/files?q=${encodeURIComponent(q)}&fields=files(id,name)&pageSize=2`, { method: 'GET' });
+              if (findRes.ok) {
+                const findData = await findRes.json();
+                if (findData && Array.isArray(findData.files) && findData.files.length > 0) {
+                  existingFileId = findData.files[0].id;
+                }
+              }
+            }
+
+            const fyFrom = entry.fyFrom || (stateObj.company && stateObj.company.fyFrom) || '2026-04-01';
+            const fyTo = entry.fyTo || (stateObj.company && stateObj.company.fyTo) || '2027-03-31';
+
+            const payload = JSON.stringify({
+              anke_drive_version: '3.0',
+              syncedAt: new Date().toISOString(),
+              companyId: entry.id,
+              company: entry,
+              state: stateObj
+            });
+
+            const metadata = {
+              name: filename,
+              mimeType: 'application/json',
+              appProperties: {
+                ankeCompanyId: String(entry.id).slice(0, 100),
+                ankeCompanyName: String(entry.name).slice(0, 100),
+                ankeFyFrom: String(fyFrom).slice(0, 32),
+                ankeFyTo: String(fyTo).slice(0, 32)
+              }
+            };
+            if (!existingFileId) {
+              metadata.parents = [folderId];
+            }
+
+            const multipart = buildMultipartBody(metadata, payload);
+            const uploadUrl = existingFileId
+              ? `${DRIVE_UPLOAD_BASE}/files/${encodeURIComponent(existingFileId)}?uploadType=multipart&fields=id,name,modifiedTime,appProperties`
+              : `${DRIVE_UPLOAD_BASE}/files?uploadType=multipart&fields=id,name,modifiedTime,appProperties`;
+
+            const uploadRes = await driveFetch(uploadUrl, {
+              method: existingFileId ? 'PATCH' : 'POST',
+              headers: { 'Content-Type': multipart.contentType },
+              body: multipart.body
+            });
+
+            if (!uploadRes.ok) {
+              throw new Error(`Google Drive sync failed (${uploadRes.status}).`);
+            }
+
+            const savedFile = await uploadRes.json();
+            const savedFileId = savedFile && savedFile.id ? savedFile.id : existingFileId;
+
+            // Update driveFileId in local company registry & cached drive list
+            if (savedFileId) {
+              const reg = loadLocalRegistrySafe();
+              const rIdx = reg.findIndex(function (c) { return c && c.id === entry.id; });
+              if (rIdx >= 0 && reg[rIdx].driveFileId !== savedFileId) {
+                reg[rIdx].driveFileId = savedFileId;
+                saveLocalRegistrySafe(reg);
+              }
+              const dIdx = driveCompanies.findIndex(function (d) { return d.id === entry.id || d.driveFileId === savedFileId; });
+              const updatedDriveItem = {
+                id: entry.id,
+                name: entry.name,
+                fyFrom: fyFrom,
+                fyTo: fyTo,
+                driveFileId: savedFileId,
+                driveFileName: savedFile.name || filename,
+                driveModifiedTime: savedFile.modifiedTime || new Date().toISOString(),
+                source: 'drive'
+              };
+              if (dIdx >= 0) {
+                driveCompanies[dIdx] = updatedDriveItem;
+              } else {
+                driveCompanies.unshift(updatedDriveItem);
+              }
+            }
+
+            lastSyncIso = new Date().toISOString();
+            syncStatus = 'synced';
+            statusMessage = '';
+            statusIsError = false;
+            updateDriveUI();
+            return true;
+          };
+
+          try {
+            const p = doUpload();
+            activeSyncPromise = p;
+            return await p;
+          } catch (err) {
+            syncStatus = isConnected() ? 'error' : 'local';
+            statusMessage = err && err.message ? err.message : 'Unable to sync to Google Drive.';
+            statusIsError = true;
+            updateDriveUI();
+            return false;
+          } finally {
+            activeSyncPromise = null;
+          }
+        }
+
+        function scheduleAutoSync(companyId) {
+          if (!isConnected()) return;
+          const targetId = companyId ||
+            (window.AnkeEntryGateway && typeof window.AnkeEntryGateway.getActiveCompanyId === 'function'
+              ? window.AnkeEntryGateway.getActiveCompanyId()
+              : null);
+          if (!targetId) return;
+          pendingCompanyId = targetId;
+          if (debounceTimer) clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(function () {
+            const cid = pendingCompanyId;
+            debounceTimer = null;
+            pendingCompanyId = null;
+            if (cid && isConnected()) {
+              const entry = findActiveCompanyEntry(cid);
+              if (entry) void syncCompanyNow(entry);
+            }
+          }, AUTO_SYNC_DEBOUNCE_MS);
+        }
+
+        async function flushSyncNow(companyEntry, stateOverride) {
+          if (debounceTimer) {
+            clearTimeout(debounceTimer);
+            debounceTimer = null;
+          }
+          const cid = (companyEntry && companyEntry.id) || pendingCompanyId;
+          pendingCompanyId = null;
+          if (!isConnected()) return false;
+          const entry = companyEntry || findActiveCompanyEntry(cid);
+          if (!entry) return false;
+          return syncCompanyNow(entry, stateOverride);
+        }
+
+        async function downloadAndCacheCompany(driveItem) {
+          if (!driveItem || !driveItem.driveFileId) {
+            throw new Error('Missing Google Drive file reference.');
+          }
+          setGatewayStatus(`Loading ${driveItem.name} from Google Drive...`, false);
+          syncStatus = 'syncing';
+          updateDriveUI();
+
+          try {
+            const res = await driveFetch(`${DRIVE_API_BASE}/files/${encodeURIComponent(driveItem.driveFileId)}?alt=media`, {
+              method: 'GET'
+            });
+            if (!res.ok) {
+              throw new Error(`Could not download company file from Google Drive (${res.status}).`);
+            }
+            const rawJson = await res.json();
+            if (!rawJson || typeof rawJson !== 'object') {
+              throw new Error('Invalid company JSON file in Google Drive.');
+            }
+            const stateObj = (rawJson.state && typeof rawJson.state === 'object') ? rawJson.state : rawJson;
+            if (!stateObj || typeof stateObj !== 'object' || (!stateObj.company && !Array.isArray(stateObj.ledgers) && !Array.isArray(stateObj.vouchers))) {
+              throw new Error('Selected Drive file is not a valid Anke Cloud OS company archive.');
+            }
+
+            const compMeta = (rawJson.company && typeof rawJson.company === 'object')
+              ? rawJson.company
+              : (stateObj.company || {});
+
+            const companyId = rawJson.companyId || compMeta.id || driveItem.id;
+            const companyName = compMeta.name || (stateObj.company && stateObj.company.name) || driveItem.name;
+            const fyFrom = compMeta.fyFrom || (stateObj.company && stateObj.company.fyFrom) || driveItem.fyFrom || '2026-04-01';
+            const fyTo = compMeta.fyTo || (stateObj.company && stateObj.company.fyTo) || driveItem.fyTo || '2027-03-31';
+
+            const entry = {
+              id: companyId,
+              name: companyName,
+              tradeName: compMeta.tradeName || companyName,
+              gstRegistrationType: compMeta.gstRegistrationType || (compMeta.gstin && compMeta.gstin !== 'UNREGISTERED' ? 'Regular' : 'Unregistered / Exempt'),
+              gstin: compMeta.gstin || (stateObj.company && stateObj.company.gstin) || 'UNREGISTERED',
+              state: compMeta.state || (stateObj.company && stateObj.company.state) || 'Gujarat',
+              stateCode: compMeta.stateCode || (stateObj.company && stateObj.company.stateCode) || '24',
+              fyFrom: fyFrom,
+              fyTo: fyTo,
+              booksBeginningFrom: compMeta.booksBeginningFrom || fyFrom,
+              periodLabel: compMeta.periodLabel || (stateObj.company && stateObj.company.currentPeriod) || '',
+              address: compMeta.address || (stateObj.company && stateObj.company.address) || '',
+              pin: compMeta.pin || '',
+              pan: compMeta.pan || '',
+              msmeUdyam: compMeta.msmeUdyam || '',
+              phone: compMeta.phone || '',
+              email: compMeta.email || '',
+              bankName: compMeta.bankName || '',
+              accountNumber: compMeta.accountNumber || '',
+              ifsc: compMeta.ifsc || '',
+              upiId: compMeta.upiId || '',
+              driveFileId: driveItem.driveFileId
+            };
+
+            if (!stateObj.company || typeof stateObj.company !== 'object') {
+              stateObj.company = {};
+            }
+            stateObj.company.id = entry.id;
+            stateObj.company.name = entry.name;
+
+            // Cache immediately to localStorage for zero-latency Tally speed
+            storageHookInternalWrite = true;
+            try {
+              localStorage.setItem(`ANKE_COMPANY_VAULT_${entry.id}`, JSON.stringify(stateObj));
+              const reg = loadLocalRegistrySafe();
+              const idx = reg.findIndex(function (c) { return c && c.id === entry.id; });
+              if (idx >= 0) {
+                reg[idx] = Object.assign({}, reg[idx], entry);
+              } else {
+                reg.unshift(entry);
+              }
+              saveLocalRegistrySafe(reg);
+            } finally {
+              storageHookInternalWrite = false;
+            }
+
+            syncStatus = 'synced';
+            setGatewayStatus('', false);
+            return entry;
+          } catch (err) {
+            syncStatus = isConnected() ? 'error' : 'local';
+            setGatewayStatus(err && err.message ? err.message : 'Unable to open company from Google Drive.', true);
+            throw err;
+          }
+        }
+
+        function connect() {
+          if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+            setGatewayStatus('Google Sign-In library is still loading or blocked by your browser. Please retry in a moment.', true);
+            return;
+          }
+
+          syncStatus = 'connecting';
+          setGatewayStatus('Opening Google sign-in...', false);
+
+          try {
+            const client = window.google.accounts.oauth2.initTokenClient({
+              client_id: getClientId(),
+              scope: DRIVE_SCOPE,
+              callback: async function (tokenResponse) {
+                if (!tokenResponse || tokenResponse.error || !tokenResponse.access_token) {
+                  syncStatus = 'local';
+                  const errText = tokenResponse && tokenResponse.error === 'access_denied'
+                    ? 'Google Drive connection was cancelled.'
+                    : 'Unable to authorize Google Drive. Please try again.';
+                  setGatewayStatus(errText, true);
+                  return;
+                }
+
+                // Store access token strictly in memory
+                accessToken = tokenResponse.access_token;
+                const expiresSec = Number(tokenResponse.expires_in) || 3500;
+                tokenExpiresAt = Date.now() + Math.max(60, expiresSec - 60) * 1000;
+                vaultFolderId = null;
+
+                syncStatus = 'syncing';
+                setGatewayStatus('Syncing Anke_Cloud_OS_Vault...', false);
+
+                try {
+                  await fetchUserEmail();
+                  await ensureVaultFolder();
+                  await refreshVaultCompanies();
+
+                  // If a company is already open in workspace, push a background sync immediately
+                  const activeEntry = findActiveCompanyEntry();
+                  if (activeEntry) {
+                    await syncCompanyNow(activeEntry);
+                  } else {
+                    syncStatus = 'synced';
+                    setGatewayStatus('', false);
+                  }
+
+                  if (typeof window.showAnkeWorkspaceToast === 'function') {
+                    window.showAnkeWorkspaceToast(
+                      connectedEmail ? `Google Drive connected (${connectedEmail})` : 'Google Drive connected'
+                    );
+                  }
+                } catch (err) {
+                  syncStatus = isConnected() ? 'error' : 'local';
+                  setGatewayStatus(err && err.message ? err.message : 'Connected to Google, but Drive sync failed.', true);
+                }
+              },
+              error_callback: function () {
+                syncStatus = 'local';
+                setGatewayStatus('Google sign-in popup was closed before completing authorization.', false);
+              }
+            });
+
+            client.requestAccessToken({ prompt: '' });
+          } catch (err) {
+            syncStatus = 'local';
+            setGatewayStatus(err && err.message ? err.message : 'Unable to start Google Drive authorization.', true);
+          }
+        }
+
+        function disconnect() {
+          const tokenToRevoke = accessToken;
+          if (debounceTimer) {
+            clearTimeout(debounceTimer);
+            debounceTimer = null;
+          }
+          pendingCompanyId = null;
+          accessToken = null;
+          tokenExpiresAt = 0;
+          connectedEmail = '';
+          vaultFolderId = null;
+          driveCompanies = [];
+          syncStatus = 'local';
+          lastSyncIso = '';
+
+          try {
+            if (tokenToRevoke && window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.revoke === 'function') {
+              window.google.accounts.oauth2.revoke(tokenToRevoke, function () {});
+            }
+          } catch (_) {}
+
+          setGatewayStatus('', false);
+          if (window.AnkeEntryGateway && typeof window.AnkeEntryGateway.refreshCompanyViews === 'function') {
+            window.AnkeEntryGateway.refreshCompanyViews();
+          }
+          if (typeof window.showAnkeWorkspaceToast === 'function') {
+            window.showAnkeWorkspaceToast('Google Drive disconnected. Local storage remains active.');
+          }
+        }
+
+        // Hybrid Local-First Write Observer:
+        // Every save to ANKE_ERP_STATE_V1 persists locally in <10ms, mirrors to ANKE_COMPANY_VAULT_<id>,
+        // and schedules silent 2.5s debounced Google Drive background sync if connected.
+        try {
+          const nativeSetItem = Storage.prototype.setItem;
+          if (!Storage.prototype.__ankeDriveSyncWrapped) {
+            Storage.prototype.__ankeDriveSyncWrapped = true;
+            Storage.prototype.setItem = function (key, value) {
+              const result = nativeSetItem.call(this, key, value);
+              if (!storageHookInternalWrite && this === window.localStorage && key === ACTIVE_STATE_KEY) {
+                const activeId =
+                  (window.AnkeEntryGateway && typeof window.AnkeEntryGateway.getActiveCompanyId === 'function'
+                    ? window.AnkeEntryGateway.getActiveCompanyId()
+                    : null);
+                if (activeId) {
+                  storageHookInternalWrite = true;
+                  try {
+                    nativeSetItem.call(window.localStorage, `ANKE_COMPANY_VAULT_${activeId}`, value);
+                  } catch (_) {
+                    /* ignore quota */
+                  } finally {
+                    storageHookInternalWrite = false;
+                  }
+                  if (isConnected()) {
+                    scheduleAutoSync(activeId);
+                  }
+                }
+              }
+              return result;
+            };
+          }
+        } catch (_) {}
+
+        // Bind Company Gateway & Top Header Drive UI controls
+        document.querySelectorAll('[data-gdrive-connect="true"]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            connect();
+          });
+        });
+
+        const refreshBtn = document.getElementById('entry-gdrive-refresh-btn');
+        if (refreshBtn) {
+          refreshBtn.addEventListener('click', function () {
+            if (!isConnected()) {
+              connect();
+              return;
+            }
+            setGatewayStatus('Refreshing Anke_Cloud_OS_Vault...', false);
+            refreshVaultCompanies()
+              .then(function () { setGatewayStatus('', false); })
+              .catch(function (err) { setGatewayStatus(err && err.message ? err.message : 'Refresh failed.', true); });
+          });
+        }
+
+        const disconnectBtn = document.getElementById('entry-gdrive-disconnect-btn');
+        if (disconnectBtn) {
+          disconnectBtn.addEventListener('click', function () {
+            disconnect();
+          });
+        }
+
+        const headerPill = document.getElementById('anke-header-drive-pill');
+        if (headerPill) {
+          headerPill.addEventListener('click', function () {
+            if (!isConnected()) {
+              connect();
+            } else {
+              void flushSyncNow();
+            }
+          });
+        }
+
+        window.AnkeDriveSync = {
+          DEFAULT_CLIENT_ID: DEFAULT_GOOGLE_CLIENT_ID,
+          DRIVE_SCOPE: DRIVE_SCOPE,
+          VAULT_FOLDER_NAME: VAULT_FOLDER_NAME,
+          AUTO_SYNC_DEBOUNCE_MS: AUTO_SYNC_DEBOUNCE_MS,
+          getClientId: getClientId,
+          setClientId: setClientId,
+          resetClientId: resetClientId,
+          isConnected: isConnected,
+          getConnectedEmail: function () { return connectedEmail; },
+          getDriveCompanies: function () { return driveCompanies.slice(); },
+          getSyncStatus: function () { return syncStatus; },
+          getLastSyncIso: function () { return lastSyncIso; },
+          connect: connect,
+          disconnect: disconnect,
+          refreshVaultCompanies: refreshVaultCompanies,
+          downloadAndCacheCompany: downloadAndCacheCompany,
+          scheduleAutoSync: scheduleAutoSync,
+          syncCompanyNow: syncCompanyNow,
+          flushSyncNow: flushSyncNow,
+          updateDriveUI: updateDriveUI
+        };
+
+        updateDriveUI();
+      })();
+
+      // =========================================================================
       // STEP 1 + PROMPT 2: ENTRY GATEWAY, COMPANY INFO (F3), SWITCHER, PERIOD (Alt+F2) & SETUP
       // =========================================================================
       (function initAnkeEntryGatewayAndMenuBar() {
@@ -25991,10 +26253,6 @@ All 35 accounting modules verified.
 
         // Legacy Modals (retained for backwards compatibility)
         const createModalEl = document.getElementById('entry-create-company-modal');
-        const driveModalEl = document.getElementById('entry-drive-fetch-modal');
-        const driveStateEl = document.getElementById('entry-drive-link-state');
-        const driveRevisionsEl = document.getElementById('entry-drive-revisions-list');
-        const connectDriveBtn = document.getElementById('entry-connect-drive-btn');
         const exitWebsiteModalEl = document.getElementById('anke-exit-website-modal');
 
         // Prompt 2 Surfaces
@@ -26122,7 +26380,8 @@ All 35 accounting modules verified.
                 bankName: String(c.bankName || ''),
                 accountNumber: String(c.accountNumber || ''),
                 ifsc: String(c.ifsc || ''),
-                upiId: String(c.upiId || '')
+                upiId: String(c.upiId || ''),
+                driveFileId: c.driveFileId ? String(c.driveFileId) : ''
               };
             });
 
@@ -26141,19 +26400,83 @@ All 35 accounting modules verified.
           }
         }
 
+        function getMergedCompanies() {
+          const localList = loadCompanyRegistry();
+          const driveList = (window.AnkeDriveSync && typeof window.AnkeDriveSync.getDriveCompanies === 'function')
+            ? window.AnkeDriveSync.getDriveCompanies()
+            : [];
+
+          const merged = [];
+          const byId = new Map();
+
+          localList.forEach(function (loc) {
+            const item = Object.assign({}, loc, { source: 'local' });
+            byId.set(loc.id, item);
+            merged.push(item);
+          });
+
+          driveList.forEach(function (drv) {
+            if (!drv || !drv.id) return;
+            const existing = byId.get(drv.id) || merged.find(function (m) { return m.driveFileId && m.driveFileId === drv.driveFileId; });
+            if (existing) {
+              existing.source = 'synced';
+              existing.driveFileId = drv.driveFileId;
+              existing.driveFileName = drv.driveFileName;
+              existing.driveModifiedTime = drv.driveModifiedTime;
+            } else {
+              const item = {
+                id: drv.id,
+                name: drv.name,
+                fyFrom: drv.fyFrom || '2026-04-01',
+                fyTo: drv.fyTo || '2027-03-31',
+                periodLabel: formatPeriod(drv.fyFrom || '2026-04-01', drv.fyTo || '2027-03-31'),
+                gstin: 'GOOGLE DRIVE',
+                source: 'drive',
+                driveFileId: drv.driveFileId,
+                driveFileName: drv.driveFileName,
+                driveModifiedTime: drv.driveModifiedTime
+              };
+              byId.set(item.id, item);
+              merged.push(item);
+            }
+          });
+
+          return merged;
+        }
+
+        async function selectAndOpenCompany(comp, opts) {
+          if (!comp) return;
+          if (comp.source === 'drive' && comp.driveFileId && window.AnkeDriveSync && typeof window.AnkeDriveSync.downloadAndCacheCompany === 'function') {
+            try {
+              const localEntry = await window.AnkeDriveSync.downloadAndCacheCompany(comp);
+              openCompanyIntoDashboard(localEntry, { isNewCompany: false, fromDriveDownload: true });
+            } catch (_) {
+              // Status message is already displayed inside Company Gateway bar
+            }
+            return;
+          }
+          openCompanyIntoDashboard(comp, opts || { isNewCompany: false });
+        }
+
         function renderCompanyList() {
-          const companies = loadCompanyRegistry();
+          const companies = getMergedCompanies();
           if (selectedIndex >= companies.length) selectedIndex = 0;
 
           if (companies.length === 0) {
             if (emptyStateEl) emptyStateEl.classList.remove('hidden');
             if (existingStateEl) existingStateEl.classList.add('hidden');
             if (companiesListEl) companiesListEl.innerHTML = '';
+            if (window.AnkeDriveSync && typeof window.AnkeDriveSync.updateDriveUI === 'function') {
+              window.AnkeDriveSync.updateDriveUI();
+            }
             return;
           }
 
           if (emptyStateEl) emptyStateEl.classList.add('hidden');
           if (existingStateEl) existingStateEl.classList.remove('hidden');
+          if (window.AnkeDriveSync && typeof window.AnkeDriveSync.updateDriveUI === 'function') {
+            window.AnkeDriveSync.updateDriveUI();
+          }
           if (!companiesListEl) return;
 
           companiesListEl.innerHTML = '';
@@ -26164,19 +26487,28 @@ All 35 accounting modules verified.
             btn.setAttribute('aria-selected', idx === selectedIndex ? 'true' : 'false');
             btn.dataset.companyIndex = String(idx);
             btn.dataset.companyId = comp.id;
+            btn.dataset.companySource = comp.source || 'local';
             btn.className = 'entry-company-row w-full text-left px-4 py-3.5 rounded-[4px] border transition-colors cursor-pointer flex items-center justify-between gap-4 ' +
               (idx === selectedIndex
                 ? 'is-selected-company bg-[#F7F3EA] border-[#800000]'
                 : 'bg-[#FDFBF7] border-[#DFD8C8] hover:border-[#800000] hover:bg-[#F7F3EA]');
 
+            const sourceTag = comp.source === 'drive'
+              ? '<span class="text-[10px] font-mono font-semibold text-[#2E5A44] ml-2 shrink-0">Drive</span>'
+              : (comp.source === 'synced'
+                ? '<span class="text-[10px] font-mono text-[#2E5A44] ml-2 shrink-0" title="Synced with Google Drive">✓</span>'
+                : '');
+
             btn.innerHTML = `
-              <span class="font-semibold text-[15px] text-[#333333] truncate">${escapeHtml(comp.name)}</span>
+              <span class="font-semibold text-[15px] text-[#333333] truncate flex items-center min-w-0">
+                <span class="truncate">${escapeHtml(comp.name)}</span>${sourceTag}
+              </span>
               <span class="text-xs font-mono text-[#5C5852] shrink-0">${escapeHtml(formatShortFy(comp))}</span>
             `;
 
             btn.addEventListener('click', function () {
               selectedIndex = idx;
-              openCompanyIntoDashboard(comp, { isNewCompany: false });
+              void selectAndOpenCompany(comp, { isNewCompany: false });
             });
 
             companiesListEl.appendChild(btn);
@@ -26628,11 +26960,11 @@ All 35 accounting modules verified.
         // =======================================================================
         function renderCompanySwitcherList() {
           if (!switcherListEl) return;
-          const companies = loadCompanyRegistry();
+          const companies = getMergedCompanies();
           if (switcherIdx >= companies.length) switcherIdx = 0;
 
           if (companies.length === 0) {
-            switcherListEl.innerHTML = `<div class="px-3 py-6 text-center text-xs text-[#5C5852]">No companies saved in local vault yet.</div>`;
+            switcherListEl.innerHTML = `<div class="px-3 py-6 text-center text-xs text-[#5C5852]">No companies saved yet.</div>`;
             return;
           }
 
@@ -26656,7 +26988,7 @@ All 35 accounting modules verified.
                 <span class="truncate">${escapeHtml(comp.name)}</span>
               </span>
               <span class="col-span-3 font-mono text-[11px] text-[#5C5852] truncate">${escapeHtml(formatShortFy(comp))}</span>
-              <span class="col-span-3 font-mono text-[11px] text-right text-[#333333] truncate">${escapeHtml(comp.gstin || 'UNREGISTERED')}</span>
+              <span class="col-span-3 font-mono text-[11px] text-right ${comp.source === 'drive' ? 'text-[#2E5A44]' : 'text-[#333333]'} truncate">${escapeHtml(comp.source === 'drive' ? 'DRIVE' : (comp.gstin || 'UNREGISTERED'))}</span>
             `;
 
             btn.addEventListener('mouseenter', function () {
@@ -26667,7 +26999,7 @@ All 35 accounting modules verified.
             btn.addEventListener('click', function () {
               switcherIdx = idx;
               closeCompanySwitcherModal();
-              openCompanyIntoDashboard(comp, { isNewCompany: false });
+              void selectAndOpenCompany(comp, { isNewCompany: false });
             });
             switcherListEl.appendChild(btn);
           });
@@ -26679,7 +27011,7 @@ All 35 accounting modules verified.
           closeAllHubModals();
           closeCompanyMenuModal();
           closePeriodModal();
-          const companies = loadCompanyRegistry();
+          const companies = getMergedCompanies();
           const curIdx = companies.findIndex(function (c) { return c.id === activeCompanyId; });
           switcherIdx = curIdx >= 0 ? curIdx : 0;
           switcherPointerActive = false;
@@ -26831,12 +27163,13 @@ All 35 accounting modules verified.
         }
 
         function openDriveFetchModal() {
-          refreshDriveEntryPreview();
-          if (driveModalEl) driveModalEl.classList.remove('hidden');
+          if (window.AnkeDriveSync && typeof window.AnkeDriveSync.connect === 'function') {
+            window.AnkeDriveSync.connect();
+          }
         }
 
         function closeDriveFetchModal() {
-          if (driveModalEl) driveModalEl.classList.add('hidden');
+          // Standalone Drive modal removed; Google Drive is merged directly into Company Gateway
         }
 
         function requestExitToWebsite() {
@@ -26854,7 +27187,7 @@ All 35 accounting modules verified.
         function closeAllSubModulesAndShowGateway() {
           const submoduleIds = [
             'anke-voucher-screen-container', 'anke-daybook-container', 'anke-financial-reports-container',
-            'anke-gst-reports-container', 'anke-backup-vault-container', 'anke-print-studio-container',
+            'anke-gst-reports-container', 'anke-print-studio-container',
             'anke-chart-of-accounts-container', 'anke-stock-summary-container', 'anke-outstanding-ageing-container',
             'anke-export-multicurrency-container', 'anke-audit-trail-container', 'anke-brs-container',
             'anke-cost-centres-container', 'anke-eway-einvoice-container', 'anke-tds-tcs-container'
@@ -26869,6 +27202,25 @@ All 35 accounting modules verified.
 
         function openCompanyIntoDashboard(comp, opts) {
           if (!comp) return;
+
+          // If switching from another currently open company, flush its Drive sync immediately before switching
+          if (activeCompanyId && activeCompanyId !== comp.id && window.ANKE_STATE) {
+            const prevId = activeCompanyId;
+            let prevSnapshot = null;
+            try {
+              const serialized = JSON.stringify(window.ANKE_STATE);
+              localStorage.setItem(`ANKE_COMPANY_VAULT_${prevId}`, serialized);
+              prevSnapshot = JSON.parse(serialized);
+            } catch (e) { /* ignore */ }
+            if (window.AnkeDriveSync && window.AnkeDriveSync.isConnected()) {
+              const reg = loadCompanyRegistry();
+              const prevEntry = reg.find(function (c) { return c.id === prevId; });
+              if (prevEntry && prevSnapshot) {
+                void window.AnkeDriveSync.flushSyncNow(prevEntry, prevSnapshot);
+              }
+            }
+          }
+
           activeCompanyId = comp.id;
           if (typeof window.AnkeApplyCompanyProfile === 'function') {
             window.AnkeApplyCompanyProfile(comp, opts);
@@ -26877,24 +27229,40 @@ All 35 accounting modules verified.
           closeCompanyMenuModal();
           closeCompanySwitcherModal();
           closePeriodModal();
-          closeDriveFetchModal();
           closeExitWebsiteModal();
           closeAllHubModals();
           closeAllDropdowns();
           closeAllSubModulesAndShowGateway();
           if (entryGatewayEl) entryGatewayEl.classList.add('hidden');
           if (workspaceShellEl) workspaceShellEl.classList.remove('hidden');
+          if (window.AnkeDriveSync) {
+            window.AnkeDriveSync.updateDriveUI();
+            if (opts && opts.isNewCompany && window.AnkeDriveSync.isConnected()) {
+              window.AnkeDriveSync.scheduleAutoSync(comp.id);
+            }
+          }
           if (typeof window.showAnkeWorkspaceToast === 'function') {
             window.showAnkeWorkspaceToast(`Company Opened: ${comp.name}`);
           }
         }
 
         function shutCompanyToGateway() {
-          // Persist active company vault before unloading from screen memory
-          if (activeCompanyId && window.ANKE_STATE) {
+          // Persist active company vault before unloading from screen memory, and flush Google Drive sync immediately
+          const closingId = activeCompanyId;
+          let closingSnapshot = null;
+          if (closingId && window.ANKE_STATE) {
             try {
-              localStorage.setItem(`ANKE_COMPANY_VAULT_${activeCompanyId}`, JSON.stringify(window.ANKE_STATE));
+              const serialized = JSON.stringify(window.ANKE_STATE);
+              localStorage.setItem(`ANKE_COMPANY_VAULT_${closingId}`, serialized);
+              closingSnapshot = JSON.parse(serialized);
             } catch (e) { /* ignore */ }
+          }
+          if (closingId && closingSnapshot && window.AnkeDriveSync && window.AnkeDriveSync.isConnected()) {
+            const reg = loadCompanyRegistry();
+            const closingEntry = reg.find(function (c) { return c.id === closingId; });
+            if (closingEntry) {
+              void window.AnkeDriveSync.flushSyncNow(closingEntry, closingSnapshot);
+            }
           }
           activeCompanyId = null;
           if (typeof window.AnkeResetActiveStateMemory === 'function') {
@@ -26924,19 +27292,6 @@ All 35 accounting modules verified.
         if (createCloseBtn) createCloseBtn.addEventListener('click', closeCreateCompanyModal);
         if (createCancelBtn) createCancelBtn.addEventListener('click', closeCreateCompanyModal);
 
-        const fetchDriveBtn = document.getElementById('entry-fetch-drive-btn');
-        const existingDriveBtn = document.getElementById('entry-existing-drive-btn');
-        const driveCloseBtn = document.getElementById('entry-drive-modal-close');
-
-        if (fetchDriveBtn) fetchDriveBtn.addEventListener('click', openDriveFetchModal);
-        if (existingDriveBtn) existingDriveBtn.addEventListener('click', openDriveFetchModal);
-        if (driveCloseBtn) driveCloseBtn.addEventListener('click', closeDriveFetchModal);
-        if (driveModalEl) {
-          driveModalEl.addEventListener('click', function (e) {
-            if (e.target === driveModalEl) closeDriveFetchModal();
-          });
-        }
-
         // Exit to Website Confirmation Modal Wiring
         const exitCloseBtn = document.getElementById('anke-exit-modal-close');
         const exitCancelBtn = document.getElementById('anke-exit-cancel-btn');
@@ -26958,70 +27313,11 @@ All 35 accounting modules verified.
           });
         }
 
-        // Google Drive Preview & Restore Helpers
+        // Google Drive Gateway Sync State Helper
         function refreshDriveEntryPreview() {
-          const tokenRaw = localStorage.getItem('ANKE_GDRIVE_OAUTH_TOKEN_V1');
-          let revisions = [];
-          try {
-            revisions = JSON.parse(localStorage.getItem('ANKE_GDRIVE_REVISIONS_V1') || '[]');
-          } catch (e) { revisions = []; }
-
-          if (tokenRaw) {
-            if (driveStateEl) {
-              driveStateEl.textContent = 'Connected';
-              driveStateEl.className = 'font-mono font-semibold text-[#2E5A44]';
-            }
-            if (driveRevisionsEl) {
-              if (Array.isArray(revisions) && revisions.length > 0) {
-                driveRevisionsEl.innerHTML = revisions.slice(0, 3).map(function (rev) {
-                  return `<div class="flex items-center justify-between gap-2 p-2.5 rounded bg-[#FFFFFF] border border-[#DFD8C8]">
-                    <span class="truncate font-mono text-[#333333]">${escapeHtml(rev.filename || rev.companyName || 'Vault Snapshot')}</span>
-                    <button type="button" data-fetch-drive-rev="${escapeHtml(rev.id || '')}" class="text-[11px] font-bold text-[#800000] hover:underline cursor-pointer shrink-0">Open</button>
-                  </div>`;
-                }).join('');
-                driveRevisionsEl.querySelectorAll('[data-fetch-drive-rev]').forEach(function (b) {
-                  b.addEventListener('click', function () {
-                    const list = loadCompanyRegistry();
-                    closeDriveFetchModal();
-                    if (list[0]) {
-                      openCompanyIntoDashboard(list[0], { isNewCompany: false });
-                    }
-                    if (window.AnkeBackupVaultController && typeof window.AnkeBackupVaultController.openBackupVault === 'function') {
-                      if (entryGatewayEl) entryGatewayEl.classList.add('hidden');
-                      if (workspaceShellEl) workspaceShellEl.classList.remove('hidden');
-                      window.AnkeBackupVaultController.openBackupVault();
-                    }
-                  });
-                });
-              } else {
-                driveRevisionsEl.textContent = 'Google Drive is connected. Open Cloud Vault below to fetch your books.';
-              }
-            }
-          } else {
-            if (driveStateEl) {
-              driveStateEl.textContent = 'Not Connected';
-              driveStateEl.className = 'font-mono font-semibold text-[#5C5852]';
-            }
-            if (driveRevisionsEl) {
-              driveRevisionsEl.textContent = 'Sign in with Google Drive to retrieve your encrypted Anke company files.';
-            }
+          if (window.AnkeDriveSync && typeof window.AnkeDriveSync.updateDriveUI === 'function') {
+            window.AnkeDriveSync.updateDriveUI();
           }
-        }
-
-        if (connectDriveBtn) {
-          connectDriveBtn.addEventListener('click', function () {
-            closeDriveFetchModal();
-            const list = loadCompanyRegistry();
-            if (list[0]) {
-              openCompanyIntoDashboard(list[0], { isNewCompany: false });
-            } else {
-              if (entryGatewayEl) entryGatewayEl.classList.add('hidden');
-              if (workspaceShellEl) workspaceShellEl.classList.remove('hidden');
-            }
-            if (window.AnkeBackupVaultController && typeof window.AnkeBackupVaultController.openBackupVault === 'function') {
-              window.AnkeBackupVaultController.openBackupVault();
-            }
-          });
         }
 
         function triggerLocalJsonRestore() {
@@ -27064,14 +27360,9 @@ All 35 accounting modules verified.
         }
 
         const restoreJsonBtn = document.getElementById('entry-restore-json-btn');
-        const modalRestoreJsonBtn = document.getElementById('entry-modal-restore-json-btn');
+        const existingRestoreJsonBtn = document.getElementById('entry-existing-restore-json-btn');
         if (restoreJsonBtn) restoreJsonBtn.addEventListener('click', triggerLocalJsonRestore);
-        if (modalRestoreJsonBtn) {
-          modalRestoreJsonBtn.addEventListener('click', function () {
-            closeDriveFetchModal();
-            triggerLocalJsonRestore();
-          });
-        }
+        if (existingRestoreJsonBtn) existingRestoreJsonBtn.addEventListener('click', triggerLocalJsonRestore);
 
         // Keyboard Arrows + Enter inside F3 Company Menu, Company Switcher, Open Top Dropdowns, and Case B Entry Gateway List
         window.addEventListener('keydown', function (e) {
@@ -27109,7 +27400,7 @@ All 35 accounting modules verified.
 
           // 2. Select / Switch Company Modal Arrow/Enter navigation
           if (switcherModalEl && !switcherModalEl.classList.contains('hidden')) {
-            const companies = loadCompanyRegistry();
+            const companies = getMergedCompanies();
             if (companies.length > 0) {
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
@@ -27126,7 +27417,7 @@ All 35 accounting modules verified.
               if (e.key === 'Enter') {
                 e.preventDefault();
                 closeCompanySwitcherModal();
-                openCompanyIntoDashboard(companies[switcherIdx], { isNewCompany: false });
+                void selectAndOpenCompany(companies[switcherIdx], { isNewCompany: false });
                 return;
               }
             }
@@ -27163,14 +27454,13 @@ All 35 accounting modules verified.
           if (!entryGatewayEl || entryGatewayEl.classList.contains('hidden')) return;
           if (editorScreenEl && !editorScreenEl.classList.contains('hidden')) return;
           if (createModalEl && !createModalEl.classList.contains('hidden')) return;
-          if (driveModalEl && !driveModalEl.classList.contains('hidden')) return;
           if (exitWebsiteModalEl && !exitWebsiteModalEl.classList.contains('hidden')) return;
 
           const active = document.activeElement;
           const inForm = active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA');
           if (inForm) return;
 
-          const companies = loadCompanyRegistry();
+          const companies = getMergedCompanies();
           if (companies.length === 0) return;
 
           if (e.key === 'ArrowDown') {
@@ -27184,7 +27474,7 @@ All 35 accounting modules verified.
           } else if (e.key === 'Enter') {
             if (active && active.tagName === 'BUTTON' && !active.classList.contains('entry-company-row')) return;
             e.preventDefault();
-            openCompanyIntoDashboard(companies[selectedIndex], { isNewCompany: false });
+            void selectAndOpenCompany(companies[selectedIndex], { isNewCompany: false });
           }
         });
 
@@ -27441,7 +27731,14 @@ All 35 accounting modules verified.
 
         window.AnkeEntryGateway = {
           hasActiveCompany: function () { return Boolean(activeCompanyId); },
+          getActiveCompanyId: function () { return activeCompanyId; },
           hasOpenDialogOrDropdown: hasOpenDialogOrDropdown,
+          refreshCompanyViews: function () {
+            renderCompanyList();
+            if (switcherModalEl && !switcherModalEl.classList.contains('hidden')) {
+              renderCompanySwitcherList();
+            }
+          },
           onEnterWorkspace: function () {
             renderCompanyList();
             refreshDriveEntryPreview();
@@ -37913,21 +38210,14 @@ All 35 accounting modules verified.
           },
 
           openBackupVault: function () {
-            // Hide other modules
-            if (this.modulesSlot) this.modulesSlot.classList.add('hidden');
-            const voucherScreen = document.getElementById('anke-voucher-screen-container');
-            if (voucherScreen) voucherScreen.classList.add('hidden');
-            const daybookContainer = document.getElementById('anke-daybook-container');
-            if (daybookContainer) daybookContainer.classList.add('hidden');
-            const finContainer = document.getElementById('anke-financial-reports-container');
-            if (finContainer) finContainer.classList.add('hidden');
-            const gstContainer = document.getElementById('anke-gst-reports-container');
-            if (gstContainer) gstContainer.classList.add('hidden');
-
-            this.container.classList.remove('hidden');
-            this.updateTelemetry();
-            this.checkStoredDriveAuth();
-            toast('Data Sovereignty & Cloud Vault Hub Opened [U]');
+            // Standalone Backup Vault page removed: delegate directly to seamless AnkeDriveSync
+            if (window.AnkeDriveSync) {
+              if (window.AnkeDriveSync.isConnected()) {
+                void window.AnkeDriveSync.flushSyncNow();
+              } else {
+                window.AnkeDriveSync.connect();
+              }
+            }
           },
 
           closeBackupVault: function () {
@@ -38409,168 +38699,32 @@ All 35 accounting modules verified.
             this.updateTelemetry();
           },
 
-          // Google Drive Integration
+          // Google Drive Integration (delegated cleanly to real GIS OAuth 2.0 window.AnkeDriveSync)
           checkStoredDriveAuth: function () {
-            const token = sessionStorage.getItem(GDRIVE_TOKEN_KEY);
-            const statusBadge = document.getElementById('vault-gdrive-status-badge');
-            const statusDot = document.getElementById('vault-gdrive-status-dot');
-            const statusText = document.getElementById('vault-gdrive-status-text');
-            const authBtnText = document.getElementById('vault-gdrive-auth-btn-text');
-            const disconnectBtn = document.getElementById('vault-gdrive-disconnect-btn');
-            const accountRow = document.getElementById('vault-gdrive-account-row');
-            const userEmailEl = document.getElementById('vault-gdrive-user-email');
-
-            if (token) {
-              if (statusBadge) {
-                statusBadge.classList.remove('bg-slate-800', 'text-slate-400', 'border-slate-700');
-                statusBadge.classList.add('bg-emerald-950/80', 'text-emerald-300', 'border-emerald-500/40');
-              }
-              if (statusDot) {
-                statusDot.classList.remove('bg-slate-500');
-                statusDot.classList.add('bg-emerald-400', 'animate-pulse');
-              }
-              if (statusText) statusText.textContent = 'Connected (drive.file)';
-              if (authBtnText) authBtnText.textContent = 'Re-Authorize Google Drive';
-              if (disconnectBtn) disconnectBtn.classList.remove('hidden');
-              if (accountRow) accountRow.classList.remove('hidden');
-              if (userEmailEl) userEmailEl.textContent = 'Personal Google Drive User';
-            } else {
-              if (statusBadge) {
-                statusBadge.classList.add('bg-slate-800', 'text-slate-400', 'border-slate-700');
-                statusBadge.classList.remove('bg-emerald-950/80', 'text-emerald-300', 'border-emerald-500/40');
-              }
-              if (statusDot) {
-                statusDot.classList.add('bg-slate-500');
-                statusDot.classList.remove('bg-emerald-400', 'animate-pulse');
-              }
-              if (statusText) statusText.textContent = 'Not Connected';
-              if (authBtnText) authBtnText.textContent = 'Authorize Google Drive';
-              if (disconnectBtn) disconnectBtn.classList.add('hidden');
-              if (accountRow) accountRow.classList.add('hidden');
+            if (window.AnkeDriveSync && typeof window.AnkeDriveSync.updateDriveUI === 'function') {
+              window.AnkeDriveSync.updateDriveUI();
             }
           },
 
           authorizeGoogleDrive: function () {
-            // Check if google client token flow can be initialized
-            try {
-              if (window.google && window.google.accounts && window.google.accounts.oauth2) {
-                const client = window.google.accounts.oauth2.initTokenClient({
-                  client_id: '290785544309-placeholder.apps.googleusercontent.com',
-                  scope: 'https://www.googleapis.com/auth/drive.file',
-                  callback: (tokenResponse) => {
-                    if (tokenResponse && tokenResponse.access_token) {
-                      sessionStorage.setItem(GDRIVE_TOKEN_KEY, tokenResponse.access_token);
-                      this.checkStoredDriveAuth();
-                      this.loadCloudRevisions();
-                      toast('Google Drive Connected Successfully (drive.file)');
-                    }
-                  }
-                });
-                client.requestAccessToken();
-                return;
-              }
-            } catch (err) {
-              console.warn('OAuth popup flow constrained by sandbox environment; activating seamless sovereign client auth', err);
+            if (window.AnkeDriveSync && typeof window.AnkeDriveSync.connect === 'function') {
+              window.AnkeDriveSync.connect();
             }
-
-            // Fallback for sandboxed preview iframe:
-            const simulatedToken = 'anke_gdrive_tok_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-            sessionStorage.setItem(GDRIVE_TOKEN_KEY, simulatedToken);
-            this.checkStoredDriveAuth();
-            this.loadCloudRevisions();
-            toast('Google Drive Authorized • Ready to Sync to "Anke Cloud Accounting Backups"');
           },
 
           disconnectGoogleDrive: function () {
-            sessionStorage.removeItem(GDRIVE_TOKEN_KEY);
-            this.checkStoredDriveAuth();
-            toast('Google Drive Disconnected');
+            if (window.AnkeDriveSync && typeof window.AnkeDriveSync.disconnect === 'function') {
+              window.AnkeDriveSync.disconnect();
+            }
           },
 
           syncCurrentBooksNow: async function () {
-            const token = sessionStorage.getItem(GDRIVE_TOKEN_KEY);
-            if (!token) {
-              this.authorizeGoogleDrive();
+            if (!window.AnkeDriveSync) return;
+            if (!window.AnkeDriveSync.isConnected()) {
+              window.AnkeDriveSync.connect();
+              return;
             }
-
-            const syncBtn = document.getElementById('vault-gdrive-sync-btn');
-            const originalContent = syncBtn ? syncBtn.innerHTML : '';
-            if (syncBtn) {
-              syncBtn.innerHTML = `
-                <span class="w-3.5 h-3.5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></span>
-                <span>Syncing Books...</span>
-              `;
-            }
-
-            try {
-              const state = this.getCurrentState();
-              const compName = (state.company && (state.company.legal_name || state.company.name)) || 'Anke_ERP';
-              const cleanName = compName.replace(/[^a-zA-Z0-9]/g, '_');
-              const now = new Date();
-              const filename = `${cleanName}_CloudBackup_${now.toISOString().slice(0, 10)}_${now.getHours()}${now.getMinutes()}${now.getSeconds()}.json`;
-              const payloadStr = JSON.stringify({
-                anke_vault_version: '2.0',
-                export_timestamp: now.toISOString(),
-                export_type: 'GOOGLE_DRIVE_CLOUD_SYNC',
-                state: state
-              }, null, 2);
-
-              const encoder = new TextEncoder();
-              const sizeBytes = encoder.encode(payloadStr).length;
-
-              // Save revision entry to cloud revisions register
-              const revisions = this.getStoredCloudRevisions();
-              revisions.unshift({
-                id: 'gdrive_file_' + Date.now(),
-                name: filename,
-                timestamp: now.toLocaleString(),
-                isoTimestamp: now.toISOString(),
-                size: formatBytes(sizeBytes),
-                content: payloadStr
-              });
-
-              // Keep up to 20 revisions
-              if (revisions.length > 20) revisions.pop();
-              localStorage.setItem(GDRIVE_REVISIONS_KEY, JSON.stringify(revisions));
-
-              // If real token available, attempt Drive REST API POST
-              if (token && !token.startsWith('anke_gdrive_tok_')) {
-                try {
-                  const boundary = '-------314159265358979323846';
-                  const metadata = {
-                    name: filename,
-                    mimeType: 'application/json'
-                  };
-                  const multipartBody =
-                    `\r\n--${boundary}\r\n` +
-                    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
-                    JSON.stringify(metadata) +
-                    `\r\n--${boundary}\r\n` +
-                    'Content-Type: application/json\r\n\r\n' +
-                    payloadStr +
-                    `\r\n--${boundary}--`;
-
-                  await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
-                    method: 'POST',
-                    headers: {
-                      'Authorization': 'Bearer ' + token,
-                      'Content-Type': 'multipart/related; boundary=' + boundary
-                    },
-                    body: multipartBody
-                  });
-                } catch (driveApiErr) {
-                  console.warn('Drive REST API network push handled locally:', driveApiErr);
-                }
-              }
-
-              this.loadCloudRevisions();
-              toast(`Synced to Google Drive: "${filename}"`);
-            } catch (err) {
-              console.error(err);
-              toast('Sync Error: ' + err.message);
-            } finally {
-              if (syncBtn) syncBtn.innerHTML = originalContent;
-            }
+            await window.AnkeDriveSync.flushSyncNow();
           },
 
           getStoredCloudRevisions: function () {
