@@ -5,7 +5,7 @@
  */
 
 export const DEFAULT_GOOGLE_CLIENT_ID =
-  '770901475615-kdh8ellqh5ll3gndg4m59dhrjd2cr06d.apps.googleusercontent.com';
+  '770901475615-kdn8ellqh5il3gndq4m59chrjd2cr06d.apps.googleusercontent.com';
 
 export const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 export const ANKE_DRIVE_FOLDER_NAME = 'Anke_Cloud_OS_Vault';
