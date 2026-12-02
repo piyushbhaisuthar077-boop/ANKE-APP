@@ -14404,6 +14404,362 @@
       </div>
 
       <!-- ========================================================================= -->
+      <!-- PROMPT 6A: TALLYPRIME-STYLE F8: SALES VOUCHER (GST + DOUBLE-ENTRY + SYNC) -->
+      <!-- ========================================================================= -->
+      <div id="anke-sales-voucher-suite">
+        <div
+          id="anke-sales-voucher-screen"
+          class="hidden fixed inset-0 z-40 bg-[#FDFBF7] flex flex-col overflow-hidden text-[#333333]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="sv-type-badge"
+        >
+          <!-- Top Workspace Bar (Charcoal Grey #333333) -->
+          <header class="h-[48px] bg-[#333333] text-[#FDFBF7] border-b border-[#4A4A4A] px-4 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                id="sv-mobile-sidebar-toggle"
+                aria-label="Toggle Voucher Types Menu"
+                class="md:hidden px-2 py-1 rounded bg-[#262626] border border-[#4D4D4D] text-xs font-mono text-[#FDFBF7] cursor-pointer shrink-0"
+              >
+                ☰
+              </button>
+              <svg width="22" height="22" class="w-[22px] h-[22px] shrink-0" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Karma Accounts Circle Logo">
+                <g transform="translate(50 50)">
+                  <path d="M -2,-44 A 44,44 0 0,0 -35,28 C -25,40 -10,43 9,33 A 31,31 0 0,1 -31,1 A 31,31 0 0,1 -6,-31 C -4,-36 -3,-40 -2,-44 Z" fill="#A01C1C"/>
+                  <path d="M 3,-44 A 44,44 0 0,1 38,-18 A 34,34 0 0,0 -6,-31 L -9,-38 A 42,42 0 0,1 3,-44 Z" fill="#A01C1C"/>
+                  <path d="M -10,-39 A 39,39 0 0,0 -29,8 A 32,32 0 0,1 -6,-29 Z" fill="#D4AF37"/>
+                  <path d="M -11,-28 A 31,31 0 0,1 31,0 A 31,31 0 0,1 -1,31 L 5,44 A 44,44 0 0,0 44,0 A 44,44 0 0,0 13,-32 C 5,-33 -4,-31 -11,-28 Z" fill="#D4AF37"/>
+                  <path d="M -37,24 A 44,44 0 0,0 11,42 L 6,31 A 33,33 0 0,1 -28,18 Z" fill="#D4AF37"/>
+                  <path d="M 29,-4 A 31,31 0 0,1 8,32 L 13,41 A 41,41 0 0,0 31,5 Z" fill="#A01C1C"/>
+                </g>
+              </svg>
+              <span class="text-xs font-bold tracking-tight text-[#FDFBF7] truncate" id="sv-topbar-company">Anke Cloud OS</span>
+              <span class="hidden sm:inline text-[#787166]" aria-hidden="true">·</span>
+              <span class="hidden sm:inline text-xs font-mono text-[#D4AF37] whitespace-nowrap shrink-0" id="sv-topbar-fy">FY 2026-27</span>
+              <span class="hidden md:inline text-[#787166]" aria-hidden="true">·</span>
+              <span class="hidden md:inline text-[11px] font-mono text-[#CFC8BA] whitespace-nowrap shrink-0" id="sv-topbar-comp-state">State: 24 - Gujarat</span>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="hidden lg:inline text-[11px] font-mono text-[#D4AF37] whitespace-nowrap">F2 Date · Alt+C Ledger · Enter Next · Ctrl+A Save</span>
+              <button
+                type="button"
+                id="sv-topbar-back-btn"
+                class="px-3 py-1.5 rounded bg-[#262626] hover:bg-[#444444] border border-[#4D4D4D] text-xs font-mono text-[#FDFBF7] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                ← Gateway [Esc]
+              </button>
+            </div>
+          </header>
+
+          <!-- Main Split: Left Voucher Rail + Sales Canvas -->
+          <div class="flex-1 flex min-h-0 overflow-hidden relative">
+            <!-- ZONE A: Left Voucher Types Sidebar (200px Charcoal #333333) -->
+            <aside
+              id="sv-left-sidebar"
+              aria-label="Voucher Types Navigation"
+              class="hidden md:flex fixed md:static inset-y-[48px] left-0 z-30 w-[200px] shrink-0 bg-[#333333] text-[#FDFBF7] border-r border-[#4A4A4A] flex-col justify-between overflow-y-auto"
+            >
+              <div class="p-2.5 space-y-1">
+                <div class="px-2.5 py-1.5 text-[11px] font-medium text-[#BDB6A8]">Voucher Types</div>
+                <button type="button" data-sv-nav="CONTRA" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F4:</span>
+                  <span>Contra</span>
+                </button>
+                <button type="button" data-sv-nav="PAYMENT" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F5:</span>
+                  <span>Payment</span>
+                </button>
+                <button type="button" data-sv-nav="RECEIPT" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F6:</span>
+                  <span>Receipt</span>
+                </button>
+                <button type="button" data-sv-nav="JOURNAL" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F7:</span>
+                  <span>Journal</span>
+                </button>
+                <div class="my-1.5 border-t border-[#4A4A4A]"></div>
+                <button type="button" data-sv-nav="SALES" aria-current="page" class="w-full px-2.5 py-2 rounded text-left text-xs font-bold text-[#FDFBF7] bg-[#800000] border border-[#D4AF37]/50 flex items-center gap-2 whitespace-nowrap cursor-pointer">
+                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F8:</span>
+                  <span>Sales</span>
+                </button>
+                <button type="button" data-sv-nav="PURCHASE" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F9:</span>
+                  <span>Purchase</span>
+                </button>
+              </div>
+
+              <div class="p-2.5 pt-3 border-t border-[#4A4A4A] space-y-1.5">
+                <div class="px-2.5 py-1 text-[11px] font-medium text-[#BDB6A8]">Quick Actions</div>
+                <button type="button" id="sv-sidebar-date-btn" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="font-mono text-[11px] text-[#D4AF37] shrink-0">F2:</span>
+                  <span>Change Date</span>
+                </button>
+                <button type="button" id="sv-sidebar-create-ledger-btn" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="font-mono text-[11px] text-[#D4AF37] shrink-0">Alt+C:</span>
+                  <span>Create Ledger</span>
+                </button>
+                <button type="button" id="sv-sidebar-save-btn" class="w-full px-2.5 py-2 rounded text-left text-xs font-semibold text-[#FDFBF7] bg-[#800000] hover:bg-[#660000] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="font-mono text-[11px] text-[#D4AF37] shrink-0">Ctrl+A:</span>
+                  <span>Save Invoice</span>
+                </button>
+                <button type="button" id="sv-sidebar-back-btn" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#D6D0C4] hover:bg-[#444444] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="font-mono text-[11px] text-[#D4AF37] shrink-0">Esc:</span>
+                  <span>Quit Voucher</span>
+                </button>
+              </div>
+            </aside>
+
+            <!-- ZONE B: Main Sales Voucher Canvas (Warm Cream #FDFBF7) -->
+            <main class="flex-1 min-w-0 bg-[#FDFBF7] flex flex-col overflow-hidden">
+              <!-- Voucher Strip Header -->
+              <div class="px-5 py-3 bg-[#FFFFFF] border-b border-[#DFD8C8] flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex flex-wrap items-center gap-3">
+                  <span id="sv-type-badge" class="inline-flex items-center px-3 py-1 rounded bg-[#800000] text-[#FDFBF7] text-xs font-bold tracking-wide uppercase">
+                    Sales
+                  </span>
+                  <div class="flex items-center gap-1.5 text-xs">
+                    <label for="sv-invoice-no" class="font-semibold text-[#5C5852]">No.</label>
+                    <input
+                      type="text"
+                      id="sv-invoice-no"
+                      autocomplete="off"
+                      class="w-[152px] px-2.5 py-1 bg-[#FDFBF7] border border-[#DFD8C8] rounded font-mono text-xs font-bold text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none"
+                    />
+                  </div>
+                  <span id="sv-supply-badge" class="inline-flex items-center px-2.5 py-1 rounded border border-[#DFD8C8] bg-[#F7F3EA] text-[11px] font-mono font-semibold text-[#333333]">
+                    Intra-State · CGST + SGST
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <label for="sv-date-input" class="text-xs font-semibold text-[#5C5852]">Date:</label>
+                  <input
+                    type="text"
+                    id="sv-date-input"
+                    autocomplete="off"
+                    placeholder="DD-MMM-YYYY"
+                    class="w-[116px] px-2.5 py-1 bg-[#FDFBF7] border border-[#DFD8C8] rounded font-mono text-xs font-bold text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none"
+                  />
+                  <span id="sv-date-weekday" class="hidden sm:inline text-[11px] text-[#787166] font-medium"></span>
+                  <button
+                    type="button"
+                    id="sv-date-f2-btn"
+                    class="px-2 py-1 rounded bg-[#333333] hover:bg-[#4A4A4A] text-[11px] font-mono text-[#D4AF37] cursor-pointer"
+                    title="Change Operating Date (F2)"
+                  >
+                    F2
+                  </button>
+                </div>
+              </div>
+
+              <!-- Scrollable Sales Form Body -->
+              <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+                <!-- Error Banner -->
+                <div id="sv-error-banner" role="alert" class="hidden px-3.5 py-2.5 rounded bg-[#FBF5F5] border border-[#800000]/40 text-xs font-medium text-[#800000]"></div>
+
+                <!-- Header Fields Grid: Party A/c Name, Place of Supply, Sales Ledger -->
+                <section class="bg-[#FFFFFF] border border-[#DFD8C8] rounded-md p-4">
+                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                    <!-- Party A/c Name (Searchable Ledger Dropdown) -->
+                    <div class="lg:col-span-5 relative">
+                      <div class="flex items-center justify-between mb-1">
+                        <label for="sv-party-input" class="text-xs font-bold text-[#333333]">Party A/c Name <span class="text-[#800000]">*</span></label>
+                        <button type="button" id="sv-quick-party-btn" class="text-[11px] font-mono font-semibold text-[#800000] hover:underline cursor-pointer">+ New Ledger [Alt+C]</button>
+                      </div>
+                      <input
+                        type="text"
+                        id="sv-party-input"
+                        autocomplete="off"
+                        placeholder="Type party name, GSTIN, or state..."
+                        class="w-full px-3 py-2 bg-[#FDFBF7] border border-[#DFD8C8] rounded text-xs font-semibold text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none"
+                      />
+                      <!-- Searchable Party Dropdown -->
+                      <div
+                        id="sv-party-dropdown"
+                        class="hidden absolute left-0 right-0 top-full mt-1 z-30 bg-[#FFFFFF] border border-[#333333] rounded shadow-md max-h-[240px] overflow-y-auto"
+                        role="listbox"
+                        aria-label="Select Party Ledger"
+                      ></div>
+                      <!-- Party GSTIN / State / Balance Metadata Strip -->
+                      <div id="sv-party-meta" class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#5C5852]">
+                        <span>Select a Party ledger (Sundry Debtors / Cash / Bank)</span>
+                      </div>
+                    </div>
+
+                    <!-- Place of Supply -->
+                    <div class="lg:col-span-3">
+                      <label for="sv-pos-select" class="block text-xs font-bold text-[#333333] mb-1">Place of Supply <span class="text-[#800000]">*</span></label>
+                      <select
+                        id="sv-pos-select"
+                        class="w-full px-3 py-2 bg-[#FDFBF7] border border-[#DFD8C8] rounded text-xs font-semibold text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none cursor-pointer"
+                      ></select>
+                      <div id="sv-pos-hint" class="mt-1.5 text-[11px] text-[#5C5852]">
+                        Auto-detected from Party State (editable)
+                      </div>
+                    </div>
+
+                    <!-- Sales Ledger -->
+                    <div class="lg:col-span-4">
+                      <label for="sv-sales-ledger-select" class="block text-xs font-bold text-[#333333] mb-1">Sales Ledger <span class="text-[#800000]">*</span></label>
+                      <select
+                        id="sv-sales-ledger-select"
+                        class="w-full px-3 py-2 bg-[#FDFBF7] border border-[#DFD8C8] rounded text-xs font-semibold text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none cursor-pointer"
+                      ></select>
+                      <div id="sv-sales-ledger-hint" class="mt-1.5 text-[11px] text-[#5C5852]">
+                        Credited with Taxable Value on save
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <!-- Line-Item Grid -->
+                <section class="bg-[#FFFFFF] border border-[#DFD8C8] rounded-md overflow-hidden">
+                  <div class="px-4 py-2.5 bg-[#F7F3EA] border-b border-[#DFD8C8] flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <h3 class="text-xs font-bold text-[#333333] uppercase tracking-wide">Line Items (Goods / Services)</h3>
+                      <span id="sv-line-count-label" class="text-[11px] font-mono text-[#5C5852]">1 item</span>
+                    </div>
+                    <button
+                      type="button"
+                      id="sv-add-line-btn"
+                      class="px-3 py-1 rounded bg-[#333333] hover:bg-[#4A4A4A] text-[11px] font-mono font-semibold text-[#D4AF37] cursor-pointer"
+                    >
+                      + Add Row
+                    </button>
+                  </div>
+
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-xs border-collapse min-w-[860px]">
+                      <thead>
+                        <tr class="bg-[#333333] text-[#FDFBF7] text-[11px] font-semibold">
+                          <th class="px-2.5 py-2 text-center w-[36px]">#</th>
+                          <th class="px-2.5 py-2 text-left min-w-[230px]">Item / Service Description</th>
+                          <th class="px-2.5 py-2 text-left w-[98px]">HSN / SAC</th>
+                          <th class="px-2.5 py-2 text-right w-[74px]">Qty</th>
+                          <th class="px-2.5 py-2 text-left w-[74px]">Unit</th>
+                          <th class="px-2.5 py-2 text-right w-[104px]">Rate (₹)</th>
+                          <th class="px-2.5 py-2 text-right w-[72px]">Disc %</th>
+                          <th class="px-2.5 py-2 text-right w-[112px]">Taxable (₹)</th>
+                          <th class="px-2.5 py-2 text-center w-[82px]">GST %</th>
+                          <th class="px-2.5 py-2 text-right w-[112px]">Line Total</th>
+                          <th class="px-2 py-2 text-center w-[36px]"></th>
+                        </tr>
+                      </thead>
+                      <tbody id="sv-lines-tbody" class="divide-y divide-[#EFEAE0]"></tbody>
+                    </table>
+                  </div>
+                  <!-- Stock Item Autocomplete Datalist -->
+                  <datalist id="sv-stock-items-datalist"></datalist>
+                </section>
+
+                <!-- Bottom Split: Narration + Double-Entry Preview (Left) & GST Tax Summary + Totals (Right) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                  <!-- Left Column: Narration & Double-Entry Accounting Preview -->
+                  <div class="lg:col-span-7 space-y-3">
+                    <div class="bg-[#FFFFFF] border border-[#DFD8C8] rounded-md p-4">
+                      <label for="sv-narration" class="block text-xs font-bold text-[#333333] mb-1.5">Narration</label>
+                      <textarea
+                        id="sv-narration"
+                        rows="2"
+                        placeholder="Being goods/services sold under GST Tax Invoice..."
+                        class="w-full px-3 py-2 bg-[#FDFBF7] border border-[#DFD8C8] rounded text-xs text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none resize-none"
+                      ></textarea>
+                    </div>
+
+                    <!-- Double-Entry Ledger Posting Preview -->
+                    <div class="bg-[#FFFFFF] border border-[#DFD8C8] rounded-md overflow-hidden">
+                      <div class="px-4 py-2 bg-[#F7F3EA] border-b border-[#DFD8C8] flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-[#333333] uppercase tracking-wide">Double-Entry Posting Preview</span>
+                        <span id="sv-de-balance-badge" class="text-[11px] font-mono font-bold text-[#2E5A44]">Dr = Cr · Balanced</span>
+                      </div>
+                      <div id="sv-de-preview-list" class="p-3 space-y-1 text-[11px] font-mono"></div>
+                    </div>
+                  </div>
+
+                  <!-- Right Column: GST Split, Round-Off & Grand Total -->
+                  <div class="lg:col-span-5 bg-[#FFFFFF] border border-[#DFD8C8] rounded-md overflow-hidden">
+                    <div class="px-4 py-2 bg-[#333333] text-[#FDFBF7] flex items-center justify-between">
+                      <span class="text-[11px] font-bold uppercase tracking-wide">Tax &amp; Invoice Summary</span>
+                      <span id="sv-summary-supply-tag" class="text-[11px] font-mono text-[#D4AF37]">Intra-State</span>
+                    </div>
+                    <div class="p-4 space-y-2 text-xs">
+                      <div class="flex items-center justify-between py-1 border-b border-[#EFEAE0]">
+                        <span class="text-[#5C5852] font-medium">Taxable Value</span>
+                        <span id="sv-sum-taxable" class="font-mono font-semibold text-[#333333] tabular-nums">₹0.00</span>
+                      </div>
+
+                      <!-- Intra-State CGST + SGST Rows -->
+                      <div id="sv-sum-cgst-row" class="flex items-center justify-between py-1 border-b border-[#EFEAE0]">
+                        <span class="text-[#5C5852] font-medium">Output CGST (50%)</span>
+                        <span id="sv-sum-cgst" class="font-mono font-semibold text-[#333333] tabular-nums">₹0.00</span>
+                      </div>
+                      <div id="sv-sum-sgst-row" class="flex items-center justify-between py-1 border-b border-[#EFEAE0]">
+                        <span class="text-[#5C5852] font-medium">Output SGST (50%)</span>
+                        <span id="sv-sum-sgst" class="font-mono font-semibold text-[#333333] tabular-nums">₹0.00</span>
+                      </div>
+
+                      <!-- Inter-State IGST Row -->
+                      <div id="sv-sum-igst-row" class="hidden flex items-center justify-between py-1 border-b border-[#EFEAE0]">
+                        <span class="text-[#5C5852] font-medium">Output IGST (100%)</span>
+                        <span id="sv-sum-igst" class="font-mono font-semibold text-[#333333] tabular-nums">₹0.00</span>
+                      </div>
+
+                      <div class="flex items-center justify-between py-1 border-b border-[#EFEAE0]">
+                        <span class="text-[#5C5852] font-medium">Round-Off (±₹0.50)</span>
+                        <span id="sv-sum-roundoff" class="font-mono font-semibold text-[#333333] tabular-nums">₹0.00</span>
+                      </div>
+
+                      <div class="pt-2 flex items-center justify-between">
+                        <span class="text-sm font-bold text-[#333333]">Grand Total</span>
+                        <span id="sv-sum-grandtotal" class="text-lg font-mono font-extrabold text-[#800000] tabular-nums">₹0.00</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer Action Bar + Inline Tally Accept Confirmation -->
+              <footer class="px-5 py-3 bg-[#FFFFFF] border-t border-[#DFD8C8] flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="text-[11px] font-mono text-[#5C5852]">
+                  <span>Enter: Next Field</span>
+                  <span class="mx-1.5 text-[#C7BFA9]">·</span>
+                  <span>Ctrl+A: Save</span>
+                  <span class="mx-1.5 text-[#C7BFA9]">·</span>
+                  <span>Esc: Back</span>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                  <!-- Inline Tally Accept Prompt -->
+                  <div id="sv-accept-prompt" class="hidden flex items-center gap-2 px-3 py-1.5 rounded bg-[#F7F3EA] border border-[#800000] text-xs">
+                    <span class="font-bold text-[#333333]">Accept Sales Voucher?</span>
+                    <button type="button" id="sv-accept-yes-btn" class="px-2.5 py-1 rounded bg-[#800000] hover:bg-[#660000] text-[#FDFBF7] font-mono font-bold text-[11px] cursor-pointer">Yes [Enter]</button>
+                    <button type="button" id="sv-accept-no-btn" class="px-2.5 py-1 rounded bg-[#FFFFFF] hover:bg-[#EFEAE0] border border-[#DFD8C8] text-[#333333] font-mono font-semibold text-[11px] cursor-pointer">No [Esc]</button>
+                  </div>
+
+                  <button
+                    type="button"
+                    id="sv-cancel-btn"
+                    class="px-3.5 py-2 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] text-xs font-semibold text-[#333333] cursor-pointer"
+                  >
+                    Cancel [Esc]
+                  </button>
+                  <button
+                    type="button"
+                    id="sv-save-btn"
+                    class="px-4 py-2 rounded bg-[#800000] hover:bg-[#660000] text-xs font-bold text-[#FDFBF7] cursor-pointer"
+                  >
+                    Save Sales Invoice [Ctrl+A]
+                  </button>
+                </div>
+              </footer>
+            </main>
+          </div>
+        </div>
+      </div>
+
+      <!-- ========================================================================= -->
       <!-- PROMPT 35: ENTERPRISE PRODUCTION SUITE & PWA ENGINE CONTAINER             -->
       <!-- ========================================================================= -->
       <div id="anke-production-suite-container">
@@ -16777,6 +17133,12 @@ All 35 accounting modules verified.
               }
               if (window.AnkeAccountingMasters && typeof window.AnkeAccountingMasters.handleEscape === 'function') {
                 if (window.AnkeAccountingMasters.handleEscape()) {
+                  e.preventDefault();
+                  return;
+                }
+              }
+              if (window.AnkeSalesVoucher && typeof window.AnkeSalesVoucher.handleEscape === 'function') {
+                if (window.AnkeSalesVoucher.handleEscape()) {
                   e.preventDefault();
                   return;
                 }
@@ -20402,6 +20764,9 @@ All 35 accounting modules verified.
           renderHeaderAndContext();
           if (window.AnkeAccountingVouchers && typeof window.AnkeAccountingVouchers.syncDateDisplay === 'function') {
             window.AnkeAccountingVouchers.syncDateDisplay();
+          }
+          if (window.AnkeSalesVoucher && typeof window.AnkeSalesVoucher.syncDateDisplay === 'function') {
+            window.AnkeSalesVoucher.syncDateDisplay();
           }
           closeDateModal();
           showAnkeToast(`Operating Date set to: ${res.displayDate} (${res.weekday}) [F2]`);
@@ -24337,6 +24702,7 @@ All 35 accounting modules verified.
             for (let _i = 0; _i < 4 && window.AnkeInventoryMasters && typeof window.AnkeInventoryMasters.handleEscape === 'function' && window.AnkeInventoryMasters.handleEscape(); _i++) {}
             for (let _i = 0; _i < 4 && window.AnkeAccountingMasters && typeof window.AnkeAccountingMasters.handleEscape === 'function' && window.AnkeAccountingMasters.handleEscape(); _i++) {}
             highlightActiveSidebarKey('F4');
+            if (window.AnkeSalesVoucher && window.AnkeSalesVoucher.isOpen()) window.AnkeSalesVoucher.close(true);
             if (AnkeVoucherController.isOpen()) AnkeVoucherController.closeVoucherScreen();
             if (window.AnkeAccountingVouchers && typeof window.AnkeAccountingVouchers.open === 'function') {
               window.AnkeAccountingVouchers.open('CONTRA');
@@ -24348,6 +24714,7 @@ All 35 accounting modules verified.
             for (let _i = 0; _i < 4 && window.AnkeInventoryMasters && typeof window.AnkeInventoryMasters.handleEscape === 'function' && window.AnkeInventoryMasters.handleEscape(); _i++) {}
             for (let _i = 0; _i < 4 && window.AnkeAccountingMasters && typeof window.AnkeAccountingMasters.handleEscape === 'function' && window.AnkeAccountingMasters.handleEscape(); _i++) {}
             highlightActiveSidebarKey('F5');
+            if (window.AnkeSalesVoucher && window.AnkeSalesVoucher.isOpen()) window.AnkeSalesVoucher.close(true);
             if (AnkeVoucherController.isOpen()) AnkeVoucherController.closeVoucherScreen();
             if (window.AnkeAccountingVouchers && typeof window.AnkeAccountingVouchers.open === 'function') {
               window.AnkeAccountingVouchers.open('PAYMENT');
@@ -24359,6 +24726,7 @@ All 35 accounting modules verified.
             for (let _i = 0; _i < 4 && window.AnkeInventoryMasters && typeof window.AnkeInventoryMasters.handleEscape === 'function' && window.AnkeInventoryMasters.handleEscape(); _i++) {}
             for (let _i = 0; _i < 4 && window.AnkeAccountingMasters && typeof window.AnkeAccountingMasters.handleEscape === 'function' && window.AnkeAccountingMasters.handleEscape(); _i++) {}
             highlightActiveSidebarKey('F6');
+            if (window.AnkeSalesVoucher && window.AnkeSalesVoucher.isOpen()) window.AnkeSalesVoucher.close(true);
             if (AnkeVoucherController.isOpen()) AnkeVoucherController.closeVoucherScreen();
             if (window.AnkeAccountingVouchers && typeof window.AnkeAccountingVouchers.open === 'function') {
               window.AnkeAccountingVouchers.open('RECEIPT');
@@ -24370,6 +24738,7 @@ All 35 accounting modules verified.
             for (let _i = 0; _i < 4 && window.AnkeInventoryMasters && typeof window.AnkeInventoryMasters.handleEscape === 'function' && window.AnkeInventoryMasters.handleEscape(); _i++) {}
             for (let _i = 0; _i < 4 && window.AnkeAccountingMasters && typeof window.AnkeAccountingMasters.handleEscape === 'function' && window.AnkeAccountingMasters.handleEscape(); _i++) {}
             highlightActiveSidebarKey('F7');
+            if (window.AnkeSalesVoucher && window.AnkeSalesVoucher.isOpen()) window.AnkeSalesVoucher.close(true);
             if (AnkeVoucherController.isOpen()) AnkeVoucherController.closeVoucherScreen();
             if (window.AnkeAccountingVouchers && typeof window.AnkeAccountingVouchers.open === 'function') {
               window.AnkeAccountingVouchers.open('JOURNAL');
@@ -24385,7 +24754,10 @@ All 35 accounting modules verified.
               window.AnkeAccountingVouchers.close(true);
             }
             if (AnkeVoucherController.isOpen()) {
-              AnkeVoucherController.setVoucherType('SALES');
+              AnkeVoucherController.closeVoucherScreen();
+            }
+            if (window.AnkeSalesVoucher && typeof window.AnkeSalesVoucher.open === 'function') {
+              window.AnkeSalesVoucher.open();
             } else {
               AnkeVoucherController.openVoucherScreen('SALES', 'item-invoice');
             }
@@ -24394,6 +24766,9 @@ All 35 accounting modules verified.
             for (let _i = 0; _i < 4 && window.AnkeInventoryMasters && typeof window.AnkeInventoryMasters.handleEscape === 'function' && window.AnkeInventoryMasters.handleEscape(); _i++) {}
             for (let _i = 0; _i < 4 && window.AnkeAccountingMasters && typeof window.AnkeAccountingMasters.handleEscape === 'function' && window.AnkeAccountingMasters.handleEscape(); _i++) {}
             highlightActiveSidebarKey('F9');
+            if (window.AnkeSalesVoucher && window.AnkeSalesVoucher.isOpen()) {
+              window.AnkeSalesVoucher.close(true);
+            }
             if (window.AnkeAccountingVouchers && window.AnkeAccountingVouchers.isOpen()) {
               window.AnkeAccountingVouchers.close(true);
             }
@@ -27186,7 +27561,8 @@ All 35 accounting modules verified.
 
         function closeAllSubModulesAndShowGateway() {
           const submoduleIds = [
-            'anke-voucher-screen-container', 'anke-daybook-container', 'anke-financial-reports-container',
+            'anke-voucher-screen-container', 'anke-acct-voucher-screen', 'anke-sales-voucher-screen',
+            'anke-daybook-container', 'anke-financial-reports-container',
             'anke-gst-reports-container', 'anke-print-studio-container',
             'anke-chart-of-accounts-container', 'anke-stock-summary-container', 'anke-outstanding-ageing-container',
             'anke-export-multicurrency-container', 'anke-audit-trail-container', 'anke-brs-container',
@@ -27717,6 +28093,7 @@ All 35 accounting modules verified.
             'anke-quick-stock-modal',
             'anke-quick-inv-meta-modal',
             'anke-acct-voucher-screen',
+            'anke-sales-voucher-screen',
             'av-bank-modal',
             'av-bill-modal',
             'av-f12-drawer'
@@ -30219,7 +30596,12 @@ All 35 accounting modules verified.
         function handleGlobalAltC() {
           const activeEl = document.activeElement;
 
-          // Case 0a: Accounting Vouchers (F4-F7) Context Detection
+          // Case 0a: Sales Voucher (F8) & Accounting Vouchers (F4-F7) Context Detection
+          if (window.AnkeSalesVoucher && typeof window.AnkeSalesVoucher.handleContextAltC === 'function') {
+            if (window.AnkeSalesVoucher.handleContextAltC(activeEl)) {
+              return;
+            }
+          }
           if (window.AnkeAccountingVouchers && typeof window.AnkeAccountingVouchers.handleContextAltC === 'function') {
             if (window.AnkeAccountingVouchers.handleContextAltC(activeEl)) {
               return;
@@ -34161,7 +34543,16 @@ All 35 accounting modules verified.
 
         function switchType(type) {
           const upper = String(type || 'PAYMENT').toUpperCase();
-          if (upper === 'SALES' || upper === 'PURCHASE') {
+          if (upper === 'SALES') {
+            close(true);
+            if (window.AnkeSalesVoucher && typeof window.AnkeSalesVoucher.open === 'function') {
+              window.AnkeSalesVoucher.open();
+            } else if (typeof AnkeVoucherController !== 'undefined' && AnkeVoucherController) {
+              AnkeVoucherController.openVoucherScreen('SALES', 'item-invoice');
+            }
+            return;
+          }
+          if (upper === 'PURCHASE') {
             close(true);
             if (typeof AnkeVoucherController !== 'undefined' && AnkeVoucherController) {
               AnkeVoucherController.openVoucherScreen(upper, 'item-invoice');
@@ -34838,6 +35229,1545 @@ All 35 accounting modules verified.
         };
       })();
 
+    </script>
+
+    <!-- ========================================================================= -->
+    <!-- PROMPT 6A: TALLYPRIME-STYLE F8: SALES VOUCHER CONTROLLER                  -->
+    <!-- ========================================================================= -->
+    <script>
+      (function initAnkeSalesVoucher() {
+        const screenEl = document.getElementById('anke-sales-voucher-screen');
+        if (!screenEl) return;
+
+        const GST_STATE_OPTIONS = [
+          { code: '01', name: 'Jammu & Kashmir' },
+          { code: '02', name: 'Himachal Pradesh' },
+          { code: '03', name: 'Punjab' },
+          { code: '04', name: 'Chandigarh' },
+          { code: '05', name: 'Uttarakhand' },
+          { code: '06', name: 'Haryana' },
+          { code: '07', name: 'Delhi' },
+          { code: '08', name: 'Rajasthan' },
+          { code: '09', name: 'Uttar Pradesh' },
+          { code: '10', name: 'Bihar' },
+          { code: '11', name: 'Sikkim' },
+          { code: '12', name: 'Arunachal Pradesh' },
+          { code: '13', name: 'Nagaland' },
+          { code: '14', name: 'Manipur' },
+          { code: '15', name: 'Mizoram' },
+          { code: '16', name: 'Tripura' },
+          { code: '17', name: 'Meghalaya' },
+          { code: '18', name: 'Assam' },
+          { code: '19', name: 'West Bengal' },
+          { code: '20', name: 'Jharkhand' },
+          { code: '21', name: 'Odisha' },
+          { code: '22', name: 'Chhattisgarh' },
+          { code: '23', name: 'Madhya Pradesh' },
+          { code: '24', name: 'Gujarat' },
+          { code: '26', name: 'Dadra & Nagar Haveli and Daman & Diu' },
+          { code: '27', name: 'Maharashtra' },
+          { code: '29', name: 'Karnataka' },
+          { code: '30', name: 'Goa' },
+          { code: '31', name: 'Lakshadweep' },
+          { code: '32', name: 'Kerala' },
+          { code: '33', name: 'Tamil Nadu' },
+          { code: '34', name: 'Puducherry' },
+          { code: '35', name: 'Andaman & Nicobar Islands' },
+          { code: '36', name: 'Telangana' },
+          { code: '37', name: 'Andhra Pradesh' },
+          { code: '38', name: 'Ladakh' },
+          { code: '97', name: 'Other Territory' }
+        ];
+
+        const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const GST_RATES = [0, 5, 12, 18, 28];
+
+        // DOM references
+        const topbarCompanyEl = document.getElementById('sv-topbar-company');
+        const topbarFyEl = document.getElementById('sv-topbar-fy');
+        const topbarCompStateEl = document.getElementById('sv-topbar-comp-state');
+        const topbarBackBtn = document.getElementById('sv-topbar-back-btn');
+        const mobileSidebarToggle = document.getElementById('sv-mobile-sidebar-toggle');
+        const leftSidebarEl = document.getElementById('sv-left-sidebar');
+        const navBtns = Array.from(screenEl.querySelectorAll('[data-sv-nav]'));
+        const sidebarDateBtn = document.getElementById('sv-sidebar-date-btn');
+        const sidebarCreateLedgerBtn = document.getElementById('sv-sidebar-create-ledger-btn');
+        const sidebarSaveBtn = document.getElementById('sv-sidebar-save-btn');
+        const sidebarBackBtn = document.getElementById('sv-sidebar-back-btn');
+
+        const invoiceNoInput = document.getElementById('sv-invoice-no');
+        const supplyBadgeEl = document.getElementById('sv-supply-badge');
+        const dateInputEl = document.getElementById('sv-date-input');
+        const dateWeekdayEl = document.getElementById('sv-date-weekday');
+        const dateF2Btn = document.getElementById('sv-date-f2-btn');
+        const errorBannerEl = document.getElementById('sv-error-banner');
+
+        const partyInputEl = document.getElementById('sv-party-input');
+        const partyDropdownEl = document.getElementById('sv-party-dropdown');
+        const partyMetaEl = document.getElementById('sv-party-meta');
+        const quickPartyBtn = document.getElementById('sv-quick-party-btn');
+        const posSelectEl = document.getElementById('sv-pos-select');
+        const posHintEl = document.getElementById('sv-pos-hint');
+        const salesLedgerSelectEl = document.getElementById('sv-sales-ledger-select');
+
+        const linesTbodyEl = document.getElementById('sv-lines-tbody');
+        const lineCountLabelEl = document.getElementById('sv-line-count-label');
+        const addLineBtn = document.getElementById('sv-add-line-btn');
+        const stockDatalistEl = document.getElementById('sv-stock-items-datalist');
+
+        const narrationEl = document.getElementById('sv-narration');
+        const deBalanceBadgeEl = document.getElementById('sv-de-balance-badge');
+        const dePreviewListEl = document.getElementById('sv-de-preview-list');
+
+        const summarySupplyTagEl = document.getElementById('sv-summary-supply-tag');
+        const sumTaxableEl = document.getElementById('sv-sum-taxable');
+        const sumCgstRowEl = document.getElementById('sv-sum-cgst-row');
+        const sumCgstEl = document.getElementById('sv-sum-cgst');
+        const sumSgstRowEl = document.getElementById('sv-sum-sgst-row');
+        const sumSgstEl = document.getElementById('sv-sum-sgst');
+        const sumIgstRowEl = document.getElementById('sv-sum-igst-row');
+        const sumIgstEl = document.getElementById('sv-sum-igst');
+        const sumRoundOffEl = document.getElementById('sv-sum-roundoff');
+        const sumGrandTotalEl = document.getElementById('sv-sum-grandtotal');
+
+        const acceptPromptEl = document.getElementById('sv-accept-prompt');
+        const acceptYesBtn = document.getElementById('sv-accept-yes-btn');
+        const acceptNoBtn = document.getElementById('sv-accept-no-btn');
+        const cancelBtn = document.getElementById('sv-cancel-btn');
+        const saveBtn = document.getElementById('sv-save-btn');
+
+        // Internal state
+        let selectedPartyId = '';
+        let partyDropdownIndex = 0;
+        let filteredPartyCache = [];
+        let lines = [];
+        let activeIsoDate = '';
+        let isAcceptPromptActive = false;
+
+        function getState() {
+          const st = window.ANKE_STATE || { company: {}, ledgers: [], vouchers: [], stockItems: [] };
+          if (!Array.isArray(st.ledgers)) st.ledgers = [];
+          if (!Array.isArray(st.vouchers)) st.vouchers = [];
+          if (!Array.isArray(st.stockItems)) st.stockItems = [];
+          return st;
+        }
+
+        function round2(n) {
+          const v = Number(n);
+          if (!Number.isFinite(v)) return 0;
+          return Math.round((v + Number.EPSILON) * 100) / 100;
+        }
+
+        function fmtINR(num) {
+          const n = round2(num);
+          return n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function escHtml(str) {
+          return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function normalizeStateCode(val) {
+          const raw = String(val || '').trim();
+          const m = raw.match(/^(\d{2})/);
+          if (m && GST_STATE_OPTIONS.some(s => s.code === m[1])) return m[1];
+          const lower = raw.toLowerCase();
+          const byName = GST_STATE_OPTIONS.find(s => s.name.toLowerCase() === lower || lower.includes(s.name.toLowerCase()));
+          return byName ? byName.code : '';
+        }
+
+        function getStateLabel(code) {
+          const found = GST_STATE_OPTIONS.find(s => s.code === code);
+          return found ? `${found.code} - ${found.name}` : '24 - Gujarat';
+        }
+
+        function getCompanyStateCode() {
+          const st = getState();
+          const comp = st.company || {};
+          const fromField = normalizeStateCode(comp.stateCode || comp.state);
+          if (fromField) return fromField;
+          const fromGstin = normalizeStateCode(comp.gstin);
+          return fromGstin || '24';
+        }
+
+        function getFyShortLabel() {
+          const st = getState();
+          const comp = st.company || {};
+          const fyFrom = String(comp.fyFrom || '2026-04-01');
+          const fyTo = String(comp.fyTo || '2027-03-31');
+          const y1 = fyFrom.slice(2, 4) || '26';
+          const y2 = fyTo.slice(2, 4) || '27';
+          return `${y1}-${y2}`;
+        }
+
+        function computeNextInvoiceNumber() {
+          const st = getState();
+          const salesVouchers = st.vouchers.filter(v => String(v.type || '').toUpperCase() === 'SALES');
+          let maxSeq = 0;
+          salesVouchers.forEach(v => {
+            const m = String(v.number || '').trim().match(/(\d+)\s*$/);
+            if (m) {
+              const parsed = parseInt(m[1], 10);
+              if (Number.isFinite(parsed) && parsed > maxSeq) maxSeq = parsed;
+            }
+          });
+          const nextSeq = Math.max(maxSeq + 1, salesVouchers.length + 1);
+          return `INV/${getFyShortLabel()}/${String(nextSeq).padStart(3, '0')}`;
+        }
+
+        function formatIsoToTallyDate(isoStr) {
+          const str = String(isoStr || '').trim();
+          const m = str.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          let d;
+          if (m) {
+            d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+          } else {
+            d = new Date();
+          }
+          const dd = String(d.getDate()).padStart(2, '0');
+          const mon = MONTHS_SHORT[d.getMonth()];
+          const yyyy = d.getFullYear();
+          return {
+            iso: `${yyyy}-${String(d.getMonth() + 1).padStart(2, '0')}-${dd}`,
+            display: `${dd}-${mon}-${yyyy}`,
+            weekday: WEEKDAYS[d.getDay()]
+          };
+        }
+
+        function parseTallyDateInput(rawStr) {
+          const raw = String(rawStr || '').trim();
+          if (!raw) return null;
+          if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+            return formatIsoToTallyDate(raw);
+          }
+          const dmyMatch = raw.match(/^(\d{1,2})[-/\s]([A-Za-z]{3,9}|\d{1,2})[-/\s](\d{2,4})$/);
+          if (dmyMatch) {
+            const day = parseInt(dmyMatch[1], 10);
+            let monIdx = -1;
+            if (/^\d+$/.test(dmyMatch[2])) {
+              monIdx = parseInt(dmyMatch[2], 10) - 1;
+            } else {
+              const m3 = dmyMatch[2].slice(0, 3).toLowerCase();
+              monIdx = MONTHS_SHORT.findIndex(x => x.toLowerCase() === m3);
+            }
+            let yr = parseInt(dmyMatch[3], 10);
+            if (yr < 100) yr += 2000;
+            if (day >= 1 && day <= 31 && monIdx >= 0 && monIdx <= 11 && yr >= 1990 && yr <= 2100) {
+              const dt = new Date(yr, monIdx, day);
+              if (dt.getDate() === day && dt.getMonth() === monIdx) {
+                const iso = `${yr}-${String(monIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                return formatIsoToTallyDate(iso);
+              }
+            }
+          }
+          return null;
+        }
+
+        function showError(msg) {
+          if (!errorBannerEl) return;
+          if (!msg) {
+            errorBannerEl.textContent = '';
+            errorBannerEl.classList.add('hidden');
+            return;
+          }
+          errorBannerEl.textContent = msg;
+          errorBannerEl.classList.remove('hidden');
+        }
+
+        function showAcceptPrompt() {
+          isAcceptPromptActive = true;
+          if (acceptPromptEl) acceptPromptEl.classList.remove('hidden');
+          if (acceptYesBtn) acceptYesBtn.focus();
+        }
+
+        function hideAcceptPrompt(returnFocus) {
+          isAcceptPromptActive = false;
+          if (acceptPromptEl) acceptPromptEl.classList.add('hidden');
+          if (returnFocus && narrationEl) narrationEl.focus();
+        }
+
+        function populatePlaceOfSupplySelect(selectedCode) {
+          if (!posSelectEl) return;
+          const compCode = getCompanyStateCode();
+          const target = normalizeStateCode(selectedCode) || compCode;
+          posSelectEl.innerHTML = GST_STATE_OPTIONS.map(s =>
+            `<option value="${s.code}">${s.code} - ${escHtml(s.name)}</option>`
+          ).join('');
+          posSelectEl.value = target;
+        }
+
+        function getSalesLedgers() {
+          const st = getState();
+          const salesOnly = st.ledgers.filter(l => {
+            const g = String(l.group || l.primary_group || '').toLowerCase();
+            return g.includes('sales') || g.includes('direct income') || g.includes('indirect income');
+          });
+          return salesOnly;
+        }
+
+        function populateSalesLedgerSelect(preferId) {
+          if (!salesLedgerSelectEl) return;
+          const salesLedgers = getSalesLedgers();
+          const opts = [];
+          if (salesLedgers.length === 0) {
+            opts.push('<option value="__AUTO_SALES__">Sales Account (Auto-create under Sales Accounts)</option>');
+          } else {
+            salesLedgers.forEach(l => {
+              const grp = l.group || l.primary_group || 'Sales Accounts';
+              opts.push(`<option value="${escHtml(l.id)}">${escHtml(l.name)} (${escHtml(grp)})</option>`);
+            });
+          }
+          salesLedgerSelectEl.innerHTML = opts.join('');
+          if (preferId && salesLedgers.some(l => l.id === preferId)) {
+            salesLedgerSelectEl.value = preferId;
+          } else if (salesLedgers.length > 0) {
+            const primarySales = salesLedgers.find(l => String(l.group || l.primary_group || '').toLowerCase().includes('sales')) || salesLedgers[0];
+            salesLedgerSelectEl.value = primarySales.id;
+          }
+        }
+
+        function populateStockDatalist() {
+          if (!stockDatalistEl) return;
+          const st = getState();
+          const items = st.stockItems || [];
+          stockDatalistEl.innerHTML = items.map(it =>
+            `<option value="${escHtml(it.name)}">${escHtml(it.hsn || '')} · ₹${fmtINR(it.rate || it.sellingRate || 0)} / ${escHtml(it.unit || 'NOS')}</option>`
+          ).join('');
+        }
+
+        function getPartyLedgers() {
+          const st = getState();
+          return st.ledgers.filter(l => {
+            const g = String(l.group || l.primary_group || '').toLowerCase();
+            return (
+              g.includes('debtor') ||
+              g.includes('cash') ||
+              g.includes('bank') ||
+              g.includes('creditor') ||
+              g.includes('party') ||
+              g.includes('branch')
+            );
+          });
+        }
+
+        function getAllSelectablePartyLedgers() {
+          const st = getState();
+          const prioritized = getPartyLedgers();
+          const seen = new Set(prioritized.map(l => l.id));
+          const rest = st.ledgers.filter(l => {
+            if (seen.has(l.id)) return false;
+            const g = String(l.group || l.primary_group || '').toLowerCase();
+            return !g.includes('duties') && !g.includes('tax') && !g.includes('sales') && !g.includes('purchase');
+          });
+          return prioritized.concat(rest);
+        }
+
+        function getSelectedPartyLedger() {
+          const st = getState();
+          return st.ledgers.find(l => l.id === selectedPartyId) || null;
+        }
+
+        function resolveLedgerStateCode(ledger) {
+          if (!ledger) return getCompanyStateCode();
+          const byCode = normalizeStateCode(ledger.stateCode || ledger.state);
+          if (byCode) return byCode;
+          const byGstin = normalizeStateCode(ledger.gstin);
+          if (byGstin) return byGstin;
+          return getCompanyStateCode();
+        }
+
+        function renderPartyMeta() {
+          if (!partyMetaEl) return;
+          const party = getSelectedPartyLedger();
+          if (!party) {
+            partyMetaEl.innerHTML = '<span>Select a Party ledger (Sundry Debtors / Cash / Bank)</span>';
+            return;
+          }
+          const gstin = (party.gstin || '').trim().toUpperCase() || 'Unregistered / Consumer';
+          const stCode = resolveLedgerStateCode(party);
+          const stLabel = getStateLabel(stCode);
+          const bal = fmtINR(party.balance || 0);
+          const balType = party.balanceType || 'Dr';
+          partyMetaEl.innerHTML = `
+            <span class="font-mono font-semibold text-[#333333]">GSTIN: ${escHtml(gstin)}</span>
+            <span class="text-[#C7BFA9]">·</span>
+            <span>State: <strong class="text-[#333333]">${escHtml(stLabel)}</strong></span>
+            <span class="text-[#C7BFA9]">·</span>
+            <span class="font-mono">Cur Bal: <strong class="text-[#800000]">₹${bal} ${escHtml(balType)}</strong></span>
+          `;
+        }
+
+        function closePartyDropdown() {
+          if (partyDropdownEl) partyDropdownEl.classList.add('hidden');
+        }
+
+        function renderPartyDropdown(query) {
+          if (!partyDropdownEl) return;
+          const q = String(query || '').trim().toLowerCase();
+          const all = getAllSelectablePartyLedgers();
+          filteredPartyCache = !q
+            ? all
+            : all.filter(l => {
+                const name = String(l.name || '').toLowerCase();
+                const gstin = String(l.gstin || '').toLowerCase();
+                const stateStr = String(l.state || l.stateCode || '').toLowerCase();
+                const groupStr = String(l.group || l.primary_group || '').toLowerCase();
+                return name.includes(q) || gstin.includes(q) || stateStr.includes(q) || groupStr.includes(q);
+              });
+
+          if (partyDropdownIndex >= filteredPartyCache.length) partyDropdownIndex = 0;
+
+          if (filteredPartyCache.length === 0) {
+            partyDropdownEl.innerHTML = `
+              <div class="px-3 py-3 text-xs text-[#5C5852] flex items-center justify-between gap-2">
+                <span>No matching Party ledger found.</span>
+                <button type="button" data-sv-create-party="1" class="px-2.5 py-1 rounded bg-[#800000] text-[#FDFBF7] font-mono text-[11px] font-semibold cursor-pointer">+ Create [Alt+C]</button>
+              </div>
+            `;
+          } else {
+            partyDropdownEl.innerHTML = filteredPartyCache.map((l, idx) => {
+              const activeCls = idx === partyDropdownIndex ? 'bg-[#F7F3EA] border-l-2 border-[#800000]' : 'hover:bg-[#FDFBF7]';
+              const gstinText = (l.gstin || '').trim().toUpperCase() || 'Unregistered';
+              const stLabel = getStateLabel(resolveLedgerStateCode(l));
+              const balText = `₹${fmtINR(l.balance || 0)} ${l.balanceType || 'Dr'}`;
+              return `
+                <button
+                  type="button"
+                  data-sv-party-idx="${idx}"
+                  role="option"
+                  aria-selected="${idx === partyDropdownIndex ? 'true' : 'false'}"
+                  class="w-full text-left px-3 py-2 border-b border-[#EFEAE0] last:border-b-0 cursor-pointer transition-colors ${activeCls}"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-[#333333] truncate">${escHtml(l.name)}</span>
+                    <span class="text-[11px] font-mono font-semibold text-[#800000] shrink-0">${escHtml(balText)}</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-2 text-[10px] text-[#5C5852] mt-0.5 font-mono">
+                    <span>${escHtml(l.group || l.primary_group || 'Sundry Debtors')}</span>
+                    <span>·</span>
+                    <span>GSTIN: ${escHtml(gstinText)}</span>
+                    <span>·</span>
+                    <span>${escHtml(stLabel)}</span>
+                  </div>
+                </button>
+              `;
+            }).join('');
+          }
+
+          partyDropdownEl.classList.remove('hidden');
+        }
+
+        function selectPartyLedger(ledger, moveNextFocus) {
+          if (!ledger) return;
+          selectedPartyId = ledger.id;
+          if (partyInputEl) partyInputEl.value = ledger.name;
+          closePartyDropdown();
+          renderPartyMeta();
+
+          const detectedState = resolveLedgerStateCode(ledger);
+          if (posSelectEl && detectedState) {
+            posSelectEl.value = detectedState;
+          }
+          if (posHintEl) {
+            posHintEl.textContent = `Auto-filled from ${ledger.name} (${getStateLabel(detectedState)})`;
+          }
+          recalculateAll();
+          if (moveNextFocus && posSelectEl) {
+            posSelectEl.focus();
+          }
+        }
+
+        function createEmptyLine() {
+          return {
+            itemId: '',
+            description: '',
+            hsn: '',
+            qty: 1,
+            unit: 'NOS',
+            rate: 0,
+            discountPct: 0,
+            gstRate: 18
+          };
+        }
+
+        function isInterStateSupply() {
+          const compCode = getCompanyStateCode();
+          const posCode = (posSelectEl && posSelectEl.value) ? posSelectEl.value : compCode;
+          return compCode !== posCode;
+        }
+
+        function computeLineNumbers(line, interState) {
+          const qty = Math.max(0, Number(line.qty) || 0);
+          const rate = Math.max(0, Number(line.rate) || 0);
+          const discPct = Math.min(100, Math.max(0, Number(line.discountPct) || 0));
+          const gstRate = GST_RATES.includes(Number(line.gstRate)) ? Number(line.gstRate) : 0;
+
+          const gross = round2(qty * rate);
+          const discountAmt = round2((gross * discPct) / 100);
+          const taxable = round2(Math.max(0, gross - discountAmt));
+
+          let cgst = 0;
+          let sgst = 0;
+          let igst = 0;
+          if (gstRate > 0 && taxable > 0) {
+            if (interState) {
+              igst = round2((taxable * gstRate) / 100);
+            } else {
+              cgst = round2((taxable * (gstRate / 2)) / 100);
+              sgst = round2((taxable * (gstRate / 2)) / 100);
+            }
+          }
+          const taxAmt = round2(cgst + sgst + igst);
+          const total = round2(taxable + taxAmt);
+          return {
+            qty,
+            rate,
+            discountPct: discPct,
+            gstRate,
+            gross,
+            discountAmt,
+            taxable,
+            cgst,
+            sgst,
+            igst,
+            taxAmt,
+            total
+          };
+        }
+
+        function computeVoucherTotals() {
+          const interState = isInterStateSupply();
+          let taxableSubtotal = 0;
+          let cgstTotal = 0;
+          let sgstTotal = 0;
+          let igstTotal = 0;
+
+          const computedLines = lines.map(ln => {
+            const calc = computeLineNumbers(ln, interState);
+            taxableSubtotal = round2(taxableSubtotal + calc.taxable);
+            cgstTotal = round2(cgstTotal + calc.cgst);
+            sgstTotal = round2(sgstTotal + calc.sgst);
+            igstTotal = round2(igstTotal + calc.igst);
+            return Object.assign({}, ln, calc);
+          });
+
+          const taxTotal = round2(cgstTotal + sgstTotal + igstTotal);
+          const rawTotal = round2(taxableSubtotal + taxTotal);
+          const grandTotal = Math.round(rawTotal);
+          const roundOff = round2(grandTotal - rawTotal);
+
+          return {
+            interState,
+            supplyType: interState ? 'INTER_STATE' : 'INTRA_STATE',
+            computedLines,
+            taxableSubtotal,
+            cgstTotal,
+            sgstTotal,
+            igstTotal,
+            taxTotal,
+            rawTotal,
+            roundOff,
+            grandTotal
+          };
+        }
+
+        function getActiveSalesLedgerLabel() {
+          if (!salesLedgerSelectEl) return 'Sales Account';
+          const opt = salesLedgerSelectEl.options[salesLedgerSelectEl.selectedIndex];
+          if (!opt) return 'Sales Account';
+          return opt.textContent.replace(/\s*\([^)]*\)\s*$/, '').trim() || 'Sales Account';
+        }
+
+        function updateTotalsAndPreview() {
+          const t = computeVoucherTotals();
+          const compCode = getCompanyStateCode();
+          const posCode = (posSelectEl && posSelectEl.value) ? posSelectEl.value : compCode;
+
+          if (supplyBadgeEl) {
+            if (t.interState) {
+              supplyBadgeEl.textContent = `Inter-State (${compCode} → ${posCode}) · IGST`;
+              supplyBadgeEl.className = 'inline-flex items-center px-2.5 py-1 rounded border border-[#800000]/40 bg-[#FBF5F5] text-[11px] font-mono font-semibold text-[#800000]';
+            } else {
+              supplyBadgeEl.textContent = `Intra-State (${compCode}) · CGST + SGST`;
+              supplyBadgeEl.className = 'inline-flex items-center px-2.5 py-1 rounded border border-[#DFD8C8] bg-[#F7F3EA] text-[11px] font-mono font-semibold text-[#333333]';
+            }
+          }
+
+          if (summarySupplyTagEl) {
+            summarySupplyTagEl.textContent = t.interState ? 'Inter-State · IGST' : 'Intra-State · CGST + SGST';
+          }
+
+          if (sumTaxableEl) sumTaxableEl.textContent = '₹' + fmtINR(t.taxableSubtotal);
+          if (sumCgstEl) sumCgstEl.textContent = '₹' + fmtINR(t.cgstTotal);
+          if (sumSgstEl) sumSgstEl.textContent = '₹' + fmtINR(t.sgstTotal);
+          if (sumIgstEl) sumIgstEl.textContent = '₹' + fmtINR(t.igstTotal);
+
+          if (sumCgstRowEl) sumCgstRowEl.classList.toggle('hidden', t.interState);
+          if (sumSgstRowEl) sumSgstRowEl.classList.toggle('hidden', t.interState);
+          if (sumIgstRowEl) sumIgstRowEl.classList.toggle('hidden', !t.interState);
+
+          if (sumRoundOffEl) {
+            const sign = t.roundOff > 0 ? '+' : t.roundOff < 0 ? '-' : '';
+            sumRoundOffEl.textContent = `${sign}₹${fmtINR(Math.abs(t.roundOff))}`;
+          }
+          if (sumGrandTotalEl) sumGrandTotalEl.textContent = '₹' + fmtINR(t.grandTotal);
+
+          // Update individual row computed cells without tearing down focused inputs
+          t.computedLines.forEach((cl, idx) => {
+            const taxCell = linesTbodyEl ? linesTbodyEl.querySelector(`[data-sv-cell="taxable"][data-idx="${idx}"]`) : null;
+            const totCell = linesTbodyEl ? linesTbodyEl.querySelector(`[data-sv-cell="total"][data-idx="${idx}"]`) : null;
+            if (taxCell) taxCell.textContent = fmtINR(cl.taxable);
+            if (totCell) totCell.textContent = fmtINR(cl.total);
+          });
+
+          // Render Double-Entry Preview
+          if (dePreviewListEl) {
+            const party = getSelectedPartyLedger();
+            const partyName = party ? party.name : 'Party A/c (Select above)';
+            const salesName = getActiveSalesLedgerLabel();
+            const previewRows = [];
+
+            if (t.grandTotal > 0) {
+              previewRows.push({ side: 'Dr', name: partyName, amount: t.grandTotal });
+            }
+            if (t.taxableSubtotal > 0) {
+              previewRows.push({ side: 'Cr', name: salesName, amount: t.taxableSubtotal });
+            }
+            if (t.cgstTotal > 0) {
+              previewRows.push({ side: 'Cr', name: 'Output CGST', amount: t.cgstTotal });
+            }
+            if (t.sgstTotal > 0) {
+              previewRows.push({ side: 'Cr', name: 'Output SGST', amount: t.sgstTotal });
+            }
+            if (t.igstTotal > 0) {
+              previewRows.push({ side: 'Cr', name: 'Output IGST', amount: t.igstTotal });
+            }
+            if (Math.abs(t.roundOff) >= 0.005) {
+              previewRows.push({
+                side: t.roundOff > 0 ? 'Cr' : 'Dr',
+                name: 'Round Off',
+                amount: Math.abs(t.roundOff)
+              });
+            }
+
+            if (previewRows.length === 0) {
+              dePreviewListEl.innerHTML = '<div class="text-[#787166]">Enter line item qty and rate to preview double-entry postings.</div>';
+            } else {
+              const totalDr = round2(previewRows.filter(r => r.side === 'Dr').reduce((s, r) => s + r.amount, 0));
+              const totalCr = round2(previewRows.filter(r => r.side === 'Cr').reduce((s, r) => s + r.amount, 0));
+              const balanced = Math.abs(totalDr - totalCr) < 0.005;
+
+              if (deBalanceBadgeEl) {
+                deBalanceBadgeEl.textContent = balanced
+                  ? `Dr ₹${fmtINR(totalDr)} = Cr ₹${fmtINR(totalCr)} · Balanced`
+                  : `Unbalanced (Diff ₹${fmtINR(Math.abs(totalDr - totalCr))})`;
+                deBalanceBadgeEl.className = balanced
+                  ? 'text-[11px] font-mono font-bold text-[#2E5A44]'
+                  : 'text-[11px] font-mono font-bold text-[#800000]';
+              }
+
+              dePreviewListEl.innerHTML = previewRows.map(r => `
+                <div class="flex items-center justify-between py-0.5 ${r.side === 'Cr' ? 'pl-4' : ''}">
+                  <span class="truncate">
+                    <span class="inline-block w-6 font-bold ${r.side === 'Dr' ? 'text-[#800000]' : 'text-[#2E5A44]'}">${r.side}</span>
+                    <span class="text-[#333333]">${escHtml(r.name)}</span>
+                  </span>
+                  <span class="tabular-nums font-semibold text-[#333333] shrink-0">₹${fmtINR(r.amount)}</span>
+                </div>
+              `).join('');
+            }
+          }
+
+          if (lineCountLabelEl) {
+            const validCount = lines.filter(l => String(l.description || '').trim() !== '' || (Number(l.rate) || 0) > 0).length;
+            lineCountLabelEl.textContent = `${validCount || lines.length} ${(validCount || lines.length) === 1 ? 'item' : 'items'}`;
+          }
+        }
+
+        function recalculateAll() {
+          updateTotalsAndPreview();
+        }
+
+        function renderLinesGrid() {
+          if (!linesTbodyEl) return;
+          const interState = isInterStateSupply();
+          linesTbodyEl.innerHTML = lines.map((ln, idx) => {
+            const calc = computeLineNumbers(ln, interState);
+            const gstOptions = GST_RATES.map(r =>
+              `<option value="${r}" ${Number(ln.gstRate) === r ? 'selected' : ''}>${r}%</option>`
+            ).join('');
+            return `
+              <tr data-sv-row="${idx}" class="bg-[#FFFFFF] hover:bg-[#FDFBF7]">
+                <td class="px-2 py-1.5 text-center font-mono text-[11px] text-[#787166]">${idx + 1}</td>
+                <td class="px-1.5 py-1.5">
+                  <input
+                    type="text"
+                    list="sv-stock-items-datalist"
+                    data-sv-field="description"
+                    data-idx="${idx}"
+                    value="${escHtml(ln.description)}"
+                    placeholder="Item or service description..."
+                    autocomplete="off"
+                    class="w-full px-2 py-1.5 bg-[#FDFBF7] border border-[#DFD8C8] rounded text-xs font-medium text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none"
+                  />
+                </td>
+                <td class="px-1.5 py-1.5">
+                  <input
+                    type="text"
+                    data-sv-field="hsn"
+                    data-idx="${idx}"
+                    value="${escHtml(ln.hsn)}"
+                    placeholder="HSN/SAC"
+                    autocomplete="off"
+                    class="w-full px-2 py-1.5 bg-[#FDFBF7] border border-[#DFD8C8] rounded font-mono text-xs text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none"
+                  />
+                </td>
+                <td class="px-1.5 py-1.5">
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    data-sv-field="qty"
+                    data-idx="${idx}"
+                    value="${ln.qty}"
+                    class="w-full px-2 py-1.5 bg-[#FDFBF7] border border-[#DFD8C8] rounded font-mono text-xs text-right text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none"
+                  />
+                </td>
+                <td class="px-1.5 py-1.5">
+                  <input
+                    type="text"
+                    data-sv-field="unit"
+                    data-idx="${idx}"
+                    value="${escHtml(ln.unit)}"
+                    placeholder="NOS"
+                    autocomplete="off"
+                    class="w-full px-2 py-1.5 bg-[#FDFBF7] border border-[#DFD8C8] rounded font-mono text-xs uppercase text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none"
+                  />
+                </td>
+                <td class="px-1.5 py-1.5">
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    data-sv-field="rate"
+                    data-idx="${idx}"
+                    value="${ln.rate || ''}"
+                    placeholder="0.00"
+                    class="w-full px-2 py-1.5 bg-[#FDFBF7] border border-[#DFD8C8] rounded font-mono text-xs text-right text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none"
+                  />
+                </td>
+                <td class="px-1.5 py-1.5">
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    max="100"
+                    data-sv-field="discountPct"
+                    data-idx="${idx}"
+                    value="${ln.discountPct || 0}"
+                    class="w-full px-2 py-1.5 bg-[#FDFBF7] border border-[#DFD8C8] rounded font-mono text-xs text-right text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none"
+                  />
+                </td>
+                <td class="px-2 py-1.5 text-right font-mono text-xs font-semibold text-[#333333] tabular-nums" data-sv-cell="taxable" data-idx="${idx}">
+                  ${fmtINR(calc.taxable)}
+                </td>
+                <td class="px-1.5 py-1.5">
+                  <select
+                    data-sv-field="gstRate"
+                    data-idx="${idx}"
+                    class="w-full px-1.5 py-1.5 bg-[#FDFBF7] border border-[#DFD8C8] rounded font-mono text-xs font-semibold text-[#333333] focus:bg-[#FFFFFF] focus:border-[#800000] focus:outline-none cursor-pointer"
+                  >
+                    ${gstOptions}
+                  </select>
+                </td>
+                <td class="px-2 py-1.5 text-right font-mono text-xs font-bold text-[#800000] tabular-nums" data-sv-cell="total" data-idx="${idx}">
+                  ${fmtINR(calc.total)}
+                </td>
+                <td class="px-1 py-1.5 text-center">
+                  <button
+                    type="button"
+                    data-sv-remove-row="${idx}"
+                    title="Remove row"
+                    aria-label="Remove line ${idx + 1}"
+                    class="w-6 h-6 rounded hover:bg-[#FBF5F5] text-[#787166] hover:text-[#800000] font-mono text-xs cursor-pointer"
+                  >
+                    ✕
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+          updateTotalsAndPreview();
+        }
+
+        function focusGridField(rowIdx, fieldName) {
+          if (!linesTbodyEl) return;
+          const el = linesTbodyEl.querySelector(`[data-sv-field="${fieldName}"][data-idx="${rowIdx}"]`);
+          if (el) {
+            el.focus();
+            if (typeof el.select === 'function' && el.tagName === 'INPUT') {
+              el.select();
+            }
+          }
+        }
+
+        function matchStockItemAndAutofill(rowIdx, descVal) {
+          const st = getState();
+          const trimmed = String(descVal || '').trim().toLowerCase();
+          if (!trimmed) {
+            lines[rowIdx].itemId = '';
+            return;
+          }
+          const matched = (st.stockItems || []).find(it => String(it.name || '').trim().toLowerCase() === trimmed);
+          if (!matched) {
+            lines[rowIdx].itemId = '';
+            return;
+          }
+          lines[rowIdx].itemId = matched.id || '';
+          if (matched.hsn) lines[rowIdx].hsn = String(matched.hsn);
+          if (matched.unit) lines[rowIdx].unit = String(matched.unit);
+          const itemRate = Number(matched.sellingRate || matched.rate || matched.standard_price || 0);
+          if (itemRate > 0) lines[rowIdx].rate = itemRate;
+          const itemGst = Number(matched.gstRate != null ? matched.gstRate : matched.gst);
+          if (GST_RATES.includes(itemGst)) lines[rowIdx].gstRate = itemGst;
+
+          const rowEl = linesTbodyEl ? linesTbodyEl.querySelector(`tr[data-sv-row="${rowIdx}"]`) : null;
+          if (rowEl) {
+            const hsnEl = rowEl.querySelector('[data-sv-field="hsn"]');
+            const unitEl = rowEl.querySelector('[data-sv-field="unit"]');
+            const rateEl = rowEl.querySelector('[data-sv-field="rate"]');
+            const gstEl = rowEl.querySelector('[data-sv-field="gstRate"]');
+            if (hsnEl) hsnEl.value = lines[rowIdx].hsn;
+            if (unitEl) unitEl.value = lines[rowIdx].unit;
+            if (rateEl) rateEl.value = lines[rowIdx].rate || '';
+            if (gstEl) gstEl.value = String(lines[rowIdx].gstRate);
+          }
+          updateTotalsAndPreview();
+        }
+
+        function ensureSystemLedger(st, name, group, defaultBalType, idPrefix) {
+          const lower = name.toLowerCase();
+          let existing = st.ledgers.find(l => String(l.name || '').trim().toLowerCase() === lower);
+          if (existing) return existing;
+          const newLedger = {
+            id: `${idPrefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            name: name,
+            group: group,
+            primary_group: group,
+            balance: 0,
+            balanceType: defaultBalType,
+            opening_balance: 0,
+            opening_balance_type: defaultBalType,
+            gstin: '',
+            state: getStateLabel(getCompanyStateCode()),
+            stateCode: getCompanyStateCode()
+          };
+          st.ledgers.push(newLedger);
+          return newLedger;
+        }
+
+        function applyDateInputValue() {
+          if (!dateInputEl) return;
+          const parsed = parseTallyDateInput(dateInputEl.value);
+          if (parsed) {
+            activeIsoDate = parsed.iso;
+            dateInputEl.value = parsed.display;
+            if (dateWeekdayEl) dateWeekdayEl.textContent = parsed.weekday;
+          } else {
+            syncDateDisplay();
+          }
+        }
+
+        function syncDateDisplay() {
+          const st = getState();
+          const baseIso = (st.company && st.company.currentDate) || activeIsoDate || new Date().toISOString().slice(0, 10);
+          const fmt = formatIsoToTallyDate(baseIso);
+          activeIsoDate = fmt.iso;
+          if (dateInputEl) dateInputEl.value = fmt.display;
+          if (dateWeekdayEl) dateWeekdayEl.textContent = fmt.weekday;
+        }
+
+        function updateHeaderChrome() {
+          const st = getState();
+          const comp = st.company || {};
+          if (topbarCompanyEl) topbarCompanyEl.textContent = comp.name || 'Anke Cloud OS';
+          if (topbarFyEl) topbarFyEl.textContent = 'FY ' + getFyShortLabel();
+          if (topbarCompStateEl) topbarCompStateEl.textContent = 'Company State: ' + getStateLabel(getCompanyStateCode());
+        }
+
+        function resetSalesSheet(afterSave) {
+          showError('');
+          hideAcceptPrompt(false);
+          closePartyDropdown();
+          updateHeaderChrome();
+          syncDateDisplay();
+          populatePlaceOfSupplySelect(getCompanyStateCode());
+          populateSalesLedgerSelect();
+          populateStockDatalist();
+
+          selectedPartyId = '';
+          if (partyInputEl) partyInputEl.value = '';
+          renderPartyMeta();
+
+          if (invoiceNoInput) invoiceNoInput.value = computeNextInvoiceNumber();
+          if (posHintEl) posHintEl.textContent = 'Auto-detected from Party State (editable)';
+          if (narrationEl) narrationEl.value = '';
+
+          lines = [createEmptyLine()];
+          renderLinesGrid();
+
+          setTimeout(() => {
+            if (afterSave && partyInputEl) {
+              partyInputEl.focus();
+            } else if (invoiceNoInput) {
+              invoiceNoInput.focus();
+              invoiceNoInput.select();
+            }
+          }, 20);
+        }
+
+        function commitSalesVoucher() {
+          applyDateInputValue();
+          hideAcceptPrompt(false);
+          showError('');
+
+          const st = getState();
+          const party = getSelectedPartyLedger();
+          if (!party) {
+            showError('Please select a Party A/c Name before saving the Sales voucher.');
+            if (partyInputEl) {
+              partyInputEl.focus();
+              renderPartyDropdown(partyInputEl.value);
+            }
+            return false;
+          }
+
+          const invoiceNo = (invoiceNoInput ? invoiceNoInput.value : '').trim() || computeNextInvoiceNumber();
+          const validLines = lines.filter(ln => {
+            const hasDesc = String(ln.description || '').trim() !== '';
+            const hasAmt = (Number(ln.qty) || 0) > 0 && (Number(ln.rate) || 0) > 0;
+            return hasDesc && hasAmt;
+          });
+
+          if (validLines.length === 0) {
+            showError('Please enter at least one line item with Description, Quantity, and Rate greater than zero.');
+            focusGridField(0, 'description');
+            return false;
+          }
+
+          // Compute exact GST totals from valid lines only
+          const interState = isInterStateSupply();
+          let taxableSubtotal = 0;
+          let cgstTotal = 0;
+          let sgstTotal = 0;
+          let igstTotal = 0;
+
+          const postedItems = validLines.map(ln => {
+            const c = computeLineNumbers(ln, interState);
+            taxableSubtotal = round2(taxableSubtotal + c.taxable);
+            cgstTotal = round2(cgstTotal + c.cgst);
+            sgstTotal = round2(sgstTotal + c.sgst);
+            igstTotal = round2(igstTotal + c.igst);
+            return {
+              itemId: ln.itemId || '',
+              name: String(ln.description || '').trim(),
+              description: String(ln.description || '').trim(),
+              hsn: String(ln.hsn || '998311').trim() || '998311',
+              qty: c.qty,
+              quantity: c.qty,
+              unit: String(ln.unit || 'NOS').trim().toUpperCase() || 'NOS',
+              uqc: String(ln.unit || 'NOS').trim().toUpperCase() || 'NOS',
+              rate: c.rate,
+              discountPct: c.discountPct,
+              discountAmount: c.discountAmt,
+              taxable: c.taxable,
+              taxableValue: c.taxable,
+              taxableAmount: c.taxable,
+              gst: c.gstRate,
+              gstRate: c.gstRate,
+              cgst: c.cgst,
+              sgst: c.sgst,
+              igst: c.igst,
+              cess: 0,
+              taxAmount: c.taxAmt,
+              total: c.total,
+              amount: c.total
+            };
+          });
+
+          const taxTotal = round2(cgstTotal + sgstTotal + igstTotal);
+          const rawTotal = round2(taxableSubtotal + taxTotal);
+          const grandTotal = Math.round(rawTotal);
+          const roundOff = round2(grandTotal - rawTotal);
+
+          if (grandTotal <= 0) {
+            showError('Grand Total must be greater than ₹0.00.');
+            return false;
+          }
+
+          // Resolve or auto-create Sales Ledger & statutory GST/Round-Off ledgers
+          const selectedSalesVal = salesLedgerSelectEl ? salesLedgerSelectEl.value : '';
+          let salesLedger = st.ledgers.find(l => l.id === selectedSalesVal);
+          if (!salesLedger) {
+            salesLedger = ensureSystemLedger(st, 'Sales Account', 'Sales Accounts', 'Cr', 'ledger-sales');
+          }
+
+          const postingEntries = [];
+          postingEntries.push({
+            ledgerId: party.id,
+            ledgerName: party.name,
+            type: 'Dr',
+            amount: round2(grandTotal)
+          });
+          postingEntries.push({
+            ledgerId: salesLedger.id,
+            ledgerName: salesLedger.name,
+            type: 'Cr',
+            amount: round2(taxableSubtotal)
+          });
+
+          if (cgstTotal > 0) {
+            const cgstLedger = ensureSystemLedger(st, 'Output CGST', 'Duties & Taxes', 'Cr', 'ledger-ocgst');
+            postingEntries.push({
+              ledgerId: cgstLedger.id,
+              ledgerName: cgstLedger.name,
+              type: 'Cr',
+              amount: round2(cgstTotal)
+            });
+          }
+          if (sgstTotal > 0) {
+            const sgstLedger = ensureSystemLedger(st, 'Output SGST', 'Duties & Taxes', 'Cr', 'ledger-osgst');
+            postingEntries.push({
+              ledgerId: sgstLedger.id,
+              ledgerName: sgstLedger.name,
+              type: 'Cr',
+              amount: round2(sgstTotal)
+            });
+          }
+          if (igstTotal > 0) {
+            const igstLedger = ensureSystemLedger(st, 'Output IGST', 'Duties & Taxes', 'Cr', 'ledger-oigst');
+            postingEntries.push({
+              ledgerId: igstLedger.id,
+              ledgerName: igstLedger.name,
+              type: 'Cr',
+              amount: round2(igstTotal)
+            });
+          }
+          if (Math.abs(roundOff) >= 0.005) {
+            const roundOffLedger = ensureSystemLedger(st, 'Round Off', 'Indirect Expenses', 'Dr', 'ledger-roundoff');
+            postingEntries.push({
+              ledgerId: roundOffLedger.id,
+              ledgerName: roundOffLedger.name,
+              type: roundOff > 0 ? 'Cr' : 'Dr',
+              amount: round2(Math.abs(roundOff))
+            });
+          }
+
+          // Strict Double-Entry Equilibrium Check (Debit === Credit)
+          const totalDebit = round2(postingEntries.filter(e => e.type === 'Dr').reduce((s, e) => s + e.amount, 0));
+          const totalCredit = round2(postingEntries.filter(e => e.type === 'Cr').reduce((s, e) => s + e.amount, 0));
+          if (Math.abs(totalDebit - totalCredit) >= 0.005) {
+            showError(`Double-entry imbalance detected (Dr ₹${fmtINR(totalDebit)} vs Cr ₹${fmtINR(totalCredit)}). Voucher blocked.`);
+            return false;
+          }
+
+          // Post balanced Dr/Cr updates to ledger balances
+          postingEntries.forEach(entry => {
+            const led = st.ledgers.find(l => l.id === entry.ledgerId);
+            if (!led) return;
+            const curNet = (led.balanceType === 'Cr' ? -1 : 1) * Number(led.balance || 0);
+            const nextNet = round2(curNet + (entry.type === 'Dr' ? entry.amount : -entry.amount));
+            led.balance = round2(Math.abs(nextNet));
+            led.balanceType = nextNet >= 0 ? 'Dr' : 'Cr';
+          });
+
+          // Deduct stock quantity for linked inventory items
+          postedItems.forEach(item => {
+            if (!item.itemId) return;
+            const stockRec = (st.stockItems || []).find(s => s.id === item.itemId);
+            if (stockRec) {
+              const curQty = Number(stockRec.qty != null ? stockRec.qty : (stockRec.closing_quantity || 0));
+              const nextQty = round2(Math.max(0, curQty - item.qty));
+              stockRec.qty = nextQty;
+              if (stockRec.closing_quantity != null) stockRec.closing_quantity = nextQty;
+            }
+          });
+
+          const posCode = (posSelectEl && posSelectEl.value) ? posSelectEl.value : getCompanyStateCode();
+          const posLabel = getStateLabel(posCode);
+          const dateFmt = formatIsoToTallyDate(activeIsoDate);
+          const narrationText = (narrationEl ? narrationEl.value : '').trim() || `Being sales invoice ${invoiceNo} issued to ${party.name}`;
+
+          const voucherRecord = {
+            id: 'VCH-SAL-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+            type: 'SALES',
+            mode: 'item-invoice',
+            number: invoiceNo,
+            date: dateFmt.iso,
+            displayDate: dateFmt.display,
+            partyId: party.id,
+            partyLedgerId: party.id,
+            partyName: party.name,
+            partyGstin: (party.gstin || '').trim().toUpperCase(),
+            partyState: getStateLabel(resolveLedgerStateCode(party)),
+            placeOfSupply: posLabel,
+            placeOfSupplyCode: posCode,
+            salesLedgerId: salesLedger.id,
+            targetLedgerId: salesLedger.id,
+            salesLedgerName: salesLedger.name,
+            taxNature: interState ? 'INTER_STATE' : 'INTRA_STATE',
+            debitAmount: totalDebit,
+            creditAmount: totalCredit,
+            taxableAmount: taxableSubtotal,
+            cgstAmount: cgstTotal,
+            sgstAmount: sgstTotal,
+            igstAmount: igstTotal,
+            cessAmount: 0,
+            taxTotal: taxTotal,
+            roundOff: roundOff,
+            grandTotal: grandTotal,
+            amount: grandTotal,
+            narration: narrationText,
+            items: postedItems,
+            lines: postedItems,
+            entries: postingEntries,
+            postingLines: postingEntries,
+            summary: {
+              taxableSubtotal: taxableSubtotal,
+              cgstTotal: cgstTotal,
+              sgstTotal: sgstTotal,
+              igstTotal: igstTotal,
+              roundOff: roundOff,
+              grandTotal: grandTotal,
+              totalDebit: totalDebit,
+              totalCredit: totalCredit
+            },
+            createdAt: new Date().toISOString()
+          };
+
+          st.vouchers.push(voucherRecord);
+          st.vouchersCount = st.vouchers.length;
+
+          try {
+            localStorage.setItem('ANKE_ERP_STATE_V1', JSON.stringify(st));
+            if (st.company && st.company.id) {
+              localStorage.setItem('ANKE_COMPANY_VAULT_' + st.company.id, JSON.stringify(st));
+            }
+          } catch (_) {}
+
+          if (typeof window.persistState === 'function') window.persistState();
+          if (typeof renderHeaderAndContext === 'function') renderHeaderAndContext();
+
+          // Automatic Google Drive sync to Anke_Cloud_OS_Vault when connected
+          let driveSyncScheduled = false;
+          if (window.AnkeDriveSync && typeof window.AnkeDriveSync.isConnected === 'function' && window.AnkeDriveSync.isConnected()) {
+            if (typeof window.AnkeDriveSync.scheduleAutoSync === 'function') {
+              window.AnkeDriveSync.scheduleAutoSync();
+              driveSyncScheduled = true;
+            }
+          }
+
+          if (typeof showAnkeToast === 'function') {
+            const syncSuffix = driveSyncScheduled ? ' · Syncing to Google Drive' : '';
+            showAnkeToast(`Sales Invoice ${invoiceNo} saved (₹${fmtINR(grandTotal)})${syncSuffix}`);
+          }
+
+          resetSalesSheet(true);
+          return true;
+        }
+
+        function triggerQuickPartyCreate() {
+          if (window.AnkeAccountingMasters && typeof window.AnkeAccountingMasters.openQuickMasterModal === 'function') {
+            window.AnkeAccountingMasters.openQuickMasterModal('ledger', {
+              prefillUnder: 'Sundry Debtors',
+              onCreated: function (newLedger) {
+                if (!newLedger) return;
+                const grp = String(newLedger.group || newLedger.primary_group || '').toLowerCase();
+                if (grp.includes('sales')) {
+                  populateSalesLedgerSelect(newLedger.id);
+                } else {
+                  selectPartyLedger(newLedger, true);
+                }
+              }
+            });
+            return true;
+          }
+          return false;
+        }
+
+        // ---- Public API ----
+        function isOpen() {
+          return Boolean(screenEl && !screenEl.classList.contains('hidden'));
+        }
+
+        function open() {
+          if (window.AnkeAccountingMasters && typeof window.AnkeAccountingMasters.hideAllScreens === 'function') {
+            window.AnkeAccountingMasters.hideAllScreens();
+          }
+          if (window.AnkeInventoryMasters && typeof window.AnkeInventoryMasters.hideAllScreens === 'function') {
+            window.AnkeInventoryMasters.hideAllScreens();
+          }
+          if (window.AnkeAccountingVouchers && window.AnkeAccountingVouchers.isOpen()) {
+            window.AnkeAccountingVouchers.close(true);
+          }
+          if (typeof AnkeVoucherController !== 'undefined' && AnkeVoucherController && AnkeVoucherController.isOpen()) {
+            AnkeVoucherController.closeVoucherScreen();
+          }
+          if (leftSidebarEl && window.innerWidth < 768) {
+            leftSidebarEl.classList.add('hidden');
+            leftSidebarEl.classList.remove('flex');
+          }
+          screenEl.classList.remove('hidden');
+          resetSalesSheet(false);
+        }
+
+        function close(silent) {
+          closePartyDropdown();
+          hideAcceptPrompt(false);
+          screenEl.classList.add('hidden');
+          if (!silent && typeof renderHeaderAndContext === 'function') {
+            renderHeaderAndContext();
+          }
+        }
+
+        function handleEscape() {
+          if (!isOpen()) return false;
+          const dateModalEl = document.getElementById('anke-date-modal');
+          if (dateModalEl && !dateModalEl.classList.contains('hidden')) return false;
+          const quickModalEl = document.getElementById('anke-quick-master-modal');
+          if (quickModalEl && !quickModalEl.classList.contains('hidden')) return false;
+
+          if (isAcceptPromptActive) {
+            hideAcceptPrompt(true);
+            return true;
+          }
+          if (partyDropdownEl && !partyDropdownEl.classList.contains('hidden')) {
+            closePartyDropdown();
+            return true;
+          }
+          close(false);
+          return true;
+        }
+
+        function handleContextAltC() {
+          if (!isOpen()) return false;
+          return triggerQuickPartyCreate();
+        }
+
+        // ---- Event Listeners ----
+        if (mobileSidebarToggle && leftSidebarEl) {
+          mobileSidebarToggle.addEventListener('click', () => {
+            leftSidebarEl.classList.toggle('hidden');
+            leftSidebarEl.classList.toggle('flex');
+          });
+        }
+
+        navBtns.forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.getAttribute('data-sv-nav');
+            if (target === 'SALES') return;
+            close(true);
+            const sa = window.AnkeShortcutActions || {};
+            if (target === 'CONTRA' && sa['f4-contra']) sa['f4-contra']();
+            else if (target === 'PAYMENT' && sa['f5-payment']) sa['f5-payment']();
+            else if (target === 'RECEIPT' && sa['f6-receipt']) sa['f6-receipt']();
+            else if (target === 'JOURNAL' && sa['f7-journal']) sa['f7-journal']();
+            else if (target === 'PURCHASE' && sa['f9-purchase']) sa['f9-purchase']();
+          });
+        });
+
+        if (topbarBackBtn) topbarBackBtn.addEventListener('click', () => close(false));
+        if (sidebarBackBtn) sidebarBackBtn.addEventListener('click', () => close(false));
+        if (cancelBtn) cancelBtn.addEventListener('click', () => close(false));
+        if (saveBtn) saveBtn.addEventListener('click', () => commitSalesVoucher());
+        if (sidebarSaveBtn) sidebarSaveBtn.addEventListener('click', () => commitSalesVoucher());
+        if (acceptYesBtn) acceptYesBtn.addEventListener('click', () => commitSalesVoucher());
+        if (acceptNoBtn) acceptNoBtn.addEventListener('click', () => hideAcceptPrompt(true));
+
+        function openDatePicker() {
+          if (typeof openDateModal === 'function') openDateModal();
+          else if (typeof window.openAnkeDateModal === 'function') window.openAnkeDateModal();
+        }
+        if (dateF2Btn) dateF2Btn.addEventListener('click', openDatePicker);
+        if (sidebarDateBtn) sidebarDateBtn.addEventListener('click', openDatePicker);
+        if (quickPartyBtn) quickPartyBtn.addEventListener('click', triggerQuickPartyCreate);
+        if (sidebarCreateLedgerBtn) sidebarCreateLedgerBtn.addEventListener('click', triggerQuickPartyCreate);
+
+        // Tally Enter Flow: Invoice No -> Date
+        if (invoiceNoInput) {
+          invoiceNoInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (dateInputEl) {
+                dateInputEl.focus();
+                dateInputEl.select();
+              }
+            }
+          });
+        }
+
+        // Tally Enter Flow: Date -> Party A/c Name
+        if (dateInputEl) {
+          dateInputEl.addEventListener('blur', applyDateInputValue);
+          dateInputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              applyDateInputValue();
+              if (partyInputEl) partyInputEl.focus();
+            }
+          });
+        }
+
+        // Party Searchable Dropdown
+        if (partyInputEl) {
+          partyInputEl.addEventListener('focus', () => {
+            partyDropdownIndex = 0;
+            renderPartyDropdown(partyInputEl.value);
+          });
+          partyInputEl.addEventListener('input', () => {
+            selectedPartyId = '';
+            partyDropdownIndex = 0;
+            renderPartyDropdown(partyInputEl.value);
+            renderPartyMeta();
+            updateTotalsAndPreview();
+          });
+          partyInputEl.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              if (partyDropdownEl && partyDropdownEl.classList.contains('hidden')) {
+                renderPartyDropdown(partyInputEl.value);
+              } else if (filteredPartyCache.length > 0) {
+                partyDropdownIndex = (partyDropdownIndex + 1) % filteredPartyCache.length;
+                renderPartyDropdown(partyInputEl.value);
+              }
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              if (filteredPartyCache.length > 0) {
+                partyDropdownIndex = (partyDropdownIndex - 1 + filteredPartyCache.length) % filteredPartyCache.length;
+                renderPartyDropdown(partyInputEl.value);
+              }
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              if (filteredPartyCache.length > 0 && partyDropdownEl && !partyDropdownEl.classList.contains('hidden')) {
+                selectPartyLedger(filteredPartyCache[partyDropdownIndex] || filteredPartyCache[0], true);
+              } else if (selectedPartyId && posSelectEl) {
+                posSelectEl.focus();
+              }
+            }
+          });
+        }
+
+        if (partyDropdownEl) {
+          partyDropdownEl.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            const createBtn = e.target.closest('[data-sv-create-party]');
+            if (createBtn) {
+              closePartyDropdown();
+              triggerQuickPartyCreate();
+              return;
+            }
+            const optBtn = e.target.closest('[data-sv-party-idx]');
+            if (optBtn) {
+              const idx = Number(optBtn.getAttribute('data-sv-party-idx'));
+              if (filteredPartyCache[idx]) {
+                selectPartyLedger(filteredPartyCache[idx], true);
+              }
+            }
+          });
+        }
+
+        document.addEventListener('click', (e) => {
+          if (!isOpen()) return;
+          if (partyDropdownEl && !partyDropdownEl.classList.contains('hidden')) {
+            if (e.target !== partyInputEl && !partyDropdownEl.contains(e.target)) {
+              closePartyDropdown();
+            }
+          }
+        });
+
+        // Place of Supply -> Sales Ledger
+        if (posSelectEl) {
+          posSelectEl.addEventListener('change', () => {
+            if (posHintEl) {
+              posHintEl.textContent = isInterStateSupply()
+                ? 'Different from Company State → IGST (100%) applied'
+                : 'Same as Company State → CGST (50%) + SGST (50%) applied';
+            }
+            recalculateAll();
+          });
+          posSelectEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              if (salesLedgerSelectEl) salesLedgerSelectEl.focus();
+            }
+          });
+        }
+
+        // Sales Ledger -> Line Item 1 Description
+        if (salesLedgerSelectEl) {
+          salesLedgerSelectEl.addEventListener('change', () => updateTotalsAndPreview());
+          salesLedgerSelectEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              focusGridField(0, 'description');
+            }
+          });
+        }
+
+        // Add Row Button
+        if (addLineBtn) {
+          addLineBtn.addEventListener('click', () => {
+            lines.push(createEmptyLine());
+            renderLinesGrid();
+            focusGridField(lines.length - 1, 'description');
+          });
+        }
+
+        // Line Grid Input & Change Delegation
+        if (linesTbodyEl) {
+          const FIELD_ORDER = ['description', 'hsn', 'qty', 'unit', 'rate', 'discountPct', 'gstRate'];
+
+          linesTbodyEl.addEventListener('input', (e) => {
+            const el = e.target;
+            const field = el.getAttribute && el.getAttribute('data-sv-field');
+            if (!field) return;
+            const idx = Number(el.getAttribute('data-idx'));
+            if (!lines[idx]) return;
+
+            if (field === 'qty' || field === 'rate' || field === 'discountPct' || field === 'gstRate') {
+              lines[idx][field] = el.value === '' ? 0 : Number(el.value);
+            } else {
+              lines[idx][field] = el.value;
+              if (field === 'description') {
+                matchStockItemAndAutofill(idx, el.value);
+              }
+            }
+            updateTotalsAndPreview();
+          });
+
+          linesTbodyEl.addEventListener('change', (e) => {
+            const el = e.target;
+            const field = el.getAttribute && el.getAttribute('data-sv-field');
+            if (!field) return;
+            const idx = Number(el.getAttribute('data-idx'));
+            if (!lines[idx]) return;
+            if (field === 'gstRate') {
+              lines[idx].gstRate = Number(el.value) || 0;
+              updateTotalsAndPreview();
+            } else if (field === 'description') {
+              matchStockItemAndAutofill(idx, el.value);
+            }
+          });
+
+          linesTbodyEl.addEventListener('click', (e) => {
+            const remBtn = e.target.closest('[data-sv-remove-row]');
+            if (!remBtn) return;
+            const idx = Number(remBtn.getAttribute('data-sv-remove-row'));
+            if (lines.length <= 1) {
+              lines[0] = createEmptyLine();
+            } else {
+              lines.splice(idx, 1);
+            }
+            renderLinesGrid();
+          });
+
+          linesTbodyEl.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter') return;
+            const el = e.target;
+            const field = el.getAttribute && el.getAttribute('data-sv-field');
+            if (!field) return;
+            e.preventDefault();
+            const idx = Number(el.getAttribute('data-idx'));
+
+            // Pressing Enter on an empty description (when at least one prior row has data) jumps to Narration
+            if (field === 'description' && String(el.value || '').trim() === '' && idx > 0) {
+              if (narrationEl) narrationEl.focus();
+              return;
+            }
+
+            const pos = FIELD_ORDER.indexOf(field);
+            if (pos >= 0 && pos < FIELD_ORDER.length - 1) {
+              focusGridField(idx, FIELD_ORDER[pos + 1]);
+            } else {
+              // End of row: move to next row or append a fresh row
+              if (idx < lines.length - 1) {
+                focusGridField(idx + 1, 'description');
+              } else {
+                const curHasData = String(lines[idx].description || '').trim() !== '' && (Number(lines[idx].rate) || 0) > 0;
+                if (curHasData) {
+                  lines.push(createEmptyLine());
+                  renderLinesGrid();
+                  focusGridField(lines.length - 1, 'description');
+                } else if (narrationEl) {
+                  narrationEl.focus();
+                }
+              }
+            }
+          });
+        }
+
+        // Narration -> Inline Tally Accept Prompt
+        if (narrationEl) {
+          narrationEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              showAcceptPrompt();
+            }
+          });
+        }
+
+        // Accept Prompt Keyboard Handling
+        if (acceptPromptEl) {
+          acceptPromptEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === 'y' || e.key === 'Y') {
+              e.preventDefault();
+              e.stopPropagation();
+              commitSalesVoucher();
+            } else if (e.key === 'n' || e.key === 'N' || e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              hideAcceptPrompt(true);
+            }
+          });
+        }
+
+        // Screen-scoped Ctrl+A / Ctrl+Enter Save shortcut
+        document.addEventListener('keydown', (e) => {
+          if (!isOpen()) return;
+          const dateModalEl = document.getElementById('anke-date-modal');
+          if (dateModalEl && !dateModalEl.classList.contains('hidden')) return;
+          const quickModalEl = document.getElementById('anke-quick-master-modal');
+          if (quickModalEl && !quickModalEl.classList.contains('hidden')) return;
+
+          if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
+            e.preventDefault();
+            e.stopPropagation();
+            commitSalesVoucher();
+            return;
+          }
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            commitSalesVoucher();
+          }
+        });
+
+        window.AnkeSalesVoucher = {
+          open: open,
+          close: close,
+          isOpen: isOpen,
+          syncDateDisplay: syncDateDisplay,
+          handleEscape: handleEscape,
+          handleContextAltC: handleContextAltC,
+          saveVoucher: commitSalesVoucher
+        };
+      })();
     </script>
   
     <!-- ========================================================================= -->
