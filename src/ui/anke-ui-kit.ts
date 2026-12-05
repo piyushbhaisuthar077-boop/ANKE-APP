@@ -1,0 +1,2200 @@
+/**
+ * ANKE CLOUD OS — SHARED UI KIT & UNIVERSAL KEYBOARD ENGINE
+ * Enforces Rules 1, 2, 3, 16, 22, 23, 24, 25, 26, 27, 65, 66, 91, 94, 99, and 100
+ * from PROJECT_ARCHITECTURE.md.
+ */
+
+import './anke-theme.css';
+import { fuzzyFilterRecords } from './anke-list-engine';
+import {
+  AnkeWorkspacePreferences,
+  closeF12ConfigDrawer,
+  isF12ConfigDrawerOpen,
+  openF12ConfigDrawer,
+} from './anke-workspace-preferences';
+import {
+  attachAdaptiveViewportGuard,
+  getActiveScreenLock,
+  isPrivacyMaskEnabled,
+  renderPrivacyMaskToggleHtml,
+  togglePrivacyMask,
+} from './anke-security-and-layout';
+
+// ============================================================================
+// Types & Interfaces
+// ============================================================================
+
+export type AnkeToastType = 'info' | 'success' | 'warning' | 'error';
+
+export interface AnkeShortcutAction {
+  id: string;
+  label: string;
+  shortcut?: string;
+  variant?: 'primary' | 'secondary' | 'topbar';
+  title?: string;
+  disabled?: boolean;
+  onClick?: () => void;
+}
+
+export interface AnkeSidebarItem {
+  id: string;
+  label: string;
+  shortcut?: string;
+  active?: boolean;
+  disabled?: boolean;
+  onClick?: () => void;
+}
+
+export interface AnkeSidebarSection {
+  title: string;
+  items: AnkeSidebarItem[];
+}
+
+export interface AnkeLeftDrawerConfig {
+  open: boolean;
+  title: string;
+  subtitle?: string;
+  createLabel?: string;
+  optionsHtml?: string;
+  contextHintHtml?: string;
+  emptyMessage?: string;
+  onCreateClick?: () => void;
+  onCloseClick?: () => void;
+}
+
+export interface AnkeGoToItem {
+  id: string;
+  label: string;
+  category: string;
+  shortcut?: string;
+  description?: string;
+  keywords?: string;
+  route?: string;
+}
+
+export interface AnkeGoToOptions {
+  items?: readonly AnkeGoToItem[];
+  title?: string;
+  placeholder?: string;
+  onNavigate?: (item: AnkeGoToItem) => void;
+  onClose?: () => void;
+}
+
+export interface AnkeGoToHandle {
+  close: () => void;
+  isOpen: () => boolean;
+}
+
+export interface AnkeShortcutItem {
+  keys: string;
+  label: string;
+  detail?: string;
+}
+
+export interface AnkeShortcutGroup {
+  title: string;
+  items: readonly AnkeShortcutItem[];
+}
+
+export interface AnkeShortcutGuideOptions {
+  screenName?: string;
+  groups?: readonly AnkeShortcutGroup[];
+  extraShortcuts?: readonly AnkeShortcutItem[];
+  onClose?: () => void;
+}
+
+export interface AnkeShortcutGuideHandle {
+  close: () => void;
+  isOpen: () => boolean;
+}
+
+export interface AnkeShellConfig {
+  container?: HTMLElement | null;
+  brandTitle?: string;
+  screenBadge: string;
+  screenTitle?: string;
+  alterationBadge?: boolean;
+  topbarMetaHtml?: string;
+  topbarShortcuts?: AnkeShortcutAction[];
+  sidebarSections?: AnkeSidebarSection[];
+  mainHtml?: string;
+  /** Rule 100: Left-Overlay Selection Drawer positioned over the left sidebar. */
+  leftDrawer?: AnkeLeftDrawerConfig;
+  footerLeftHtml?: string;
+  footerSummaryHtml?: string;
+  footerActions?: AnkeShortcutAction[];
+  /** Rule 64: Show Privacy Mask toggle pill in the top command strip (default: true). */
+  showPrivacyToggle?: boolean;
+  /** Optional callback fired when the top command strip Privacy Mask pill is toggled. */
+  onPrivacyToggle?: (isMasked: boolean) => void;
+}
+
+export interface AnkeShellHandles {
+  html: string;
+  rootEl: HTMLElement | null;
+  sidebarEl: HTMLElement | null;
+  topbarEl: HTMLElement | null;
+  mainEl: HTMLElement | null;
+  leftDrawerEl: HTMLElement | null;
+  leftDrawerBodyEl: HTMLElement | null;
+  leftDrawerContextEl: HTMLElement | null;
+  footerEl: HTMLElement | null;
+  setLeftDrawerOpen: (open: boolean) => void;
+  updateLeftDrawer: (update: Partial<AnkeLeftDrawerConfig>) => void;
+  destroy: () => void;
+}
+
+export interface AnkeKeyboardHandlers {
+  /** Return true when the Left-Overlay Selection Drawer is open and active (Rule 100). */
+  isLeftDrawerOpen?: () => boolean;
+  /** Move highlight up (-1) or down (+1) in the Left-Overlay Selection Drawer. Return true if handled. */
+  moveDrawerHighlight?: (delta: 1 | -1) => boolean;
+  /** Select the currently highlighted item in the Left-Overlay Selection Drawer. Return true if handled. */
+  selectDrawerHighlight?: () => boolean;
+  /** Backward-compatible alias for isLeftDrawerOpen. */
+  isRightDockOpen?: () => boolean;
+  /** Backward-compatible alias for moveDrawerHighlight. */
+  moveDockHighlight?: (delta: 1 | -1) => boolean;
+  /** Backward-compatible alias for selectDrawerHighlight. */
+  selectDockHighlight?: () => boolean;
+  /** Ctrl+A — Accept & Save active form/voucher. */
+  onSave?: () => void;
+  /** Ctrl+Enter — In-place alteration of selected master/voucher. */
+  onAlter?: (activeEl: HTMLElement | null) => void;
+  /** Alt+C — Context-aware quick master creation. */
+  onCreateMaster?: (activeEl: HTMLElement | null) => void;
+  /** Esc — Step back one level or close active panel/modal. */
+  onEscape?: () => void;
+  /** F2 — Focus date / period selector. */
+  onDateShortcut?: () => void;
+  /** Alt+F2 — Open Left-Overlay Financial Year & Working Period Switcher (Rules 12, 100). */
+  onPeriodShortcut?: () => void;
+  /** F3 — Open Left-Overlay Switch Company drawer (Rule 34). */
+  onSwitchCompany?: () => void;
+  /** Ctrl+H — Switch voucher/view mode. */
+  onChangeMode?: () => void;
+  /** Ctrl+P — Open print preview. */
+  onPrint?: () => void;
+  /** Alt+G — Open global Go-To jump bar (falls back to built-in openAnkeGoToPalette if omitted). */
+  onGoTo?: () => void;
+  /** Optional custom Go-To destinations when using built-in Alt+G overlay. */
+  goToItems?: readonly AnkeGoToItem[];
+  /** Optional navigation handler when selecting an item in the built-in Alt+G overlay. */
+  onGoToNavigate?: (item: AnkeGoToItem) => void;
+  /** Ctrl+R (false) / Alt+R (true) — Repeat narration. */
+  onRepeatNarration?: (sameVoucherTypeOnly: boolean) => void;
+  /** Alt+2 — Duplicate selected voucher. */
+  onDuplicate?: () => void;
+  /** Ctrl+F — Multi-criteria register/report filter. */
+  onFilter?: () => void;
+  /** F1 — Open shortcut pocket guide (falls back to built-in openAnkeShortcutGuide if omitted). */
+  onHelp?: () => void;
+  /** F11 — Open Company Features Master Control Screen (Rule 8). */
+  onCompanyFeatures?: () => void;
+  /** F12 — Open Optional Fields & Workspace Configuration drawer (falls back to built-in openF12ConfigDrawer if omitted). */
+  onConfigure?: () => void;
+  /** Ctrl+L — Lock active workspace screen immediately (Rule 64). */
+  onLockScreen?: () => void;
+  /** Alt+M — Toggle Privacy Masking Mode across monetary figures (Rule 64). */
+  onTogglePrivacyMask?: () => void;
+  /** Screen type label displayed in the built-in F12 Configuration drawer. */
+  f12ScreenType?: string;
+  /** Supplies current workspace preferences to the built-in F12 Configuration drawer. */
+  getWorkspacePreferences?: () => Partial<AnkeWorkspacePreferences>;
+  /** Receives updated workspace preferences when the built-in F12 drawer is saved. */
+  onSaveWorkspacePreferences?: (prefs: AnkeWorkspacePreferences) => void | Promise<void>;
+  /** Active company ID for persisting F12 preferences to encrypted `company.anke`. */
+  companyId?: string;
+  /** Active screen title shown in the built-in F1 shortcut pocket guide. */
+  screenName?: string;
+  /** Screen-specific shortcuts appended to the built-in F1 shortcut pocket guide. */
+  extraShortcuts?: readonly AnkeShortcutItem[];
+  /** Enter on a drillable report row ([data-anke-drill]). Return true if handled. */
+  onDrillDown?: (activeEl: HTMLElement) => boolean;
+  /** Enter pressed on the final visible navigable input (e.g. open Accept? prompt). */
+  onEnterLastField?: (activeEl: HTMLElement) => void;
+  /** Supply active working ISO date (YYYY-MM-DD) for smart date shorthand. */
+  getCurrentIsoDate?: () => string;
+  /** Supply FY start date (YYYY-MM-DD or YYYY-YY) for smart date shorthand. */
+  getFyStart?: () => string;
+  /** Callback after inline arithmetic evaluation updates a numeric field. */
+  onMathEvaluated?: (input: HTMLInputElement, value: number) => void;
+  /** Callback after smart date parsing updates a date field. */
+  onDateParsed?: (input: HTMLInputElement, isoDate: string) => void;
+}
+
+export interface AnkeKeyboardController {
+  destroy: () => void;
+  focusFirst: () => boolean;
+  focusNext: (fromEl?: HTMLElement | null) => boolean;
+  focusPrev: (fromEl?: HTMLElement | null) => boolean;
+}
+
+// ============================================================================
+// Escaping & Precision Helpers (Rules 39 & 91)
+// ============================================================================
+
+export function escapeAnkeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function roundToPaise(num: number): number {
+  return Math.round((num + Number.EPSILON) * 100) / 100;
+}
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function todayIsoDate(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+}
+
+// ============================================================================
+// 1. Safe Inline Arithmetic Evaluator (Rule 24 / Rule 25 — Zero eval())
+// ============================================================================
+
+type MathToken =
+  | { type: 'NUM'; value: number }
+  | { type: 'OP'; value: '+' | '-' | '*' | '/' }
+  | { type: 'PCT' }
+  | { type: 'LPAREN' }
+  | { type: 'RPAREN' };
+
+function tokenizeMathExpression(expr: string): MathToken[] | null {
+  const cleaned = expr
+    .replace(/[₹,\s]/g, '')
+    .replace(/[×xX]/g, '*')
+    .replace(/÷/g, '/');
+
+  if (!cleaned) return null;
+
+  const tokens: MathToken[] = [];
+  let i = 0;
+
+  while (i < cleaned.length) {
+    const ch = cleaned[i];
+
+    if ((ch >= '0' && ch <= '9') || ch === '.') {
+      let numStr = '';
+      let dotCount = 0;
+      while (i < cleaned.length && ((cleaned[i] >= '0' && cleaned[i] <= '9') || cleaned[i] === '.')) {
+        if (cleaned[i] === '.') {
+          dotCount += 1;
+          if (dotCount > 1) return null;
+        }
+        numStr += cleaned[i];
+        i += 1;
+      }
+      if (numStr === '.') return null;
+      const parsed = Number(numStr);
+      if (!Number.isFinite(parsed)) return null;
+      tokens.push({ type: 'NUM', value: parsed });
+      continue;
+    }
+
+    if (ch === '+' || ch === '-' || ch === '*' || ch === '/') {
+      tokens.push({ type: 'OP', value: ch });
+      i += 1;
+      continue;
+    }
+
+    if (ch === '%') {
+      tokens.push({ type: 'PCT' });
+      i += 1;
+      continue;
+    }
+
+    if (ch === '(') {
+      tokens.push({ type: 'LPAREN' });
+      i += 1;
+      continue;
+    }
+
+    if (ch === ')') {
+      tokens.push({ type: 'RPAREN' });
+      i += 1;
+      continue;
+    }
+
+    // Disallow any non-arithmetic characters for strict safety
+    return null;
+  }
+
+  return tokens;
+}
+
+/**
+ * Safely evaluates inline arithmetic expressions without using `eval()` or `Function()`.
+ * Supports `+`, `-`, `*`, `/`, parentheses, unary signs, comma-formatted numbers,
+ * and percentage shorthand (e.g. `"1000+18%"` -> `1180`, `"500*12"` -> `6000`, `"15000/1.18"` -> `12711.86`).
+ * Returns a 2-decimal rounded number (1-paisa accuracy) or `null` if invalid.
+ */
+export function evaluateMathInput(rawValue: string): number | null {
+  if (typeof rawValue !== 'string') return null;
+  const trimmed = rawValue.trim();
+  if (!trimmed) return null;
+
+  const tokens = tokenizeMathExpression(trimmed);
+  if (!tokens || tokens.length === 0) return null;
+
+  let pos = 0;
+
+  const peek = (): MathToken | undefined => tokens[pos];
+  const consume = (): MathToken => tokens[pos++];
+
+  const parsePrimary = (): { value: number; isPercent: boolean } | null => {
+    const tok = peek();
+    if (!tok) return null;
+
+    if (tok.type === 'NUM') {
+      consume();
+      let isPercent = false;
+      if (peek()?.type === 'PCT') {
+        consume();
+        isPercent = true;
+      }
+      return { value: tok.value, isPercent };
+    }
+
+    if (tok.type === 'LPAREN') {
+      consume();
+      const inner = parseAddSub();
+      if (inner === null) return null;
+      if (peek()?.type !== 'RPAREN') return null;
+      consume();
+      let isPercent = false;
+      if (peek()?.type === 'PCT') {
+        consume();
+        isPercent = true;
+      }
+      return { value: inner, isPercent };
+    }
+
+    return null;
+  };
+
+  const parseUnary = (): { value: number; isPercent: boolean } | null => {
+    const tok = peek();
+    if (tok && tok.type === 'OP' && (tok.value === '+' || tok.value === '-')) {
+      consume();
+      const operand = parseUnary();
+      if (!operand) return null;
+      return {
+        value: tok.value === '-' ? -operand.value : operand.value,
+        isPercent: operand.isPercent,
+      };
+    }
+    return parsePrimary();
+  };
+
+  const parseMulDiv = (): { value: number; isPercent: boolean } | null => {
+    const leftNode = parseUnary();
+    if (!leftNode) return null;
+
+    let leftVal = leftNode.isPercent ? leftNode.value / 100 : leftNode.value;
+    let leftWasStandalonePercent = leftNode.isPercent;
+
+    while (true) {
+      const tok = peek();
+      if (!tok || tok.type !== 'OP' || (tok.value !== '*' && tok.value !== '/')) {
+        break;
+      }
+      consume();
+      const rightNode = parseUnary();
+      if (!rightNode) return null;
+
+      const rightVal = rightNode.isPercent ? rightNode.value / 100 : rightNode.value;
+      if (tok.value === '*') {
+        leftVal = leftVal * rightVal;
+      } else {
+        if (rightVal === 0) return null;
+        leftVal = leftVal / rightVal;
+      }
+      leftWasStandalonePercent = false;
+    }
+
+    return {
+      value: leftWasStandalonePercent ? leftNode.value : leftVal,
+      isPercent: leftWasStandalonePercent,
+    };
+  };
+
+  const parseAddSub = (): number | null => {
+    const leftNode = parseMulDiv();
+    if (!leftNode) return null;
+
+    let total = leftNode.isPercent ? leftNode.value / 100 : leftNode.value;
+
+    while (true) {
+      const tok = peek();
+      if (!tok || tok.type !== 'OP' || (tok.value !== '+' && tok.value !== '-')) {
+        break;
+      }
+      consume();
+      const rightNode = parseMulDiv();
+      if (!rightNode) return null;
+
+      // In additive expressions, "1000+18%" adds 18% of 1000 (= 180)
+      const rhs = rightNode.isPercent ? (total * rightNode.value) / 100 : rightNode.value;
+      total = tok.value === '+' ? total + rhs : total - rhs;
+    }
+
+    return total;
+  };
+
+  const result = parseAddSub();
+  if (result === null || pos !== tokens.length || !Number.isFinite(result)) {
+    return null;
+  }
+
+  const rounded = roundToPaise(result);
+  return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+// ============================================================================
+// 2. Smart Date Shorthand Parser (Rule 22 / Rule 23)
+// ============================================================================
+
+const MONTH_NAME_MAP: Record<string, number> = {
+  jan: 1,
+  january: 1,
+  feb: 2,
+  february: 2,
+  mar: 3,
+  march: 3,
+  apr: 4,
+  april: 4,
+  may: 5,
+  jun: 6,
+  june: 6,
+  jul: 7,
+  july: 7,
+  aug: 8,
+  august: 8,
+  sep: 9,
+  sept: 9,
+  september: 9,
+  oct: 10,
+  october: 10,
+  nov: 11,
+  november: 11,
+  dec: 12,
+  december: 12,
+};
+
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
+  if (year < 1900 || year > 2199 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const dt = new Date(Date.UTC(year, month - 1, day));
+  return (
+    dt.getUTCFullYear() === year &&
+    dt.getUTCMonth() === month - 1 &&
+    dt.getUTCDate() === day
+  );
+}
+
+function formatIsoCalendar(year: number, month: number, day: number): string {
+  return `${String(year).padStart(4, '0')}-${pad2(month)}-${pad2(day)}`;
+}
+
+function parseIsoParts(iso: string): { year: number; month: number; day: number } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (!m) return null;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  return isValidCalendarDate(year, month, day) ? { year, month, day } : null;
+}
+
+function resolveFyStart(
+  current: { year: number; month: number; day: number },
+  fyStart?: string
+): { year: number; month: number } {
+  if (fyStart) {
+    const iso = parseIsoParts(fyStart);
+    if (iso) return { year: iso.year, month: iso.month };
+    const fyShort = /^(\d{2,4})[-/](\d{2,4})$/.exec(fyStart.trim());
+    if (fyShort) {
+      const y = Number(fyShort[1]);
+      return { year: y < 100 ? 2000 + y : y, month: 4 };
+    }
+  }
+  // Default Indian Financial Year: 1 Apr – 31 Mar (Rule 12)
+  const startYear = current.month >= 4 ? current.year : current.year - 1;
+  return { year: startYear, month: 4 };
+}
+
+function parseMonthToken(token: string): number | null {
+  const trimmed = token.trim().toLowerCase();
+  if (/^\d{1,2}$/.test(trimmed)) {
+    const m = Number(trimmed);
+    return m >= 1 && m <= 12 ? m : null;
+  }
+  return MONTH_NAME_MAP[trimmed] ?? null;
+}
+
+function expandYearToken(token: string): number | null {
+  const trimmed = token.trim();
+  if (/^\d{4}$/.test(trimmed)) return Number(trimmed);
+  if (/^\d{2}$/.test(trimmed)) return 2000 + Number(trimmed);
+  return null;
+}
+
+/**
+ * Parses high-speed accounting date shorthand into `YYYY-MM-DD`:
+ * - `"+"` / `"-"` / `"+3"` / `"-7"` -> offset days from `currentIsoDate`
+ * - `"t"` / `"today"` -> today's ISO date
+ * - `"5"` -> 5th day of active month in `currentIsoDate`
+ * - `"5-12"`, `"5/12"`, `"5.12"`, `"5 dec"` -> resolves year cleanly inside active FY (`fyStart`)
+ * - `"5-12-26"`, `"05/12/2026"`, `"2026-12-05"` -> explicit full date
+ * Returns `null` if invalid or non-existent calendar date (e.g. `"31-02"`).
+ */
+export function parseSmartDate(
+  input: string,
+  currentIsoDate?: string,
+  fyStart?: string
+): string | null {
+  if (typeof input !== 'string') return null;
+  const raw = input.trim();
+  if (!raw) return null;
+
+  const baseIso = currentIsoDate && parseIsoParts(currentIsoDate) ? currentIsoDate : todayIsoDate();
+  const base = parseIsoParts(baseIso);
+  if (!base) return null;
+
+  const lower = raw.toLowerCase();
+  if (lower === 't' || lower === 'today') {
+    return todayIsoDate();
+  }
+
+  // Relative day step: "+", "-", "+5", "-3"
+  const relMatch = /^([+-])(\d*)$/.exec(raw);
+  if (relMatch) {
+    const sign = relMatch[1] === '+' ? 1 : -1;
+    const step = relMatch[2] ? Number(relMatch[2]) : 1;
+    if (!Number.isFinite(step) || step > 36500) return null;
+    const dt = new Date(Date.UTC(base.year, base.month - 1, base.day + sign * step));
+    return formatIsoCalendar(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+  }
+
+  // Already ISO YYYY-MM-DD
+  const isoParts = parseIsoParts(raw);
+  if (isoParts) {
+    return formatIsoCalendar(isoParts.year, isoParts.month, isoParts.day);
+  }
+
+  // Day-only shorthand: "5" -> 5th of active month
+  if (/^\d{1,2}$/.test(raw)) {
+    const day = Number(raw);
+    return isValidCalendarDate(base.year, base.month, day)
+      ? formatIsoCalendar(base.year, base.month, day)
+      : null;
+  }
+
+  // Split by "-", "/", ".", or whitespace
+  const parts = raw.split(/[-/.\s]+/).filter(Boolean);
+
+  if (parts.length === 2) {
+    const day = Number(parts[0]);
+    const month = parseMonthToken(parts[1]);
+    if (!Number.isInteger(day) || month === null) return null;
+    const fy = resolveFyStart(base, fyStart);
+    const resolvedYear = month >= fy.month ? fy.year : fy.year + 1;
+    return isValidCalendarDate(resolvedYear, month, day)
+      ? formatIsoCalendar(resolvedYear, month, day)
+      : null;
+  }
+
+  if (parts.length === 3) {
+    // Support YYYY/MM/DD as well as DD-MM-YYYY or DD-Mon-YY
+    if (/^\d{4}$/.test(parts[0])) {
+      const year = Number(parts[0]);
+      const month = parseMonthToken(parts[1]);
+      const day = Number(parts[2]);
+      if (month === null || !Number.isInteger(day)) return null;
+      return isValidCalendarDate(year, month, day)
+        ? formatIsoCalendar(year, month, day)
+        : null;
+    }
+
+    const day = Number(parts[0]);
+    const month = parseMonthToken(parts[1]);
+    const year = expandYearToken(parts[2]);
+    if (!Number.isInteger(day) || month === null || year === null) return null;
+    return isValidCalendarDate(year, month, day)
+      ? formatIsoCalendar(year, month, day)
+      : null;
+  }
+
+  return null;
+}
+
+// ============================================================================
+// 3. Non-Blocking 2-Second Corner Toast Notifications (Rule 25 / Rule 26)
+// ============================================================================
+
+const TOAST_CONTAINER_ID = 'anke-ui-toast-container';
+const MAX_ACTIVE_TOASTS = 4;
+
+export function showToast(
+  message: string,
+  type: AnkeToastType = 'info',
+  durationMs = 2000
+): void {
+  if (typeof document === 'undefined' || !document.body) return;
+  const text = String(message || '').trim();
+  if (!text) return;
+
+  let container = document.getElementById(TOAST_CONTAINER_ID);
+  if (!container) {
+    container = document.createElement('div');
+    container.id = TOAST_CONTAINER_ID;
+    container.className = 'anke-toast-container anke-no-print';
+    container.setAttribute('role', 'status');
+    container.setAttribute('aria-live', 'polite');
+    document.body.appendChild(container);
+  }
+
+  // Cap stack cleanly so rapid keyboard actions never flood the viewport
+  while (container.children.length >= MAX_ACTIVE_TOASTS && container.firstElementChild) {
+    container.firstElementChild.remove();
+  }
+
+  const toast = document.createElement('div');
+  toast.className = `anke-toast anke-toast-${type}`;
+  toast.textContent = text;
+  container.appendChild(toast);
+
+  requestAnimationFrame(() => {
+    toast.classList.add('is-visible');
+  });
+
+  const safeDuration = Math.max(800, Number(durationMs) || 2000);
+  window.setTimeout(() => {
+    toast.classList.remove('is-visible');
+    toast.classList.add('is-leaving');
+    window.setTimeout(() => {
+      toast.remove();
+    }, 180);
+  }, safeDuration);
+}
+
+// ============================================================================
+// 4. Unified Workspace Shell Renderer (Rule 1 & Rule 2)
+// ============================================================================
+
+function renderSidebarHtml(
+  brandTitle: string,
+  sections: AnkeSidebarSection[]
+): string {
+  const sectionsHtml = sections
+    .map((sec) => {
+      const itemsHtml = sec.items
+        .map(
+          (item) => `
+          <button
+            type="button"
+            data-anke-sidebar-id="${escapeAnkeHtml(item.id)}"
+            ${item.disabled ? 'disabled' : ''}
+            class="anke-nav-item ${item.active ? 'is-active' : ''}"
+          >
+            <span>${escapeAnkeHtml(item.label)}</span>
+            ${item.shortcut ? `<span class="anke-kbd">${escapeAnkeHtml(item.shortcut)}</span>` : ''}
+          </button>`
+        )
+        .join('');
+
+      return `
+        <div class="anke-sidebar-section">
+          <div class="anke-sidebar-heading">${escapeAnkeHtml(sec.title)}</div>
+          ${itemsHtml}
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <aside class="anke-sidebar anke-no-print" data-anke-region="sidebar">
+      <div class="anke-sidebar-brand">
+        <span class="anke-sidebar-brand-title">${escapeAnkeHtml(brandTitle)}</span>
+        <span class="anke-badge anke-badge-gold">OS</span>
+      </div>
+      ${sectionsHtml}
+    </aside>
+  `;
+}
+
+function renderTopbarShortcutsHtml(actions: AnkeShortcutAction[]): string {
+  return actions
+    .map(
+      (act) => `
+      <button
+        type="button"
+        data-anke-topbar-id="${escapeAnkeHtml(act.id)}"
+        ${act.title ? `title="${escapeAnkeHtml(act.title)}"` : ''}
+        ${act.disabled ? 'disabled' : ''}
+        class="anke-topbar-btn"
+      >
+        ${act.shortcut ? `<span class="anke-topbar-btn-key">${escapeAnkeHtml(act.shortcut)}</span>` : ''}
+        <span>${escapeAnkeHtml(act.label)}</span>
+      </button>`
+    )
+    .join('');
+}
+
+function renderFooterActionsHtml(actions: AnkeShortcutAction[]): string {
+  return actions
+    .map((act) => {
+      const variantClass = act.variant === 'primary' ? 'anke-btn anke-btn-primary' : 'anke-btn';
+      const shortcutText = act.shortcut ? ` [${escapeAnkeHtml(act.shortcut)}]` : '';
+      return `
+        <button
+          type="button"
+          data-anke-footer-id="${escapeAnkeHtml(act.id)}"
+          ${act.title ? `title="${escapeAnkeHtml(act.title)}"` : ''}
+          ${act.disabled ? 'disabled' : ''}
+          class="${variantClass}"
+        >${escapeAnkeHtml(act.label)}${shortcutText}</button>
+      `;
+    })
+    .join('');
+}
+
+export function renderAnkeShell(config: AnkeShellConfig): AnkeShellHandles {
+  const brandTitle = config.brandTitle || 'Anke Cloud OS';
+  const sidebarSections = config.sidebarSections || [];
+  const topbarShortcuts = config.topbarShortcuts || [];
+  const footerActions = config.footerActions || [];
+  const drawer = config.leftDrawer || {
+    open: false,
+    title: 'Selection List',
+    subtitle: '',
+    createLabel: '+ Alt+C',
+    optionsHtml: '',
+    contextHintHtml: '',
+  };
+
+  const privacyActive = isPrivacyMaskEnabled();
+  const html = `
+    <div class="anke-shell${privacyActive ? ' anke-privacy-masked' : ''}" data-anke-shell="1" data-anke-privacy-masked="${privacyActive ? 'true' : 'false'}">
+      ${sidebarSections.length > 0 ? renderSidebarHtml(brandTitle, sidebarSections) : ''}
+
+      <aside
+        class="anke-left-drawer anke-no-print ${drawer.open ? '' : 'is-hidden'}"
+        data-anke-region="left-drawer"
+        aria-label="${escapeAnkeHtml(drawer.title)}"
+      >
+        <div class="anke-left-drawer-header">
+          <div class="anke-left-drawer-heading">
+            <div class="anke-left-drawer-title" data-anke-drawer-title="1">${escapeAnkeHtml(drawer.title)}</div>
+            <div class="anke-left-drawer-sub" data-anke-drawer-sub="1">${escapeAnkeHtml(drawer.subtitle || '')}</div>
+          </div>
+          <div class="anke-fuzzy-header-actions">
+            ${
+              drawer.createLabel
+                ? `<button type="button" class="anke-left-drawer-create" data-anke-drawer-create="1">${escapeAnkeHtml(drawer.createLabel)}</button>`
+                : ''
+            }
+            <button type="button" class="anke-fuzzy-close-btn" data-anke-drawer-close="1" title="Close (Esc)" aria-label="Close selection drawer">&times;</button>
+          </div>
+        </div>
+        <div class="anke-left-drawer-body" data-anke-drawer-body="1">
+          ${
+            drawer.optionsHtml ||
+            (drawer.emptyMessage
+              ? `<div class="anke-left-drawer-empty">${escapeAnkeHtml(drawer.emptyMessage)}</div>`
+              : '')
+          }
+        </div>
+        <div class="anke-fuzzy-context ${drawer.contextHintHtml ? '' : 'is-hidden'}" data-anke-drawer-context="1">
+          ${drawer.contextHintHtml || ''}
+        </div>
+      </aside>
+
+      <div class="anke-workspace">
+        <header class="anke-topbar anke-no-print" data-anke-region="topbar">
+          <div class="anke-topbar-left">
+            <span class="anke-badge anke-badge-maroon">${escapeAnkeHtml(config.screenBadge)}</span>
+            ${config.alterationBadge ? `<span class="anke-badge anke-badge-gold">[Alteration]</span>` : ''}
+            ${config.screenTitle ? `<span class="anke-badge anke-badge-outline">${escapeAnkeHtml(config.screenTitle)}</span>` : ''}
+            ${
+              topbarShortcuts.length > 0
+                ? `<div class="anke-topbar-shortcuts">${renderTopbarShortcutsHtml(topbarShortcuts)}</div>`
+                : ''
+            }
+          </div>
+          <div class="anke-topbar-right">
+            ${config.showPrivacyToggle !== false ? renderPrivacyMaskToggleHtml(privacyActive) : ''}
+            ${config.topbarMetaHtml || ''}
+          </div>
+        </header>
+
+        <div class="anke-body">
+          <main class="anke-main" data-anke-region="main">
+            ${config.mainHtml || ''}
+          </main>
+        </div>
+
+        <footer class="anke-footer anke-no-print" data-anke-region="footer">
+          <div class="anke-footer-left">
+            ${config.footerLeftHtml || ''}
+          </div>
+          <div class="anke-footer-right">
+            ${config.footerSummaryHtml || ''}
+            ${renderFooterActionsHtml(footerActions)}
+          </div>
+        </footer>
+      </div>
+    </div>
+  `;
+
+  let rootEl: HTMLElement | null = null;
+  let sidebarEl: HTMLElement | null = null;
+  let topbarEl: HTMLElement | null = null;
+  let mainEl: HTMLElement | null = null;
+  let leftDrawerEl: HTMLElement | null = null;
+  let leftDrawerBodyEl: HTMLElement | null = null;
+  let leftDrawerContextEl: HTMLElement | null = null;
+  let footerEl: HTMLElement | null = null;
+
+  const cleanups: Array<() => void> = [];
+
+  if (config.container) {
+    config.container.innerHTML = html;
+    rootEl = config.container.querySelector<HTMLElement>('[data-anke-shell="1"]');
+    sidebarEl = rootEl?.querySelector<HTMLElement>('[data-anke-region="sidebar"]') || null;
+    topbarEl = rootEl?.querySelector<HTMLElement>('[data-anke-region="topbar"]') || null;
+    mainEl = rootEl?.querySelector<HTMLElement>('[data-anke-region="main"]') || null;
+    leftDrawerEl = rootEl?.querySelector<HTMLElement>('[data-anke-region="left-drawer"]') || null;
+    leftDrawerBodyEl = rootEl?.querySelector<HTMLElement>('[data-anke-drawer-body="1"]') || null;
+    leftDrawerContextEl = rootEl?.querySelector<HTMLElement>('[data-anke-drawer-context="1"]') || null;
+    footerEl = rootEl?.querySelector<HTMLElement>('[data-anke-region="footer"]') || null;
+
+    // Bind sidebar clicks
+    const sidebarMap = new Map<string, AnkeSidebarItem>();
+    for (const sec of sidebarSections) {
+      for (const item of sec.items) sidebarMap.set(item.id, item);
+    }
+    sidebarEl?.querySelectorAll<HTMLElement>('[data-anke-sidebar-id]').forEach((btn) => {
+      const id = btn.getAttribute('data-anke-sidebar-id') || '';
+      const item = sidebarMap.get(id);
+      if (!item?.onClick) return;
+      const listener = () => item.onClick?.();
+      btn.addEventListener('click', listener);
+      cleanups.push(() => btn.removeEventListener('click', listener));
+    });
+
+    // Bind topbar clicks
+    const topbarMap = new Map<string, AnkeShortcutAction>(topbarShortcuts.map((a) => [a.id, a]));
+    topbarEl?.querySelectorAll<HTMLElement>('[data-anke-topbar-id]').forEach((btn) => {
+      const id = btn.getAttribute('data-anke-topbar-id') || '';
+      const act = topbarMap.get(id);
+      if (!act?.onClick) return;
+      const listener = () => act.onClick?.();
+      btn.addEventListener('click', listener);
+      cleanups.push(() => btn.removeEventListener('click', listener));
+    });
+
+    // Bind footer clicks
+    const footerMap = new Map<string, AnkeShortcutAction>(footerActions.map((a) => [a.id, a]));
+    footerEl?.querySelectorAll<HTMLElement>('[data-anke-footer-id]').forEach((btn) => {
+      const id = btn.getAttribute('data-anke-footer-id') || '';
+      const act = footerMap.get(id);
+      if (!act?.onClick) return;
+      const listener = () => act.onClick?.();
+      btn.addEventListener('click', listener);
+      cleanups.push(() => btn.removeEventListener('click', listener));
+    });
+
+    // Bind left-drawer Create button
+    const createBtn = leftDrawerEl?.querySelector<HTMLElement>('[data-anke-drawer-create="1"]');
+    if (createBtn && drawer.onCreateClick) {
+      const listener = (e: MouseEvent) => {
+        e.preventDefault();
+        drawer.onCreateClick?.();
+      };
+      createBtn.addEventListener('mousedown', listener);
+      cleanups.push(() => createBtn.removeEventListener('mousedown', listener));
+    }
+
+    // Bind left-drawer Close button
+    const closeBtn = leftDrawerEl?.querySelector<HTMLElement>('[data-anke-drawer-close="1"]');
+    if (closeBtn) {
+      const listener = (e: MouseEvent) => {
+        e.preventDefault();
+        setLeftDrawerOpen(false);
+        drawer.onCloseClick?.();
+      };
+      closeBtn.addEventListener('mousedown', listener);
+      cleanups.push(() => closeBtn.removeEventListener('mousedown', listener));
+    }
+
+    // Bind Privacy Mask topbar toggle (Rule 64)
+    const privacyBtn = topbarEl?.querySelector<HTMLElement>('[data-anke-privacy-toggle="1"]');
+    if (privacyBtn) {
+      const listener = () => {
+        const next = togglePrivacyMask(undefined, { shellEl: rootEl });
+        config.onPrivacyToggle?.(next);
+      };
+      privacyBtn.addEventListener('click', listener);
+      cleanups.push(() => privacyBtn.removeEventListener('click', listener));
+    }
+
+    // Attach Adaptive Desktop + Tablet/Mobile Viewport Guard (Rule 89)
+    if (rootEl) {
+      const viewportHandle = attachAdaptiveViewportGuard(rootEl);
+      cleanups.push(() => viewportHandle.destroy());
+    }
+  }
+
+  const setLeftDrawerOpen = (open: boolean): void => {
+    if (!leftDrawerEl) return;
+    leftDrawerEl.classList.toggle('is-hidden', !open);
+  };
+
+  const updateLeftDrawer = (update: Partial<AnkeLeftDrawerConfig>): void => {
+    if (!leftDrawerEl) return;
+    if (typeof update.open === 'boolean') {
+      setLeftDrawerOpen(update.open);
+    }
+    if (update.title !== undefined) {
+      const titleEl = leftDrawerEl.querySelector<HTMLElement>('[data-anke-drawer-title="1"]');
+      if (titleEl) titleEl.textContent = update.title;
+    }
+    if (update.subtitle !== undefined) {
+      const subEl = leftDrawerEl.querySelector<HTMLElement>('[data-anke-drawer-sub="1"]');
+      if (subEl) subEl.textContent = update.subtitle;
+    }
+    if (update.createLabel !== undefined) {
+      const createBtn = leftDrawerEl.querySelector<HTMLElement>('[data-anke-drawer-create="1"]');
+      if (createBtn) createBtn.textContent = update.createLabel;
+    }
+    if (update.optionsHtml !== undefined && leftDrawerBodyEl) {
+      leftDrawerBodyEl.innerHTML = update.optionsHtml;
+    }
+    if (update.contextHintHtml !== undefined && leftDrawerContextEl) {
+      leftDrawerContextEl.innerHTML = update.contextHintHtml;
+      leftDrawerContextEl.classList.toggle('is-hidden', !update.contextHintHtml.trim());
+    }
+  };
+
+  const destroy = (): void => {
+    for (const fn of cleanups) fn();
+    cleanups.length = 0;
+  };
+
+  return {
+    html,
+    rootEl,
+    sidebarEl,
+    topbarEl,
+    mainEl,
+    leftDrawerEl,
+    leftDrawerBodyEl,
+    leftDrawerContextEl,
+    footerEl,
+    setLeftDrawerOpen,
+    updateLeftDrawer,
+    destroy,
+  };
+}
+
+// ============================================================================
+// 5. Universal 4-Way Keyboard Engine (Rule 3 & Rule 16)
+// ============================================================================
+
+const NAV_SELECTOR =
+  '[data-anke-nav="1"], [data-anke-drill="1"], input.anke-input, select.anke-select, textarea.anke-textarea';
+
+function isElementVisibleAndEnabled(el: HTMLElement): boolean {
+  if (el.hasAttribute('disabled')) return false;
+  if (el.getAttribute('aria-disabled') === 'true') return false;
+  if (el.getAttribute('tabindex') === '-1') return false;
+  if (el instanceof HTMLInputElement && el.type === 'hidden') return false;
+  if (el.classList.contains('is-hidden') || el.classList.contains('hidden')) return false;
+
+  // Check computed visibility (handles JSDOM gracefully when getBoundingClientRect is zeroed)
+  if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+    let curr: HTMLElement | null = el;
+    while (curr) {
+      const style = window.getComputedStyle(curr);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+      curr = curr.parentElement;
+    }
+  }
+  return true;
+}
+
+function getNavigableElements(container: HTMLElement): HTMLElement[] {
+  const nodes = Array.from(container.querySelectorAll<HTMLElement>(NAV_SELECTOR));
+  const seen = new Set<HTMLElement>();
+  const result: HTMLElement[] = [];
+  for (const el of nodes) {
+    if (seen.has(el)) continue;
+    seen.add(el);
+    if (isElementVisibleAndEnabled(el)) {
+      result.push(el);
+    }
+  }
+  return result;
+}
+
+function focusElement(el: HTMLElement | null): boolean {
+  if (!el) return false;
+  el.focus();
+  if (el instanceof HTMLInputElement && el.type !== 'date' && el.type !== 'checkbox' && el.type !== 'radio') {
+    try {
+      el.select();
+    } catch {
+      // Ignore input types that reject select()
+    }
+  }
+  return true;
+}
+
+function isAtHorizontalBoundary(el: HTMLElement, direction: 'left' | 'right'): boolean {
+  if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
+    return true;
+  }
+
+  // Native date/number inputs often return null for selectionStart; allow smooth navigation
+  if (el instanceof HTMLInputElement && (el.type === 'date' || el.type === 'number')) {
+    return true;
+  }
+
+  const start = el.selectionStart;
+  const end = el.selectionEnd;
+  const len = el.value.length;
+
+  if (start === null || end === null) return true;
+
+  // When whole text is highlighted (after auto-select on focus), let horizontal arrows move immediately
+  if (start === 0 && end === len) return true;
+
+  if (direction === 'left') return start === 0 && end === 0;
+  return start === len && end === len;
+}
+
+function findVerticalTarget(
+  all: HTMLElement[],
+  current: HTMLElement,
+  delta: 1 | -1
+): HTMLElement | null {
+  const currIdx = all.indexOf(current);
+  if (currIdx < 0) return null;
+
+  // 1. Explicit grid coordinates (data-anke-row + data-anke-col)
+  const rowAttr = current.getAttribute('data-anke-row');
+  const colAttr = current.getAttribute('data-anke-col');
+  if (rowAttr !== null && colAttr !== null) {
+    const currRow = Number(rowAttr);
+    if (Number.isFinite(currRow)) {
+      const targetRow = currRow + delta;
+      const sameCol = all.find(
+        (el) =>
+          el.getAttribute('data-anke-row') === String(targetRow) &&
+          el.getAttribute('data-anke-col') === colAttr
+      );
+      if (sameCol) return sameCol;
+
+      // Fallback: first visible cell on targetRow if exact column is hidden on that row
+      const anyOnTargetRow = all.find(
+        (el) => el.getAttribute('data-anke-row') === String(targetRow)
+      );
+      if (anyOnTargetRow) return anyOnTargetRow;
+    }
+  }
+
+  // 2. Geometric vertical nearest-column fallback (works across mixed sections & report rows)
+  const currRect = current.getBoundingClientRect();
+  const hasLayout = currRect.width > 0 || currRect.height > 0;
+  if (hasLayout) {
+    const currCenterX = currRect.left + currRect.width / 2;
+    const currCenterY = currRect.top + currRect.height / 2;
+    const candidates = all.filter((el) => {
+      if (el === current) return false;
+      const r = el.getBoundingClientRect();
+      const cy = r.top + r.height / 2;
+      return delta > 0 ? cy > currCenterY + 6 : cy < currCenterY - 6;
+    });
+
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => {
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        const dyA = Math.abs(ra.top + ra.height / 2 - currCenterY);
+        const dyB = Math.abs(rb.top + rb.height / 2 - currCenterY);
+        // Prefer closest visual row band first, then closest horizontal column alignment
+        if (Math.abs(dyA - dyB) > 12) return dyA - dyB;
+        const dxA = Math.abs(ra.left + ra.width / 2 - currCenterX);
+        const dxB = Math.abs(rb.left + rb.width / 2 - currCenterX);
+        return dxA - dxB;
+      });
+      return candidates[0];
+    }
+  }
+
+  // 3. Linear DOM fallback
+  const nextIdx = currIdx + delta;
+  return nextIdx >= 0 && nextIdx < all.length ? all[nextIdx] : null;
+}
+
+function findHorizontalTarget(
+  all: HTMLElement[],
+  current: HTMLElement,
+  delta: 1 | -1
+): HTMLElement | null {
+  const currIdx = all.indexOf(current);
+  if (currIdx < 0) return null;
+
+  const rowAttr = current.getAttribute('data-anke-row');
+  if (rowAttr !== null) {
+    const sameRow = all.filter((el) => el.getAttribute('data-anke-row') === rowAttr);
+    const idxInRow = sameRow.indexOf(current);
+    const nextInRow = idxInRow + delta;
+    if (nextInRow >= 0 && nextInRow < sameRow.length) {
+      return sameRow[nextInRow];
+    }
+    return null;
+  }
+
+  const nextIdx = currIdx + delta;
+  return nextIdx >= 0 && nextIdx < all.length ? all[nextIdx] : null;
+}
+
+function applyInlineEvaluators(
+  activeEl: HTMLElement,
+  handlers: AnkeKeyboardHandlers
+): void {
+  if (!(activeEl instanceof HTMLInputElement)) return;
+
+  // Inline Arithmetic Evaluator (Rule 24 / Rule 25)
+  const wantsMath =
+    activeEl.hasAttribute('data-anke-math') ||
+    (activeEl.type === 'text' && activeEl.inputMode === 'decimal');
+  if (wantsMath && /[+\-*/×÷%()]/.test(activeEl.value)) {
+    const evaluated = evaluateMathInput(activeEl.value);
+    if (evaluated !== null) {
+      activeEl.value = String(evaluated);
+      activeEl.dispatchEvent(new Event('input', { bubbles: true }));
+      activeEl.dispatchEvent(new Event('change', { bubbles: true }));
+      handlers.onMathEvaluated?.(activeEl, evaluated);
+    }
+  }
+
+  // Smart Date Shorthand Parser (Rule 22 / Rule 23)
+  if (activeEl.hasAttribute('data-anke-date') && activeEl.value.trim()) {
+    const currentIso = handlers.getCurrentIsoDate?.();
+    const fyStart = handlers.getFyStart?.();
+    const parsed = parseSmartDate(activeEl.value, currentIso, fyStart);
+    if (parsed) {
+      activeEl.value = parsed;
+      activeEl.dispatchEvent(new Event('input', { bubbles: true }));
+      activeEl.dispatchEvent(new Event('change', { bubbles: true }));
+      handlers.onDateParsed?.(activeEl, parsed);
+    }
+  }
+}
+
+export function attachUniversalAnkeKeyboard(
+  container: HTMLElement,
+  handlers: AnkeKeyboardHandlers = {}
+): AnkeKeyboardController {
+  const focusFirst = (): boolean => {
+    const list = getNavigableElements(container);
+    return focusElement(list[0] || null);
+  };
+
+  const focusNext = (fromEl?: HTMLElement | null): boolean => {
+    const list = getNavigableElements(container);
+    if (list.length === 0) return false;
+    const base = fromEl || (document.activeElement as HTMLElement | null);
+    const idx = base ? list.indexOf(base) : -1;
+    if (idx >= 0 && idx + 1 < list.length) {
+      return focusElement(list[idx + 1]);
+    }
+    return false;
+  };
+
+  const focusPrev = (fromEl?: HTMLElement | null): boolean => {
+    const list = getNavigableElements(container);
+    if (list.length === 0) return false;
+    const base = fromEl || (document.activeElement as HTMLElement | null);
+    const idx = base ? list.indexOf(base) : -1;
+    if (idx > 0) {
+      return focusElement(list[idx - 1]);
+    }
+    return false;
+  };
+
+  const onKeydown = (e: KeyboardEvent): void => {
+    const key = e.key;
+    const isMod = e.ctrlKey || e.metaKey;
+    const activeEl = document.activeElement as HTMLElement | null;
+
+    // 1. Escape -> Step back cleanly
+    if (key === 'Escape') {
+      if (handlers.onEscape) {
+        e.preventDefault();
+        e.stopPropagation();
+        handlers.onEscape();
+      }
+      return;
+    }
+
+    // 2. Global Accounting Shortcuts (Rule 3)
+    if (isMod && (key === 'a' || key === 'A')) {
+      if (handlers.onSave) {
+        e.preventDefault();
+        e.stopPropagation();
+        handlers.onSave();
+      }
+      return;
+    }
+
+    if (isMod && key === 'Enter') {
+      if (handlers.onAlter) {
+        e.preventDefault();
+        e.stopPropagation();
+        handlers.onAlter(activeEl);
+      }
+      return;
+    }
+
+    if (e.altKey && (key === 'c' || key === 'C')) {
+      if (handlers.onCreateMaster) {
+        e.preventDefault();
+        e.stopPropagation();
+        handlers.onCreateMaster(activeEl);
+      }
+      return;
+    }
+
+    if (key === 'F2' && !isMod && !e.altKey) {
+      if (handlers.onDateShortcut) {
+        e.preventDefault();
+        e.stopPropagation();
+        handlers.onDateShortcut();
+      }
+      return;
+    }
+
+    if (key === 'F2' && e.altKey && !isMod) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (handlers.onPeriodShortcut) {
+        handlers.onPeriodShortcut();
+      } else if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('anke:open-alt-f2-period'));
+      }
+      return;
+    }
+
+    if (key === 'F3' && !isMod && !e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (handlers.onSwitchCompany) {
+        handlers.onSwitchCompany();
+      } else if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('anke:open-f3-switcher'));
+      }
+      return;
+    }
+
+    if (isMod && (key === 'h' || key === 'H')) {
+      if (handlers.onChangeMode) {
+        e.preventDefault();
+        e.stopPropagation();
+        handlers.onChangeMode();
+      }
+      return;
+    }
+
+    if ((isMod || e.altKey) && (key === 'p' || key === 'P')) {
+      if (handlers.onPrint) {
+        e.preventDefault();
+        e.stopPropagation();
+        handlers.onPrint();
+      }
+      return;
+    }
+
+    if (e.altKey && (key === 'g' || key === 'G')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (handlers.onGoTo) {
+        handlers.onGoTo();
+      } else if (activeGoToHandle?.isOpen()) {
+        closeAnkeGoToPalette();
+      } else {
+        openAnkeGoToPalette({
+          items: handlers.goToItems,
+          onNavigate: handlers.onGoToNavigate,
+        });
+      }
+      return;
+    }
+
+    if ((isMod || e.altKey) && (key === 'r' || key === 'R')) {
+      if (handlers.onRepeatNarration) {
+        e.preventDefault();
+        e.stopPropagation();
+        handlers.onRepeatNarration(e.altKey && !isMod);
+      }
+      return;
+    }
+
+    if (e.altKey && key === '2') {
+      if (handlers.onDuplicate) {
+        e.preventDefault();
+        e.stopPropagation();
+        handlers.onDuplicate();
+      }
+      return;
+    }
+
+    if (isMod && (key === 'f' || key === 'F')) {
+      if (handlers.onFilter) {
+        e.preventDefault();
+        e.stopPropagation();
+        handlers.onFilter();
+      }
+      return;
+    }
+
+    if (key === 'F1' && !isMod && !e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (handlers.onHelp) {
+        handlers.onHelp();
+      } else if (activeShortcutGuideHandle?.isOpen()) {
+        closeAnkeShortcutGuide();
+      } else {
+        openAnkeShortcutGuide({
+          screenName: handlers.screenName,
+          extraShortcuts: handlers.extraShortcuts,
+        });
+      }
+      return;
+    }
+
+    if (key === 'F11' && !isMod && !e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (handlers.onCompanyFeatures) {
+        handlers.onCompanyFeatures();
+      } else if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('anke:open-f11-features'));
+      }
+      return;
+    }
+
+    if (key === 'F12' && !isMod && !e.altKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (handlers.onConfigure) {
+        handlers.onConfigure();
+      } else if (isF12ConfigDrawerOpen()) {
+        closeF12ConfigDrawer();
+      } else {
+        openF12ConfigDrawer(
+          handlers.f12ScreenType || handlers.screenName || 'Voucher',
+          handlers.getWorkspacePreferences?.() || {},
+          (nextPrefs) => {
+            handlers.onSaveWorkspacePreferences?.(nextPrefs);
+          },
+          {
+            companyId: handlers.companyId,
+            shellEl:
+              container.closest<HTMLElement>('.anke-shell') ||
+              container.querySelector<HTMLElement>('.anke-shell'),
+          }
+        );
+      }
+      return;
+    }
+
+    if (isMod && !e.altKey && (key === 'l' || key === 'L')) {
+      const activeLock = getActiveScreenLock();
+      if (handlers.onLockScreen || activeLock) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (handlers.onLockScreen) {
+          handlers.onLockScreen();
+        } else {
+          activeLock?.lock('manual');
+        }
+      }
+      return;
+    }
+
+    if (e.altKey && !isMod && (key === 'm' || key === 'M')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (handlers.onTogglePrivacyMask) {
+        handlers.onTogglePrivacyMask();
+      } else {
+        const shellEl =
+          container.closest<HTMLElement>('.anke-shell') ||
+          container.querySelector<HTMLElement>('.anke-shell');
+        togglePrivacyMask(undefined, { shellEl });
+      }
+      return;
+    }
+
+    if (!activeEl || !container.contains(activeEl)) return;
+
+    // 3. Natural Backspace (Rule 3): Strictly deletes text inside focused field; NEVER jumps backward
+    if (key === 'Backspace') {
+      if (activeEl instanceof HTMLInputElement || activeEl instanceof HTMLTextAreaElement) {
+        e.stopPropagation();
+      }
+      return;
+    }
+
+    const isLookupField = activeEl.hasAttribute('data-anke-lookup');
+    const drawerOpen = Boolean(
+      handlers.isLeftDrawerOpen ? handlers.isLeftDrawerOpen() : handlers.isRightDockOpen?.()
+    );
+    const moveDrawer = handlers.moveDrawerHighlight || handlers.moveDockHighlight;
+    const selectDrawer = handlers.selectDrawerHighlight || handlers.selectDockHighlight;
+
+    // 4. Vertical Arrows (ArrowUp / ArrowDown)
+    if (key === 'ArrowDown' || key === 'ArrowUp') {
+      const delta: 1 | -1 = key === 'ArrowDown' ? 1 : -1;
+
+      if (isLookupField && drawerOpen && moveDrawer?.(delta)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
+      // Allow native <select> option browsing only when Alt is held; otherwise traverse rows cleanly
+      if (activeEl instanceof HTMLSelectElement && e.altKey) {
+        return;
+      }
+
+      const list = getNavigableElements(container);
+      const target = findVerticalTarget(list, activeEl, delta);
+      if (target) {
+        e.preventDefault();
+        e.stopPropagation();
+        focusElement(target);
+      }
+      return;
+    }
+
+    // 5. Horizontal Arrows (ArrowLeft / ArrowRight)
+    if (key === 'ArrowLeft' || key === 'ArrowRight') {
+      const dir = key === 'ArrowLeft' ? 'left' : 'right';
+      if (!isAtHorizontalBoundary(activeEl, dir)) {
+        return;
+      }
+      const list = getNavigableElements(container);
+      const target = findHorizontalTarget(list, activeEl, dir === 'right' ? 1 : -1);
+      if (target) {
+        e.preventDefault();
+        e.stopPropagation();
+        focusElement(target);
+      }
+      return;
+    }
+
+    // 6. Enter -> Select drawer highlight, evaluate math/date, drill-down, or advance focus
+    if (key === 'Enter' && !isMod && !e.altKey && !e.shiftKey) {
+      if (activeEl instanceof HTMLTextAreaElement) return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (isLookupField && drawerOpen && selectDrawer?.()) {
+        return;
+      }
+
+      applyInlineEvaluators(activeEl, handlers);
+
+      if (activeEl.hasAttribute('data-anke-drill') && handlers.onDrillDown?.(activeEl)) {
+        return;
+      }
+
+      if (!focusNext(activeEl)) {
+        handlers.onEnterLastField?.(activeEl);
+      }
+    }
+  };
+
+  container.addEventListener('keydown', onKeydown);
+
+  return {
+    destroy: () => {
+      container.removeEventListener('keydown', onKeydown);
+    },
+    focusFirst,
+    focusNext,
+    focusPrev,
+  };
+}
+
+// ============================================================================
+// 6. Universal Alt+G Go-To Quick Jump Bar (Rules 26 & 27)
+// ============================================================================
+
+export const DEFAULT_ANKE_GOTO_ITEMS: readonly AnkeGoToItem[] = [
+  {
+    id: 'create-voucher',
+    label: 'Create Voucher',
+    category: 'Vouchers',
+    shortcut: 'F4–F9',
+    description: 'Open voucher entry workspace (Sales, Purchase, Payment, Receipt, Contra, Journal)',
+    keywords: 'voucher sales purchase payment receipt contra journal invoice entry create',
+    route: 'voucher-entry',
+  },
+  {
+    id: 'daybook',
+    label: 'Daybook / Bill History',
+    category: 'Registers',
+    shortcut: 'D',
+    description: 'Chronological voucher register with instant alteration & duplication',
+    keywords: 'daybook bill history register vouchers list transactions saved',
+    route: 'daybook',
+  },
+  {
+    id: 'ledger-vouchers',
+    label: 'Ledger Vouchers',
+    category: 'Registers',
+    shortcut: 'L',
+    description: 'Party or account-wise running ledger statement and bill-by-bill view',
+    keywords: 'ledger vouchers statement account party debtor creditor running balance',
+    route: 'ledger-vouchers',
+  },
+  {
+    id: 'trial-balance',
+    label: 'Trial Balance',
+    category: 'Financial Reports',
+    shortcut: 'T',
+    description: 'Group-wise opening, transaction, and closing debit/credit summary',
+    keywords: 'trial balance tb closing debit credit groups',
+    route: 'trial-balance',
+  },
+  {
+    id: 'profit-loss',
+    label: 'Profit & Loss',
+    category: 'Financial Reports',
+    shortcut: 'P',
+    description: 'Trading and Profit & Loss statement with direct and indirect breakdown',
+    keywords: 'profit loss p&l pnl trading income expense gross net margin',
+    route: 'profit-loss',
+  },
+  {
+    id: 'balance-sheet',
+    label: 'Balance Sheet',
+    category: 'Financial Reports',
+    shortcut: 'B',
+    description: 'Sources of funds, capital, liabilities, fixed and current assets',
+    keywords: 'balance sheet bs assets liabilities capital equity',
+    route: 'balance-sheet',
+  },
+  {
+    id: 'gst-reports',
+    label: 'GST Reports',
+    category: 'Statutory',
+    shortcut: 'G',
+    description: 'GSTR-1, GSTR-2B reconciliation, GSTR-3B summary, and HSN/SAC audit',
+    keywords: 'gst gstr1 gstr2b gstr3b tax statutory hsn sac return invoice',
+    route: 'gst-reports',
+  },
+  {
+    id: 'f11-features',
+    label: 'F11 Features',
+    category: 'Configuration',
+    shortcut: 'F11',
+    description: 'Toggle company GST, inventory, bill-wise, TDS, and vault preferences',
+    keywords: 'f11 features company settings configuration gst inventory vault preferences',
+    route: 'f11-features',
+  },
+];
+
+const GOTO_SEARCH_FIELDS = ['label', 'category', 'shortcut', 'description', 'keywords'] as const;
+
+export function filterAnkeGoToItems(
+  query: string,
+  items: readonly AnkeGoToItem[] = DEFAULT_ANKE_GOTO_ITEMS
+): AnkeGoToItem[] {
+  return fuzzyFilterRecords(items, query, GOTO_SEARCH_FIELDS);
+}
+
+export function renderGoToPaletteListHtml(
+  items: readonly AnkeGoToItem[],
+  activeIndex: number
+): string {
+  if (items.length === 0) {
+    return `<div class="anke-left-drawer-empty">No matching destination found. Try "Sales", "Daybook", "Trial Balance", or "GST".</div>`;
+  }
+
+  return items
+    .map((item, idx) => {
+      const active = idx === activeIndex;
+      return `
+        <div
+          class="anke-goto-item ${active ? 'is-active' : ''}"
+          data-anke-goto-idx="${idx}"
+          data-anke-goto-id="${escapeAnkeHtml(item.id)}"
+          role="option"
+          aria-selected="${active ? 'true' : 'false'}"
+        >
+          <div class="anke-goto-item-main">
+            <span class="anke-goto-item-title">${escapeAnkeHtml(item.label)}</span>
+            ${
+              item.description
+                ? `<span class="anke-goto-item-desc">${escapeAnkeHtml(item.description)}</span>`
+                : ''
+            }
+          </div>
+          <div class="anke-goto-item-meta">
+            <span class="anke-goto-category">${escapeAnkeHtml(item.category)}</span>
+            ${item.shortcut ? `<span class="anke-kbd">${escapeAnkeHtml(item.shortcut)}</span>` : ''}
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+export function renderGoToPaletteHtml(
+  items: readonly AnkeGoToItem[] = DEFAULT_ANKE_GOTO_ITEMS,
+  query = '',
+  activeIndex = 0,
+  title = 'Go To — Quick Jump',
+  placeholder = 'Jump to Voucher, Daybook, Ledger, Trial Balance, P&L, Balance Sheet, GST, F11...'
+): string {
+  const filtered = filterAnkeGoToItems(query, items);
+  const clampedIdx = filtered.length > 0 ? Math.max(0, Math.min(activeIndex, filtered.length - 1)) : 0;
+
+  return `
+    <div class="anke-goto-modal" role="dialog" aria-modal="true" aria-label="${escapeAnkeHtml(title)}">
+      <div class="anke-goto-header">
+        <div>
+          <div class="anke-goto-title">${escapeAnkeHtml(title)}</div>
+          <div class="anke-goto-sub">Anke Cloud OS · Preserves active voucher context until selection</div>
+        </div>
+        <div class="anke-fuzzy-header-actions">
+          <span class="anke-kbd">Alt+G</span>
+          <button type="button" class="anke-fuzzy-close-btn" data-anke-goto-close="1" title="Close (Esc)" aria-label="Close Go To">&times;</button>
+        </div>
+      </div>
+      <div class="anke-goto-search-wrap">
+        <input
+          type="text"
+          class="anke-goto-search"
+          data-anke-goto-input="1"
+          value="${escapeAnkeHtml(query)}"
+          placeholder="${escapeAnkeHtml(placeholder)}"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+      <div class="anke-goto-list" data-anke-goto-list="1" role="listbox">
+        ${renderGoToPaletteListHtml(filtered, clampedIdx)}
+      </div>
+      <div class="anke-goto-footer">
+        <span><strong class="anke-kbd">↑ ↓</strong> Navigate · <strong class="anke-kbd">Enter</strong> Jump · <strong class="anke-kbd">Esc</strong> Return to Field</span>
+        <span data-anke-goto-count="1">${filtered.length} destinations</span>
+      </div>
+    </div>
+  `;
+}
+
+let activeGoToHandle: AnkeGoToHandle | null = null;
+
+export function closeAnkeGoToPalette(): void {
+  if (activeGoToHandle) {
+    activeGoToHandle.close();
+  }
+}
+
+export function openAnkeGoToPalette(options: AnkeGoToOptions = {}): AnkeGoToHandle {
+  // Close any existing overlay cleanly first so overlays never stack awkwardly
+  closeAnkeGoToPalette();
+  closeAnkeShortcutGuide();
+
+  if (typeof document === 'undefined' || !document.body) {
+    return { close: () => {}, isOpen: () => false };
+  }
+
+  const allItems = options.items && options.items.length > 0 ? options.items : DEFAULT_ANKE_GOTO_ITEMS;
+  const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+  let isOpenState = true;
+  let query = '';
+  let filtered: AnkeGoToItem[] = [...allItems];
+  let activeIndex = 0;
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'anke-goto-backdrop anke-no-print';
+  backdrop.setAttribute('data-anke-goto-backdrop', '1');
+  backdrop.innerHTML = renderGoToPaletteHtml(allItems, '', 0, options.title, options.placeholder);
+  document.body.appendChild(backdrop);
+
+  const inputEl = backdrop.querySelector<HTMLInputElement>('[data-anke-goto-input="1"]');
+  const listEl = backdrop.querySelector<HTMLElement>('[data-anke-goto-list="1"]');
+  const countEl = backdrop.querySelector<HTMLElement>('[data-anke-goto-count="1"]');
+  const closeBtn = backdrop.querySelector<HTMLElement>('[data-anke-goto-close="1"]');
+
+  const syncList = (): void => {
+    if (listEl) {
+      listEl.innerHTML = renderGoToPaletteListHtml(filtered, activeIndex);
+      const activeRow = listEl.querySelector<HTMLElement>(`[data-anke-goto-idx="${activeIndex}"]`);
+      if (activeRow && typeof activeRow.scrollIntoView === 'function') {
+        activeRow.scrollIntoView({ block: 'nearest' });
+      }
+    }
+    if (countEl) {
+      countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'destination' : 'destinations'}`;
+    }
+  };
+
+  const cleanupAndClose = (restoreFocus: boolean): void => {
+    if (!isOpenState) return;
+    isOpenState = false;
+    window.removeEventListener('keydown', onGlobalKeydown, true);
+    backdrop.remove();
+    if (activeGoToHandle === handle) {
+      activeGoToHandle = null;
+    }
+    if (restoreFocus && previousFocus && document.body.contains(previousFocus)) {
+      previousFocus.focus();
+    }
+    options.onClose?.();
+  };
+
+  const selectItem = (item: AnkeGoToItem | undefined): void => {
+    if (!item) return;
+    cleanupAndClose(false);
+    if (options.onNavigate) {
+      options.onNavigate(item);
+    } else {
+      window.dispatchEvent(new CustomEvent('anke:goto', { detail: item }));
+      showToast(`Go To: ${item.label}`, 'info', 2000);
+    }
+  };
+
+  const onInput = (): void => {
+    query = inputEl?.value || '';
+    filtered = filterAnkeGoToItems(query, allItems);
+    activeIndex = 0; // Always auto-highlight top match on every keystroke (Rule 19)
+    syncList();
+  };
+
+  const onGlobalKeydown = (e: KeyboardEvent): void => {
+    if (!isOpenState) return;
+
+    if (e.key === 'Escape' || (e.altKey && (e.key === 'g' || e.key === 'G'))) {
+      e.preventDefault();
+      e.stopPropagation();
+      cleanupAndClose(true);
+      return;
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (filtered.length > 0) {
+        activeIndex = (activeIndex + 1) % filtered.length;
+        syncList();
+      }
+      return;
+    }
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (filtered.length > 0) {
+        activeIndex = (activeIndex - 1 + filtered.length) % filtered.length;
+        syncList();
+      }
+      return;
+    }
+
+    if (e.key === 'PageDown') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (filtered.length > 0) {
+        activeIndex = Math.min(filtered.length - 1, activeIndex + 5);
+        syncList();
+      }
+      return;
+    }
+
+    if (e.key === 'PageUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (filtered.length > 0) {
+        activeIndex = Math.max(0, activeIndex - 5);
+        syncList();
+      }
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation();
+      selectItem(filtered[activeIndex]);
+    }
+  };
+
+  inputEl?.addEventListener('input', onInput);
+
+  backdrop.addEventListener('mousedown', (e: MouseEvent) => {
+    if (e.target === backdrop) {
+      e.preventDefault();
+      cleanupAndClose(true);
+    }
+  });
+
+  closeBtn?.addEventListener('mousedown', (e: MouseEvent) => {
+    e.preventDefault();
+    cleanupAndClose(true);
+  });
+
+  listEl?.addEventListener('mousedown', (e: MouseEvent) => {
+    const target = e.target as HTMLElement | null;
+    const row = target?.closest<HTMLElement>('[data-anke-goto-idx]');
+    if (!row) return;
+    e.preventDefault();
+    const idx = Number(row.getAttribute('data-anke-goto-idx'));
+    if (Number.isInteger(idx) && filtered[idx]) {
+      activeIndex = idx;
+      selectItem(filtered[idx]);
+    }
+  });
+
+  listEl?.addEventListener('mouseover', (e: MouseEvent) => {
+    const target = e.target as HTMLElement | null;
+    const row = target?.closest<HTMLElement>('[data-anke-goto-idx]');
+    if (!row) return;
+    const idx = Number(row.getAttribute('data-anke-goto-idx'));
+    if (Number.isInteger(idx) && idx !== activeIndex && idx >= 0 && idx < filtered.length) {
+      activeIndex = idx;
+      syncList();
+    }
+  });
+
+  window.addEventListener('keydown', onGlobalKeydown, true);
+
+  if (inputEl) {
+    inputEl.focus();
+  }
+
+  const handle: AnkeGoToHandle = {
+    close: () => cleanupAndClose(true),
+    isOpen: () => isOpenState,
+  };
+
+  activeGoToHandle = handle;
+  return handle;
+}
+
+// ============================================================================
+// 7. F1 Contextual Shortcut Pocket-Guide (Rule 94)
+// ============================================================================
+
+export const DEFAULT_ANKE_SHORTCUT_GROUPS: readonly AnkeShortcutGroup[] = [
+  {
+    title: 'Voucher & Master Actions',
+    items: [
+      { keys: 'Ctrl+A', label: 'Accept & Save', detail: 'Save active voucher or master form' },
+      { keys: 'Alt+C', label: 'Create Master', detail: 'Create Ledger or Stock Item in-place' },
+      { keys: 'Ctrl+Enter', label: 'Alter Master', detail: 'Edit highlighted Ledger or Stock Item' },
+      { keys: 'Alt+2', label: 'Duplicate', detail: 'Clone selected voucher for quick re-entry' },
+      { keys: 'Ctrl+R / Alt+R', label: 'Repeat Narration', detail: 'Pull previous voucher narration' },
+      { keys: 'Ctrl+H', label: 'Change Mode', detail: 'Switch Item / Accounting / Single / Double Entry' },
+    ],
+  },
+  {
+    title: 'Navigation & Quick Access',
+    items: [
+      { keys: 'F2', label: 'Change Date', detail: 'Supports +, -, 5, 5-12 smart shorthand' },
+      { keys: 'F3', label: 'Switch Company', detail: 'Open Left-Overlay encrypted vault company switcher' },
+      { keys: 'F11', label: 'Company Features', detail: 'Configure Statutory & Taxation master toggles' },
+      { keys: 'F12', label: 'Configure', detail: 'Toggle optional fields, Sticky Date, density & auto-save' },
+      { keys: 'Alt+M', label: 'Privacy Mask', detail: 'Hide or reveal sensitive monetary figures (₹ ••••••)' },
+      { keys: 'Ctrl+L', label: 'Lock Screen', detail: 'Lock workspace immediately without losing drafts' },
+      { keys: 'Alt+G', label: 'Go To', detail: 'Jump to any report or voucher without losing context' },
+      { keys: 'Ctrl+P', label: 'Print Preview', detail: 'Generate clean A4 / Thermal invoice print' },
+      { keys: '↑ ↓ ← →', label: '4-Way Move', detail: 'Move across rows, columns & left selection drawer' },
+      { keys: 'Enter', label: 'Select / Advance', detail: 'Commit highlight, evaluate math, or move next' },
+      { keys: 'Esc', label: 'Step Back', detail: 'Close overlay/drawer or return one level' },
+      { keys: 'Backspace', label: 'Delete Text', detail: 'Strictly deletes text inside focused input' },
+    ],
+  },
+];
+
+export function renderShortcutGuideHtml(options: AnkeShortcutGuideOptions = {}): string {
+  const screenName = options.screenName || 'Active Workspace';
+  const baseGroups =
+    options.groups && options.groups.length > 0 ? [...options.groups] : [...DEFAULT_ANKE_SHORTCUT_GROUPS];
+
+  if (options.extraShortcuts && options.extraShortcuts.length > 0) {
+    baseGroups.push({
+      title: `${screenName} Shortcuts`,
+      items: options.extraShortcuts,
+    });
+  }
+
+  const groupsHtml = baseGroups
+    .map(
+      (group) => `
+        <section class="anke-help-group">
+          <div class="anke-help-group-title">${escapeAnkeHtml(group.title)}</div>
+          ${group.items
+            .map(
+              (item) => `
+                <div class="anke-help-row">
+                  <div class="anke-help-row-label">
+                    <span>${escapeAnkeHtml(item.label)}</span>
+                    ${item.detail ? `<span class="anke-help-row-detail">${escapeAnkeHtml(item.detail)}</span>` : ''}
+                  </div>
+                  <span class="anke-kbd">${escapeAnkeHtml(item.keys)}</span>
+                </div>
+              `
+            )
+            .join('')}
+        </section>
+      `
+    )
+    .join('');
+
+  return `
+    <div class="anke-help-card" role="dialog" aria-modal="true" aria-label="Anke Cloud OS Shortcut Guide">
+      <div class="anke-help-header">
+        <div>
+          <div class="anke-help-title">Keyboard Shortcut Pocket-Guide</div>
+          <div class="anke-help-sub">Anke Cloud OS · ${escapeAnkeHtml(screenName)}</div>
+        </div>
+        <div class="anke-fuzzy-header-actions">
+          <span class="anke-kbd">F1</span>
+          <button type="button" class="anke-fuzzy-close-btn" data-anke-help-close="1" title="Close (Esc)" aria-label="Close Shortcut Guide">&times;</button>
+        </div>
+      </div>
+      <div class="anke-help-grid">
+        ${groupsHtml}
+      </div>
+      <div class="anke-help-footer">
+        <span>Inline Math: type <strong class="anke-kbd">500*12</strong> or <strong class="anke-kbd">1000+18%</strong> in numeric fields</span>
+        <span>Press <strong class="anke-kbd">F1</strong> or <strong class="anke-kbd">Esc</strong> to close</span>
+      </div>
+    </div>
+  `;
+}
+
+let activeShortcutGuideHandle: AnkeShortcutGuideHandle | null = null;
+
+export function closeAnkeShortcutGuide(): void {
+  if (activeShortcutGuideHandle) {
+    activeShortcutGuideHandle.close();
+  }
+}
+
+export function openAnkeShortcutGuide(
+  options: AnkeShortcutGuideOptions = {}
+): AnkeShortcutGuideHandle {
+  closeAnkeShortcutGuide();
+  closeAnkeGoToPalette();
+
+  if (typeof document === 'undefined' || !document.body) {
+    return { close: () => {}, isOpen: () => false };
+  }
+
+  const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  let isOpenState = true;
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'anke-help-backdrop anke-no-print';
+  backdrop.setAttribute('data-anke-help-backdrop', '1');
+  backdrop.innerHTML = renderShortcutGuideHtml(options);
+  document.body.appendChild(backdrop);
+
+  const closeBtn = backdrop.querySelector<HTMLElement>('[data-anke-help-close="1"]');
+
+  const cleanupAndClose = (): void => {
+    if (!isOpenState) return;
+    isOpenState = false;
+    window.removeEventListener('keydown', onGlobalKeydown, true);
+    backdrop.remove();
+    if (activeShortcutGuideHandle === handle) {
+      activeShortcutGuideHandle = null;
+    }
+    if (previousFocus && document.body.contains(previousFocus)) {
+      previousFocus.focus();
+    }
+    options.onClose?.();
+  };
+
+  const onGlobalKeydown = (e: KeyboardEvent): void => {
+    if (!isOpenState) return;
+    if (e.key === 'Escape' || (e.key === 'F1' && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      e.preventDefault();
+      e.stopPropagation();
+      cleanupAndClose();
+    }
+  };
+
+  backdrop.addEventListener('mousedown', (e: MouseEvent) => {
+    if (e.target === backdrop) {
+      e.preventDefault();
+      cleanupAndClose();
+    }
+  });
+
+  closeBtn?.addEventListener('mousedown', (e: MouseEvent) => {
+    e.preventDefault();
+    cleanupAndClose();
+  });
+
+  window.addEventListener('keydown', onGlobalKeydown, true);
+
+  const handle: AnkeShortcutGuideHandle = {
+    close: cleanupAndClose,
+    isOpen: () => isOpenState,
+  };
+
+  activeShortcutGuideHandle = handle;
+  return handle;
+}
+
+// ============================================================================
+// 8. Re-Export Virtual Scrolling & Smart Fuzzy Search Engine (Rules 18, 19 & 100)
+// ============================================================================
+
+export {
+  computeVirtualWindow,
+  createVirtualScrollTable,
+  fuzzyFilterRecords,
+  fuzzyScoreRecords,
+  renderFuzzySelectionList,
+} from './anke-list-engine';
+
+export type {
+  AnkeFuzzyContextHint,
+  AnkeFuzzyContextLine,
+  AnkeFuzzyScoredRecord,
+  AnkeFuzzySearchFields,
+  AnkeFuzzySelectionConfig,
+  AnkeFuzzySelectionHandle,
+  AnkeVirtualColumn,
+  AnkeVirtualTableHandle,
+  AnkeVirtualTableOptions,
+  AnkeVirtualWindowInput,
+  AnkeVirtualWindowRange,
+} from './anke-list-engine';
+
+// ============================================================================
+// 9. Re-Export Productivity Kit (Rules 21, 22, 95, 96 & 97)
+// ============================================================================
+
+export {
+  DEFAULT_ANKE_NARRATION_PHRASES,
+  attachSmartNarrationInput,
+  closeSplitCompareWorkspace,
+  getNarrationSuggestions,
+  isSplitCompareOpen,
+  renderActionableEmptyState,
+  renderActionableEmptyStateHtml,
+  resolveLastPartyNarration,
+  resolveLastVoucherNarration,
+  toggleSplitCompareWorkspace,
+} from './anke-productivity-kit';
+
+export type {
+  AnkeEmptyStateHandle,
+  AnkeEmptyStateOptions,
+  AnkeNarrationSuggestion,
+  AnkeNarrationSuggestionSource,
+  AnkeSecondaryPaneCleanup,
+  AnkeSecondaryPaneRenderer,
+  AnkeSmartNarrationContext,
+  AnkeSmartNarrationHandle,
+  AnkeSplitCompareHandle,
+  AnkeSplitCompareOptions,
+} from './anke-productivity-kit';
+
+// ============================================================================
+// 10. Re-Export Workspace Preferences, F12 Drawer & Sticky Date Engine
+//     (Rules 1, 22, 27, 67 & 88)
+// ============================================================================
+
+export {
+  ANKE_AUTO_SAVE_INTERVAL_OPTIONS,
+  DEFAULT_ANKE_WORKSPACE_PREFERENCES,
+  F12_OPTIONAL_FIELD_DEFINITIONS,
+  applyTableDensityToShell,
+  clearStickyVoucherDate,
+  closeF12ConfigDrawer,
+  getEffectiveVoucherDate,
+  isF12ConfigDrawerOpen,
+  isStickyDateEnabled,
+  loadCompanyWorkspacePreferences,
+  normalizeIsoDateString,
+  normalizeWorkspacePreferences,
+  openF12ConfigDrawer,
+  recordStickyVoucherDate,
+  renderF12ConfigDrawerHtml,
+  saveCompanyWorkspacePreferences,
+  setStickyDateEnabled,
+} from './anke-workspace-preferences';
+
+export type {
+  AnkeAutoSaveDebounceMs,
+  AnkeF12DrawerHandle,
+  AnkeF12FieldDefinition,
+  AnkeOptionalFieldKey,
+  AnkeTableDensity,
+  AnkeWorkspacePreferences,
+  OpenF12ConfigDrawerOptions,
+  StickyDateOptions,
+  WorkspacePreferencesStorageOptions,
+} from './anke-workspace-preferences';
+
+// ============================================================================
+// 11. Re-Export Security, Privacy Mask & Adaptive Viewport Layout (Rules 64 & 89)
+// ============================================================================
+
+export {
+  ANKE_IDLE_LOCK_OPTIONS,
+  ANKE_MASKED_CURRENCY_TEXT,
+  ANKE_VIEWPORT_BREAKPOINTS,
+  attachAdaptiveViewportGuard,
+  detectViewportTier,
+  formatMaskedCurrency,
+  getActiveScreenLock,
+  initAnkeScreenLock,
+  isPrivacyMaskEnabled,
+  normalizeIdleLockMinutes,
+  renderPrivacyMaskToggleHtml,
+  renderScreenLockOverlayHtml,
+  subscribePrivacyMask,
+  togglePrivacyMask,
+} from './anke-security-and-layout';
+
+export type {
+  AnkeAdaptiveViewportHandle,
+  AnkeAdaptiveViewportOptions,
+  AnkeAdaptiveViewportState,
+  AnkeIdleLockMinutes,
+  AnkePrivacyMaskListener,
+  AnkeScreenLockController,
+  AnkeScreenLockOptions,
+  AnkeViewportTier,
+  FormatMaskedCurrencyOptions,
+  PrivacyMaskToggleOptions,
+} from './anke-security-and-layout';
+
+
+
