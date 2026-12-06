@@ -729,7 +729,15 @@ export class AnkeAccountingEngine {
       if (vno) this.vouchersByNumber.set(vno, voucher);
 
       const status = String(voucher.status || '').toLowerCase();
-      if (voucher.cancelled || status === 'cancelled' || status === 'optional') {
+      const impactMode = String((voucher as Record<string, unknown>).impactMode || '').toUpperCase();
+      if (
+        voucher.cancelled ||
+        status === 'cancelled' ||
+        status === 'optional' ||
+        status === 'memorandum' ||
+        impactMode === 'NON_ACCOUNTING' ||
+        impactMode === 'ORDER_BOOK'
+      ) {
         continue;
       }
 
@@ -947,8 +955,99 @@ export class AnkeAccountingEngine {
     return this.ledgersById.size;
   }
 
+  /**
+   * Synchronizes the in-memory Stock Item `Map` indexes (`stockItemsById`, `stockItemsByName`,
+   * `stockItemsByHsn`) and recomputes closing stock quantities from opening stock + indexed
+   * vouchers without disturbing Ledger, Group, or Voucher indexes (Rule 92).
+   */
+  syncStockItemsIndex(
+    stockItems: readonly AnkeStockItemRecord[],
+    companyId?: string
+  ): number {
+    if (companyId) {
+      try {
+        this.indexedCompanyId = normalizeCompanyId(companyId);
+      } catch {
+        this.indexedCompanyId = companyId;
+      }
+    }
+
+    this.stockItemsById.clear();
+    this.stockItemsByName.clear();
+    this.stockItemsByHsn.clear();
+    this.stockQtyByItemId.clear();
+
+    for (const item of stockItems) {
+      if (!item || typeof item !== 'object') continue;
+      const id = String(item.id || '').trim();
+      const nameKey = normalizeLookupKey(item.name);
+      if (id) {
+        this.stockItemsById.set(id, item);
+        const opening = Number(item.openingQty ?? item.stockQty ?? item.qty ?? 0) || 0;
+        this.stockQtyByItemId.set(id, roundToPaise(opening));
+      }
+      if (nameKey) {
+        this.stockItemsByName.set(nameKey, item);
+      }
+      const hsn = String(item.hsn || item.hsnCode || '').trim();
+      if (hsn) {
+        const bucket = this.stockItemsByHsn.get(hsn);
+        if (bucket) bucket.push(item);
+        else this.stockItemsByHsn.set(hsn, [item]);
+      }
+    }
+
+    // Apply active indexed vouchers to keep O(1) stockQtyByItemId live
+    for (const voucher of this.vouchersById.values()) {
+      const status = String(voucher.status || '').toLowerCase();
+      if (voucher.cancelled || status === 'cancelled' || status === 'optional' || status === 'memorandum') {
+        continue;
+      }
+      const rawType = String(voucher.voucherType || voucher.type || '').toUpperCase();
+      const lines = Array.isArray(voucher.lines)
+        ? (voucher.lines as Array<Record<string, unknown>>)
+        : Array.isArray(voucher.items)
+          ? voucher.items
+          : [];
+      for (const line of lines) {
+        if (!line || typeof line !== 'object') continue;
+        const qty = Math.abs(Number(line.qty ?? line.quantity ?? 0) || 0);
+        if (qty === 0) continue;
+        const targetId =
+          String(line.itemId || line.stockItemId || '').trim() ||
+          this.stockItemsByName.get(normalizeLookupKey(String(line.itemName || line.name || '')))?.id ||
+          '';
+        if (!targetId || !this.stockItemsById.has(targetId)) continue;
+        const prevQty = this.stockQtyByItemId.get(targetId) ?? 0;
+        const isInward =
+          rawType.includes('PURCHASE') ||
+          rawType.includes('CREDIT_NOTE') ||
+          rawType.includes('RECEIPT_NOTE');
+        const isOutward =
+          rawType.includes('SALES') ||
+          rawType.includes('DEBIT_NOTE') ||
+          rawType.includes('DELIVERY');
+        const delta = isInward ? qty : isOutward ? -qty : 0;
+        if (delta !== 0) {
+          this.stockQtyByItemId.set(targetId, roundToPaise(prevQty + delta));
+        }
+      }
+    }
+
+    this.lastStats = {
+      ...this.lastStats,
+      stockItemCount: this.stockItemsById.size,
+      hsnCount: this.stockItemsByHsn.size,
+    };
+    return this.stockItemsById.size;
+  }
+
   listIndexedLedgers(): AnkeLedgerRecord[] {
     return Array.from(this.ledgersById.values());
+  }
+
+  listIndexedStockItems(): AnkeStockItemRecord[] {
+    return Array.from(this.stockItemsById.values());
   }
 
   listIndexedVouchers(): AnkeVoucherRecord[] {
