@@ -1673,3 +1673,99 @@ export function loadStateFromEncryptedVault(
 ): Promise<AnkeErpStateLike | null> {
   return ankeAccountingEngine.loadStateFromEncryptedVault(companyId, options);
 }
+
+// ============================================================================
+// In-Memory Company Workspace Cache (Zero-Flicker Instant Voucher Switching)
+// ============================================================================
+
+export interface AnkeCompanyFyVoucherCache {
+  vouchers: unknown[];
+  billReferences: unknown[];
+  updatedAt: number;
+}
+
+export interface AnkeCompanyWorkspaceCacheEntry {
+  companyId: string;
+  groups?: unknown[];
+  ledgers?: unknown[];
+  stockItems?: unknown[];
+  f11?: unknown;
+  prefs?: unknown;
+  udfDefinitions?: unknown[];
+  vouchersByFy: Map<string, AnkeCompanyFyVoucherCache>;
+  updatedAt: number;
+}
+
+const companyWorkspaceMemoryCache = new Map<string, AnkeCompanyWorkspaceCacheEntry>();
+
+/**
+ * Returns the cached in-memory masters & FY vouchers snapshot for the active
+ * company so switching between F4, F5, F6, F7, F8, F9, and Credit/Debit Notes
+ * mounts synchronously without waiting on repeated AES-256 vault decryptions.
+ */
+export function getCachedCompanyWorkspace(
+  companyId: string
+): AnkeCompanyWorkspaceCacheEntry | null {
+  const key = normalizeCompanyId(companyId);
+  return companyWorkspaceMemoryCache.get(key) ?? null;
+}
+
+/**
+ * Updates or seeds the in-memory company workspace cache (called on load and
+ * immediately after any master/voucher mutation so balances stay 100% live).
+ */
+export function updateCachedCompanyWorkspace(
+  companyId: string,
+  patch: {
+    groups?: unknown[];
+    ledgers?: unknown[];
+    stockItems?: unknown[];
+    f11?: unknown;
+    prefs?: unknown;
+    udfDefinitions?: unknown[];
+    fyKey?: string;
+    vouchers?: unknown[];
+    billReferences?: unknown[];
+  }
+): AnkeCompanyWorkspaceCacheEntry {
+  const key = normalizeCompanyId(companyId);
+  const now = Date.now();
+  let entry = companyWorkspaceMemoryCache.get(key);
+  if (!entry) {
+    entry = {
+      companyId: key,
+      vouchersByFy: new Map(),
+      updatedAt: now,
+    };
+    companyWorkspaceMemoryCache.set(key, entry);
+  }
+  if (patch.groups !== undefined) entry.groups = patch.groups;
+  if (patch.ledgers !== undefined) entry.ledgers = patch.ledgers;
+  if (patch.stockItems !== undefined) entry.stockItems = patch.stockItems;
+  if (patch.f11 !== undefined) entry.f11 = patch.f11;
+  if (patch.prefs !== undefined) entry.prefs = patch.prefs;
+  if (patch.udfDefinitions !== undefined) entry.udfDefinitions = patch.udfDefinitions;
+  if (patch.fyKey && (patch.vouchers !== undefined || patch.billReferences !== undefined)) {
+    const fy = normalizeFyKey(patch.fyKey);
+    const prev = entry.vouchersByFy.get(fy);
+    entry.vouchersByFy.set(fy, {
+      vouchers: patch.vouchers ?? prev?.vouchers ?? [],
+      billReferences: patch.billReferences ?? prev?.billReferences ?? [],
+      updatedAt: now,
+    });
+  }
+  entry.updatedAt = now;
+  return entry;
+}
+
+/**
+ * Flushes cached company masters/vouchers (e.g., on F3 Company Switch or vault restore).
+ */
+export function invalidateCompanyWorkspaceCache(companyId?: string): void {
+  if (!companyId) {
+    companyWorkspaceMemoryCache.clear();
+    return;
+  }
+  companyWorkspaceMemoryCache.delete(normalizeCompanyId(companyId));
+}
+

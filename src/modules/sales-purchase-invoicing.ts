@@ -50,17 +50,19 @@ import {
   AnkePostingEntry,
   AnkeVoucherRecord,
   ankeAccountingEngine,
+  getCachedCompanyWorkspace,
   roundToPaise,
   toPaise,
+  updateCachedCompanyWorkspace,
   validateDoubleEntry,
 } from '../core/anke-accounting-engine';
 import {
   AnkeKeyboardController,
   AnkeShellHandles,
-  AnkeSidebarSection,
   attachUniversalAnkeKeyboard,
   escapeAnkeHtml,
   evaluateMathInput,
+  openInlineSaveConfirmPrompt,
   parseSmartDate,
   renderAnkeShell,
   showToast,
@@ -454,6 +456,7 @@ export interface AnkeSalesOrPurchaseInvoiceScreenHandle {
   toggleInvoiceMode: () => AnkeInvoiceEntryMode;
   duplicateCurrent: () => Promise<void>;
   save: () => Promise<SaveInvoiceResult>;
+  focusFirst: () => void;
   destroy: () => void;
 }
 
@@ -1277,13 +1280,13 @@ export function evaluateInvoiceStatutoryAndStockAlerts(params: {
     alerts.push({
       code: 'EWAY_BILL_THRESHOLD',
       severity: 'warning',
-      title: 'E-Way Bill Required (Rule 53)',
+      title: 'E-Way Bill Required',
       message: `Invoice value ₹${formatInrAmount(calc.grandTotal)} exceeds the ₹${formatInrAmount(eWayThreshold)} E-Way Bill threshold. Capture Transporter & Vehicle details (F12) before dispatch.`,
       amount: calc.grandTotal,
     });
   }
 
-  // 2. Negative Stock Warning on F8: Sales Item Invoice (Rule 14)
+  // 2. Negative Stock Warning on F8: Sales Item Invoice
   if (draft.voucherType === 'F8_SALES' && draft.invoiceMode === 'ITEM_INVOICE') {
     const qtyByItem = new Map<string, { name: string; qty: number; unit: string }>();
     for (const ln of calc.lines) {
@@ -1307,7 +1310,7 @@ export function evaluateInvoiceStatutoryAndStockAlerts(params: {
         alerts.push({
           code: 'NEGATIVE_STOCK',
           severity: 'danger',
-          title: 'Negative Stock Warning (Rule 14)',
+          title: 'Negative Stock Warning',
           message: `"${req.name}" billed qty (${req.qty} ${req.unit}) exceeds available stock (${available} ${req.unit}) by ${shortage} ${req.unit}.`,
           itemId,
           itemName: req.name,
@@ -1317,12 +1320,12 @@ export function evaluateInvoiceStatutoryAndStockAlerts(params: {
     }
   }
 
-  // 3. F9: Purchase RCM & Section 17(5) Blocked Credit (Rule 52)
+  // 3. F9: Purchase RCM & Section 17(5) Blocked Credit
   if (draft.voucherType === 'F9_PURCHASE' && draft.isReverseCharge) {
     alerts.push({
       code: 'RCM_LIABILITY',
       severity: 'info',
-      title: 'Reverse Charge Mechanism (RCM — Rule 52)',
+      title: 'Reverse Charge Mechanism (RCM)',
       message: `Self-assessed GST of ₹${formatInrAmount(calc.taxTotal)} will be booked to RCM GST Payable (not added to supplier payable ₹${formatInrAmount(calc.partyPayableOrReceivable)}).`,
       amount: calc.taxTotal,
     });
@@ -1332,7 +1335,7 @@ export function evaluateInvoiceStatutoryAndStockAlerts(params: {
     alerts.push({
       code: 'BLOCKED_CREDIT_17_5',
       severity: 'warning',
-      title: 'Section 17(5) Blocked Credit (Rule 52)',
+      title: 'Section 17(5) Blocked Credit',
       message: `GST of ₹${formatInrAmount(calc.taxTotal)} is tagged Ineligible ITC under Section 17(5) and excluded from claimable Electronic Credit Ledger.`,
       amount: calc.taxTotal,
     });
@@ -1343,7 +1346,7 @@ export function evaluateInvoiceStatutoryAndStockAlerts(params: {
       code: 'COMPOSITION_BILL_OF_SUPPLY',
       severity: 'info',
       title: `Bill of Supply (${f11.gstRegistrationType})`,
-      message: `Company GST registration is "${f11.gstRegistrationType}" — issuing BILL OF SUPPLY with ₹0.00 GST collected (Rule 73).`,
+      message: `Company GST registration is "${f11.gstRegistrationType}" — issuing BILL OF SUPPLY with ₹0.00 GST collected.`,
     });
   }
 
@@ -2239,6 +2242,7 @@ export interface RenderInvoiceHtmlContext {
   activeRowIndex: number;
   enableQuantityColumn: boolean;
   isAlteration: boolean;
+  hasActiveUdfs?: boolean;
 }
 
 export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext): string {
@@ -2256,6 +2260,7 @@ export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext):
     activeRowIndex,
     enableQuantityColumn,
     isAlteration,
+    hasActiveUdfs = false,
   } = ctx;
 
   const isSales = draft.voucherType === 'F8_SALES';
@@ -2337,8 +2342,9 @@ export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext):
               type="text"
               class="anke-inv-cell-input"
               value="${escapeAnkeHtml(isItemMode ? ln.itemName : ln.ledgerName)}"
-              placeholder="${isItemMode ? 'Select Stock Item (Space / Type · Alt+C)' : 'Select Income / Expense Ledger (Alt+C)'}"
+              placeholder="${isItemMode ? 'Select Stock Item' : 'Select Service Ledger'}"
               data-inv-lookup="${isItemMode ? 'ITEM' : 'SERVICE_LEDGER'}"
+              data-anke-lookup="1"
               data-inv-row-idx="${idx}"
               data-anke-nav="1"
               autocomplete="off"
@@ -2489,7 +2495,7 @@ export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext):
               type="button"
               class="anke-inv-mode-btn ${!isItemMode ? 'is-active' : ''}"
               data-inv-set-mode="ACCOUNTING_INVOICE"
-            >Accounting / Service [Ctrl+H]</button>
+            >Accounting / Service</button>
           </div>
           <button type="button" class="anke-btn anke-btn-ghost anke-btn-sm" data-inv-action="f12">
             F12: Configure
@@ -2499,7 +2505,7 @@ export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext):
 
       ${alertsHtml}
 
-      <!-- Rule 99 Single-Entry Party & Invoice Header Card -->
+      <!-- Single-Entry Party & Invoice Header Card -->
       <div class="anke-inv-header-card">
         <div class="anke-inv-header-grid">
           <div class="anke-inv-field is-span-2">
@@ -2516,8 +2522,9 @@ export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext):
               type="text"
               class="anke-input"
               value="${escapeAnkeHtml(draft.partyLedgerName)}"
-              placeholder="Select Party A/c (Type to filter · Alt+C to create)"
+              placeholder="Select Party A/c"
               data-inv-lookup="PARTY"
+              data-anke-lookup="1"
               data-anke-nav="1"
               autocomplete="off"
             />
@@ -2540,14 +2547,14 @@ export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext):
 
           <div class="anke-inv-field">
             <label class="anke-inv-label" for="anke-inv-date">
-              <span>Invoice Date [F2]</span>
+              <span>Invoice Date</span>
             </label>
             <input
               id="anke-inv-date"
               type="text"
               class="anke-input"
               value="${escapeAnkeHtml(draft.date)}"
-              placeholder="YYYY-MM-DD or 5 / 5-12 / +"
+              placeholder="YYYY-MM-DD"
               data-inv-header="date"
               data-anke-nav="1"
             />
@@ -2567,6 +2574,7 @@ export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext):
                     value="${escapeAnkeHtml(draft.tradeLedgerName)}"
                     placeholder="${isSales ? 'Sales Accounts (Auto)' : 'Purchase Accounts (Auto)'}"
                     data-inv-lookup="TRADE_LEDGER"
+                    data-anke-lookup="1"
                     data-anke-nav="1"
                     autocomplete="off"
                   />
@@ -2776,20 +2784,21 @@ export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext):
         </div>
       </div>
 
-      <!-- Bottom Split: Narration, Bill-by-Bill & UDFs | Auto-Tax & Round Off Summary -->
+      <!-- Bottom Split: Narration & Bill-by-Bill | Auto-Tax & Round Off Summary -->
       <div class="anke-inv-bottom-split">
         <div class="anke-inv-panel">
-          <div class="anke-inv-panel-title">Narration, Bill-by-Bill &amp; Custom Details</div>
+          <div class="anke-inv-panel-title">Narration &amp; Bill Details</div>
           <div class="anke-inv-field">
             <label class="anke-inv-label" for="anke-inv-narration">
-              <span>Narration [Ctrl+R / Alt+R Repeat]</span>
+              <span>Narration</span>
             </label>
             <textarea
               id="anke-inv-narration"
               class="anke-input"
               rows="2"
-              placeholder="Being goods sold / purchased against invoice..."
+              placeholder="Enter narration..."
               data-inv-header="narration"
+              data-anke-enter-submit="1"
               data-anke-nav="1"
             >${escapeAnkeHtml(draft.narration)}</textarea>
           </div>
@@ -2806,7 +2815,7 @@ export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext):
             }
           </div>
 
-          <div data-inv-udf-host="1"></div>
+          ${hasActiveUdfs ? '<div data-inv-udf-host="1"></div>' : ''}
         </div>
 
         <div class="anke-inv-panel">
@@ -2848,7 +2857,7 @@ export function renderSalesOrPurchaseInvoiceHtml(ctx: RenderInvoiceHtmlContext):
               <tr>
                 <td>
                   <label for="anke-inv-roundoff" style="font-size: 12px;">
-                    Round Off ${calc.isRoundOffManual ? '(Manual)' : '(Auto ±0.50)'}
+                    Round Off${calc.isRoundOffManual ? ' (Manual)' : ''}
                   </label>
                 </td>
                 <td class="is-amt">
@@ -3039,53 +3048,97 @@ export async function openSalesOrPurchaseInvoiceScreen(
   const voucherType: AnkeInvoiceVoucherType = options.voucherType ?? 'F8_SALES';
   const vault = options.vault ?? ankeVaultEngine;
 
-  // Load company F11, F12 preferences, groups, ledgers, stock items, UDFs, and FY vouchers
-  const loadedF11 = await loadCompanyFeatureConfig(companyId, {
-    vault,
-    passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-  });
-  const f11: AnkeF11FeatureConfig = { ...loadedF11, ...(options.f11Override ?? {}) };
-  let prefs: AnkeWorkspacePreferences = {
-    ...DEFAULT_ANKE_WORKSPACE_PREFERENCES,
-    ...(await loadCompanyWorkspacePreferences(companyId, {
-      vault,
-      passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-    })),
-  };
-
-  const { groups } = await initializeDefaultChartOfAccounts(companyId, {
-    vault,
-    passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-    skipCloudSync: options.skipCloudSync,
-  });
-  let ledgers = (
-    await loadAllLedgers(companyId, {
-      vault,
-      passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-    })
-  ).ledgers;
-  let stockItems = await loadAllStockItems(companyId, {
-    vault,
-    passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-  });
-  const udfDefs =
-    options.udfDefinitions ??
-    (await loadCompanyUdfDefinitions(companyId, {
-      vault,
-      passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-    }));
+  const useWorkspaceCache = !options.vault;
+  const cachedWs = useWorkspaceCache ? getCachedCompanyWorkspace(companyId) : null;
 
   const todayIso = options.referenceTodayIso || getLocalTodayIso();
   const initialDate =
     options.initialDraft?.date || getEffectiveVoucherDate(companyId, todayIso);
   const fyInfo = resolveIndianFyFromIsoDate(initialDate);
   const fyKey = options.fyKey || fyInfo.fyKey;
+
+  // Load company F11, F12 preferences, groups, ledgers, stock items, UDFs, and FY vouchers (using in-memory cache when available)
+  const [loadedF11, loadedPrefs, coaResult, ledgersResult, loadedStockItems, loadedUdfDefs, loadedFyData] =
+    await Promise.all([
+      cachedWs?.f11
+        ? Promise.resolve(cachedWs.f11 as AnkeF11FeatureConfig)
+        : loadCompanyFeatureConfig(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+      cachedWs?.prefs
+        ? Promise.resolve(cachedWs.prefs as AnkeWorkspacePreferences)
+        : loadCompanyWorkspacePreferences(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+      cachedWs?.groups
+        ? Promise.resolve({ groups: cachedWs.groups as AnkeAccountGroup[] })
+        : initializeDefaultChartOfAccounts(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+            skipCloudSync: options.skipCloudSync,
+          }),
+      cachedWs?.ledgers
+        ? Promise.resolve({ ledgers: cachedWs.ledgers as AnkeLedgerMasterRecord[] })
+        : loadAllLedgers(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+      cachedWs?.stockItems
+        ? Promise.resolve(cachedWs.stockItems as AnkeStockItemRecord[])
+        : loadAllStockItems(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+      options.udfDefinitions
+        ? Promise.resolve([...options.udfDefinitions])
+        : cachedWs?.udfDefinitions
+        ? Promise.resolve(cachedWs.udfDefinitions as AnkeCustomUdfDefinition[])
+        : loadCompanyUdfDefinitions(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+      cachedWs?.vouchersByFy.get(normalizeFyKey(fyKey))
+        ? Promise.resolve({
+            vouchers: [
+              ...(cachedWs.vouchersByFy.get(normalizeFyKey(fyKey))!.vouchers as AnkeVoucherRecord[]),
+            ],
+            billReferences: [
+              ...(cachedWs.vouchersByFy.get(normalizeFyKey(fyKey))!.billReferences as Record<string, unknown>[]),
+            ],
+          })
+        : loadInvoicesForFy(companyId, fyKey, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+    ]);
+
+  const f11: AnkeF11FeatureConfig = { ...loadedF11, ...(options.f11Override ?? {}) };
+  let prefs: AnkeWorkspacePreferences = {
+    ...DEFAULT_ANKE_WORKSPACE_PREFERENCES,
+    ...loadedPrefs,
+  };
+  const { groups } = coaResult;
+  let ledgers = ledgersResult.ledgers;
+  let stockItems = loadedStockItems;
+  const udfDefs = loadedUdfDefs;
+  let fyData = loadedFyData;
   const companyStateCode = resolveCompanyStateCode(options.companyStateCode, f11.primaryGstin);
 
-  let fyData = await loadInvoicesForFy(companyId, fyKey, {
-    vault,
-    passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-  });
+  if (useWorkspaceCache) {
+    updateCachedCompanyWorkspace(companyId, {
+      f11: loadedF11,
+      prefs,
+      groups,
+      ledgers,
+      stockItems,
+      udfDefinitions: udfDefs,
+      fyKey,
+      vouchers: fyData.vouchers,
+      billReferences: fyData.billReferences,
+    });
+  }
 
   // Initialize draft (new or edit existing voucherId)
   let draft: AnkeInvoiceDraft;
@@ -3194,56 +3247,6 @@ export async function openSalesOrPurchaseInvoiceScreen(
       enableQuantityColumn,
     });
 
-  const buildSidebarSections = (): AnkeSidebarSection[] => [
-    {
-      title: 'Voucher Types',
-      items: [
-        {
-          id: 'F4_CONTRA',
-          label: 'Contra',
-          shortcut: 'F4',
-          onClick: () => options.onSwitchVoucherType?.('F4_CONTRA'),
-        },
-        {
-          id: 'F5_PAYMENT',
-          label: 'Payment',
-          shortcut: 'F5',
-          onClick: () => options.onSwitchVoucherType?.('F5_PAYMENT'),
-        },
-        {
-          id: 'F6_RECEIPT',
-          label: 'Receipt',
-          shortcut: 'F6',
-          onClick: () => options.onSwitchVoucherType?.('F6_RECEIPT'),
-        },
-        {
-          id: 'F7_JOURNAL',
-          label: 'Journal',
-          shortcut: 'F7',
-          onClick: () => options.onSwitchVoucherType?.('F7_JOURNAL'),
-        },
-        {
-          id: 'F8_SALES',
-          label: 'Sales',
-          shortcut: 'F8',
-          active: voucherType === 'F8_SALES',
-          onClick: () => {
-            if (voucherType !== 'F8_SALES') options.onSwitchVoucherType?.('F8_SALES');
-          },
-        },
-        {
-          id: 'F9_PURCHASE',
-          label: 'Purchase',
-          shortcut: 'F9',
-          active: voucherType === 'F9_PURCHASE',
-          onClick: () => {
-            if (voucherType !== 'F9_PURCHASE') options.onSwitchVoucherType?.('F9_PURCHASE');
-          },
-        },
-      ],
-    },
-  ];
-
   const shell = renderAnkeShell({
     container,
     screenBadge: voucherType === 'F8_SALES' ? 'F8: Sales' : 'F9: Purchase',
@@ -3305,7 +3308,7 @@ export async function openSalesOrPurchaseInvoiceScreen(
         },
       },
     ],
-    sidebarSections: buildSidebarSections(),
+    sidebarSections: [],
     mainHtml: '<div data-inv-host="1"></div>',
     leftDrawer: {
       open: false,
@@ -3452,15 +3455,18 @@ export async function openSalesOrPurchaseInvoiceScreen(
     if (!drawerBody) return;
 
     if (kind === 'ITEM') {
+      const safeStockItems = stockItems.filter((it) =>
+        Boolean(it && it.name && !('groupId' in (it as unknown as Record<string, unknown>)))
+      );
       shell.updateLeftDrawer({
         title: 'List of Stock Items',
-        subtitle: `${stockItems.length} items · + Alt+C Create · Ctrl+Enter Alter`,
+        subtitle: `${safeStockItems.length} items · + Alt+C Create · Ctrl+Enter Alter`,
         createLabel: '+ Alt+C',
         onCreateClick: () => handleQuickCreateAltC(),
       });
       shell.setLeftDrawerOpen(true);
 
-      activeLookupHandle = renderFuzzySelectionList<AnkeStockItemRecord>(drawerBody, stockItems, {
+      activeLookupHandle = renderFuzzySelectionList<AnkeStockItemRecord>(drawerBody, safeStockItems, {
         overlayMode: 'inline',
         open: true,
         showSearchInput: false,
@@ -3527,6 +3533,12 @@ export async function openSalesOrPurchaseInvoiceScreen(
           }
           closeLeftDrawer();
           renderWorkspace();
+          const nextField =
+            line && line.enableQuantity && enableQuantityColumn
+              ? hostEl.querySelector<HTMLInputElement>(`[data-inv-field="qty"][data-inv-row-idx="${rowIdx}"]`)
+              : hostEl.querySelector<HTMLInputElement>(`[data-inv-field="rate"][data-inv-row-idx="${rowIdx}"]`);
+          nextField?.focus();
+          nextField?.select?.();
         },
         onAlter: (item) => {
           closeLeftDrawer();
@@ -3536,6 +3548,7 @@ export async function openSalesOrPurchaseInvoiceScreen(
             vaultOptions: options,
             onSaved: (updated) => {
               stockItems = stockItems.map((s) => (s.id === updated.id ? updated : s));
+              if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { stockItems });
               renderWorkspace();
             },
           });
@@ -3615,6 +3628,18 @@ export async function openSalesOrPurchaseInvoiceScreen(
         }
         closeLeftDrawer();
         renderWorkspace();
+        if (kind === 'PARTY' || kind === 'TRADE_LEDGER') {
+          const firstRowLookup = hostEl.querySelector<HTMLInputElement>(
+            `[data-inv-lookup="${draft.invoiceMode === 'ITEM_INVOICE' ? 'ITEM' : 'SERVICE_LEDGER'}"][data-inv-row-idx="0"]`
+          );
+          firstRowLookup?.focus();
+        } else if (kind === 'SERVICE_LEDGER') {
+          const rateEl = hostEl.querySelector<HTMLInputElement>(
+            `[data-inv-field="rate"][data-inv-row-idx="${rowIdx}"]`
+          );
+          rateEl?.focus();
+          rateEl?.select?.();
+        }
       },
       onAlter: (ledger) => {
         closeLeftDrawer();
@@ -3625,6 +3650,7 @@ export async function openSalesOrPurchaseInvoiceScreen(
           passphraseOrCompanyKey: options.passphraseOrCompanyKey,
           onSaved: (updated) => {
             ledgers = ledgers.map((l) => (l.id === updated.id ? updated : l));
+            if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { ledgers });
             renderWorkspace();
           },
           onClose: () => renderWorkspace(),
@@ -3643,6 +3669,7 @@ export async function openSalesOrPurchaseInvoiceScreen(
         vaultOptions: options,
         onSaved: (created) => {
           stockItems = [...stockItems, created];
+          if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { stockItems });
           if (draft.lines[targetRow]) {
             draft.lines[targetRow].itemId = created.id;
             draft.lines[targetRow].itemName = created.name;
@@ -3670,6 +3697,7 @@ export async function openSalesOrPurchaseInvoiceScreen(
       skipCloudSync: options.skipCloudSync,
       onSaved: (created: AnkeLedgerMasterRecord) => {
         ledgers = [...ledgers, created];
+        if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { ledgers });
         if (captureKind === 'PARTY') {
           draft.partyLedgerId = created.id;
           draft.partyLedgerName = created.name;
@@ -3757,6 +3785,13 @@ export async function openSalesOrPurchaseInvoiceScreen(
       vault,
       passphraseOrCompanyKey: options.passphraseOrCompanyKey,
     });
+    if (useWorkspaceCache) {
+      updateCachedCompanyWorkspace(companyId, {
+        fyKey,
+        vouchers: fyData.vouchers,
+        billReferences: fyData.billReferences,
+      });
+    }
     if (!options.voucherId) {
       const nextDate = getEffectiveVoucherDate(companyId, todayIso);
       const nextNo = await generateNextVoucherNumber(companyId, draft.voucherType, nextDate, {
@@ -3770,6 +3805,7 @@ export async function openSalesOrPurchaseInvoiceScreen(
         seriesId: draft.seriesId,
       });
       renderWorkspace();
+      focusFirst();
     }
     return res;
   };
@@ -3805,6 +3841,11 @@ export async function openSalesOrPurchaseInvoiceScreen(
       );
     });
 
+    const targetUdfVoucher = draft.voucherType === 'F8_SALES' ? 'SALES' : 'PURCHASE';
+    const hasActiveUdfs = udfDefs.some(
+      (def) => def.active && def.targetEntity === targetUdfVoucher
+    );
+
     hostEl.innerHTML = renderSalesOrPurchaseInvoiceHtml({
       draft,
       calc,
@@ -3819,14 +3860,15 @@ export async function openSalesOrPurchaseInvoiceScreen(
       activeRowIndex,
       enableQuantityColumn,
       isAlteration: Boolean(draft.id),
+      hasActiveUdfs,
     });
 
-    // Attach Dynamic UDF fields (Rule 61)
+    // Attach Dynamic UDF fields only when active definitions exist for this voucher
     const udfHost = hostEl.querySelector<HTMLElement>('[data-inv-udf-host="1"]');
-    if (udfHost) {
+    if (udfHost && hasActiveUdfs) {
       udfHandle = renderDynamicUdfFields(
         udfHost,
-        draft.voucherType === 'F8_SALES' ? 'SALES' : 'PURCHASE',
+        targetUdfVoucher,
         draft.udfValues,
         (nextVals) => {
           draft.udfValues = nextVals;
@@ -3873,6 +3915,21 @@ export async function openSalesOrPurchaseInvoiceScreen(
           draft.lines[rowIdx].ledgerName = input.value;
         }
         activeLookupHandle?.setQuery(input.value);
+      });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+          if ((kind === 'ITEM' || kind === 'SERVICE_LEDGER') && rowIdx > 0 && !input.value.trim()) {
+            const hasPriorLine = draft.lines.some(
+              (l, i) => i < rowIdx && (l.itemId || l.ledgerId || l.rate > 0)
+            );
+            if (hasPriorLine) {
+              e.preventDefault();
+              e.stopPropagation();
+              closeLeftDrawer();
+              hostEl.querySelector<HTMLTextAreaElement>('#anke-inv-narration')?.focus();
+            }
+          }
+        }
       });
     });
 
@@ -3930,7 +3987,7 @@ export async function openSalesOrPurchaseInvoiceScreen(
       });
     });
 
-    // Wire line numeric / tax / HSN fields (with inline math evaluator — Rule 25)
+    // Wire line numeric / tax / HSN fields (with inline math evaluator & smooth Enter progression)
     hostEl
       .querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-inv-field]')
       .forEach((el) => {
@@ -3939,6 +3996,39 @@ export async function openSalesOrPurchaseInvoiceScreen(
         el.addEventListener('focus', () => {
           closeLeftDrawer();
           if (rowIdx >= 0) activeRowIndex = rowIdx;
+        });
+        el.addEventListener('keydown', (ev) => {
+          const e = ev as KeyboardEvent;
+          if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+          const ln = draft.lines[rowIdx];
+          if (!ln) return;
+          if (field === 'qty') {
+            e.preventDefault();
+            e.stopPropagation();
+            const val = evaluateMathInput(el.value) ?? Number(el.value);
+            ln.qty = Number.isFinite(val) ? Math.max(0, roundToPaise(val)) : 0;
+            renderWorkspace();
+            const rateEl = hostEl.querySelector<HTMLInputElement>(
+              `[data-inv-field="rate"][data-inv-row-idx="${rowIdx}"]`
+            );
+            rateEl?.focus();
+            rateEl?.select?.();
+          } else if (field === 'rate') {
+            e.preventDefault();
+            e.stopPropagation();
+            const val = evaluateMathInput(el.value) ?? Number(el.value);
+            ln.rate = Number.isFinite(val) ? Math.max(0, roundToPaise(val)) : 0;
+            if (rowIdx === draft.lines.length - 1 && (ln.itemId || ln.ledgerId || ln.rate > 0)) {
+              draft.lines.push(createEmptyInvoiceLine(draft.lines.length));
+            }
+            const nextIdx = rowIdx + 1;
+            activeRowIndex = Math.min(nextIdx, draft.lines.length - 1);
+            renderWorkspace();
+            const nextLookup = hostEl.querySelector<HTMLInputElement>(
+              `[data-inv-lookup][data-inv-row-idx="${activeRowIndex}"]`
+            );
+            nextLookup?.focus();
+          }
         });
         el.addEventListener('change', () => {
           const ln = draft.lines[rowIdx];
@@ -4045,6 +4135,18 @@ export async function openSalesOrPurchaseInvoiceScreen(
   };
   mainEl.addEventListener('keydown', onSpecialShortcuts);
 
+  // Close floating picker whenever focus moves to a non-lookup field
+  const onFocusInGuard = (e: FocusEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    if (target.closest('.anke-left-drawer')) return;
+    if (target.hasAttribute('data-anke-lookup') || target.hasAttribute('data-inv-lookup')) return;
+    if (activeLookupHandle) {
+      closeLeftDrawer();
+    }
+  };
+  mainEl.addEventListener('focusin', onFocusInGuard);
+
   const keyboard = attachUniversalAnkeKeyboard(mainEl, {
     companyId,
     screenName: voucherType === 'F8_SALES' ? 'F8: Sales' : 'F9: Purchase',
@@ -4060,6 +4162,18 @@ export async function openSalesOrPurchaseInvoiceScreen(
     },
     onSave: () => {
       void handleSave();
+    },
+    onEnterLastField: () => {
+      openInlineSaveConfirmPrompt({
+        title: `Accept ${draft.voucherType === 'F8_SALES' ? 'Sales' : 'Purchase'} Invoice?`,
+        message: `${draft.voucherNo || 'Invoice'} · ₹${formatInrAmount(getCurrentCalc().partyPayableOrReceivable)}`,
+        onConfirm: () => {
+          void handleSave();
+        },
+        onCancel: () => {
+          hostEl.querySelector<HTMLTextAreaElement>('#anke-inv-narration')?.focus();
+        },
+      });
     },
     onCreateMaster: () => {
       handleQuickCreateAltC();
@@ -4096,9 +4210,17 @@ export async function openSalesOrPurchaseInvoiceScreen(
     getFyStart: () => fyInfo.fyStart,
   });
 
+  const focusFirst = () => {
+    const first =
+      hostEl.querySelector<HTMLInputElement>('#anke-inv-date') ??
+      hostEl.querySelector<HTMLInputElement>('#anke-inv-vchno') ??
+      hostEl.querySelector<HTMLInputElement>('#anke-inv-party');
+    first?.focus();
+    first?.select?.();
+  };
+
   renderWorkspace();
-  // Deterministic first-input auto-focus (Rule 16)
-  hostEl.querySelector<HTMLInputElement>('#anke-inv-party')?.focus();
+  focusFirst();
 
   return {
     shell,
@@ -4112,10 +4234,12 @@ export async function openSalesOrPurchaseInvoiceScreen(
     toggleInvoiceMode: toggleMode,
     duplicateCurrent,
     save: handleSave,
+    focusFirst,
     destroy: () => {
       closeLeftDrawer();
       narrationHandle?.destroy();
       udfHandle?.destroy();
+      mainEl.removeEventListener('focusin', onFocusInGuard);
       mainEl.removeEventListener('keydown', onSpecialShortcuts);
       keyboard.destroy();
       shell.destroy();

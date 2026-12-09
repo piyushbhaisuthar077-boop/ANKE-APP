@@ -46,17 +46,19 @@ import {
   AnkePostingEntry,
   AnkeVoucherRecord,
   ankeAccountingEngine,
+  getCachedCompanyWorkspace,
   roundToPaise,
   toPaise,
+  updateCachedCompanyWorkspace,
   validateDoubleEntry,
 } from '../core/anke-accounting-engine';
 import {
   AnkeKeyboardController,
   AnkeShellHandles,
-  AnkeSidebarSection,
   attachUniversalAnkeKeyboard,
   escapeAnkeHtml,
   evaluateMathInput,
+  openInlineSaveConfirmPrompt,
   parseSmartDate,
   renderAnkeShell,
   showToast,
@@ -371,6 +373,7 @@ export interface AnkeCreditOrDebitNoteScreenHandle {
   toggleNoteMode: () => AnkeNoteEntryMode;
   duplicateCurrent: () => Promise<void>;
   save: () => Promise<SaveCreditDebitNoteResult>;
+  focusFirst: () => void;
   destroy: () => void;
 }
 
@@ -1032,18 +1035,18 @@ export function evaluateCreditDebitNoteAlerts(params: {
   const { draft, calc, f11, stockBalances } = params;
   const alerts: AnkeCreditDebitNoteAlert[] = [];
 
-  // 1. Original Invoice reference advisory when GST is enabled (Rule 71)
+  // 1. Original Invoice reference advisory when GST is enabled
   if (f11.enableGST && (!draft.originalInvoiceNo.trim() || !draft.originalInvoiceDate.trim())) {
     alerts.push({
       code: 'MISSING_ORIGINAL_INVOICE',
       severity: 'warning',
-      title: 'Original Invoice Link Required (Rule 71)',
+      title: 'Original Invoice Link Required',
       message:
         'Link an Original Invoice No. & Date for GSTR-1 CDNR/CDNUR filing and automatic tax parity.',
     });
   }
 
-  // 2. Purchase Return ITC Reversal notice for GSTR-3B Table 4(B)(2) (Rule 52)
+  // 2. Purchase Return ITC Reversal notice for GSTR-3B Table 4(B)(2)
   if (calc.itcReversalTag && calc.itcReversalAmount > 0) {
     alerts.push({
       code: 'ITC_REVERSAL_3B',
@@ -1054,7 +1057,7 @@ export function evaluateCreditDebitNoteAlerts(params: {
     });
   }
 
-  // 3. B2C Large CDNUR threshold notice (Rule 51)
+  // 3. B2C Large CDNUR threshold notice
   if (calc.isB2cLargeCdnur) {
     alerts.push({
       code: 'CDNUR_B2CL',
@@ -1065,7 +1068,7 @@ export function evaluateCreditDebitNoteAlerts(params: {
     });
   }
 
-  // 4. Negative Stock Warning on Alt+F5 Debit Note in Item Note Mode (Purchase Return = Stock Out — Rule 14)
+  // 4. Negative Stock Warning on Alt+F5 Debit Note in Item Note Mode (Purchase Return = Stock Out)
   if (draft.noteType === 'DEBIT_NOTE' && draft.noteMode === 'ITEM_NOTE') {
     const qtyByItem = new Map<string, { name: string; qty: number; unit: string }>();
     for (const ln of calc.lines) {
@@ -1089,7 +1092,7 @@ export function evaluateCreditDebitNoteAlerts(params: {
         alerts.push({
           code: 'NEGATIVE_STOCK',
           severity: 'danger',
-          title: 'Negative Stock Warning (Rule 14)',
+          title: 'Negative Stock Warning',
           message: `Purchase return qty for "${req.name}" (${req.qty} ${req.unit}) exceeds available stock (${available} ${req.unit}) by ${shortage} ${req.unit}.`,
           itemId,
           amount: shortage,
@@ -1910,6 +1913,7 @@ export interface RenderCreditDebitNoteHtmlContext {
   activeRowIndex: number;
   enableQuantityColumn: boolean;
   isAlteration: boolean;
+  hasActiveUdfs?: boolean;
 }
 
 export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContext): string {
@@ -1925,6 +1929,7 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
     activeRowIndex,
     enableQuantityColumn,
     isAlteration,
+    hasActiveUdfs = false,
   } = ctx;
 
   const isCreditNote = draft.noteType === 'CREDIT_NOTE';
@@ -1984,8 +1989,9 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
               type="text"
               class="anke-input anke-inv-cell-input"
               value="${escapeAnkeHtml(isItemMode ? ln.itemName : ln.ledgerName)}"
-              placeholder="${isItemMode ? 'Select Stock Item (Alt+C Create)' : 'Select Return / Rate-Diff Ledger'}"
+              placeholder="${isItemMode ? 'Select Stock Item' : 'Select Return / Rate-Diff Ledger'}"
               data-cdn-lookup="${isItemMode ? 'ITEM' : 'SERVICE_LEDGER'}"
+              data-anke-lookup="1"
               data-cdn-row-idx="${idx}"
               data-anke-nav="1"
               autocomplete="off"
@@ -2045,7 +2051,7 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
               type="text"
               class="anke-input anke-inv-cell-input anke-num"
               value="${escapeAnkeHtml(ln.rate ? String(ln.rate) : '')}"
-              placeholder="${isItemMode ? 'Rate (e.g. 500*2)' : 'Value / Diff ₹'}"
+              placeholder="${isItemMode ? '0.00' : 'Amount / Diff'}"
               data-cdn-field="rate"
               data-cdn-row-idx="${idx}"
               data-anke-nav="1"
@@ -2231,7 +2237,7 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
 
       ${alertsHtml}
 
-      <!-- Top Party & Original Invoice Reference Card (Rule 99 & Rule 71) -->
+      <!-- Top Party & Original Invoice Reference Card -->
       <section class="anke-inv-header-card">
         <div class="anke-inv-header-grid">
           <div class="anke-inv-field anke-inv-field-wide">
@@ -2248,8 +2254,9 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
               type="text"
               class="anke-input"
               value="${escapeAnkeHtml(draft.partyLedgerName)}"
-              placeholder="Focus to select Party (Alt+C Create, Ctrl+Enter Alter)"
+              placeholder="Select Party A/c"
               data-cdn-lookup="PARTY"
+              data-anke-lookup="1"
               data-anke-nav="1"
               autocomplete="off"
             />
@@ -2269,27 +2276,28 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
           </div>
 
           <div class="anke-inv-field">
-            <label class="anke-inv-label" for="anke-cdn-date">Note Date (F2)</label>
+            <label class="anke-inv-label" for="anke-cdn-date">Note Date</label>
             <input
               id="anke-cdn-date"
               type="text"
               class="anke-input anke-mono"
               value="${escapeAnkeHtml(draft.date)}"
-              placeholder="YYYY-MM-DD or shorthand"
+              placeholder="YYYY-MM-DD"
               data-cdn-header="date"
               data-anke-nav="1"
             />
           </div>
 
           <div class="anke-inv-field">
-            <label class="anke-inv-label" for="anke-cdn-orig-no">Original Invoice No. (Lookup)</label>
+            <label class="anke-inv-label" for="anke-cdn-orig-no">Original Invoice No.</label>
             <input
               id="anke-cdn-orig-no"
               type="text"
               class="anke-input anke-mono"
               value="${escapeAnkeHtml(draft.originalInvoiceNo)}"
-              placeholder="Focus to link Original Invoice"
+              placeholder="Select Original Invoice"
               data-cdn-lookup="ORIGINAL_INVOICE"
+              data-anke-lookup="1"
               data-anke-nav="1"
               autocomplete="off"
             />
@@ -2309,7 +2317,7 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
           </div>
 
           <div class="anke-inv-field">
-            <label class="anke-inv-label" for="anke-cdn-reason">GST Reason Code (Rule 71)</label>
+            <label class="anke-inv-label" for="anke-cdn-reason">GST Reason Code</label>
             <select
               id="anke-cdn-reason"
               class="anke-select"
@@ -2357,6 +2365,7 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
                     value="${escapeAnkeHtml(draft.tradeLedgerName || (isCreditNote ? 'Sales Return' : 'Purchase Return'))}"
                     placeholder="Select Return Ledger"
                     data-cdn-lookup="TRADE_LEDGER"
+                    data-anke-lookup="1"
                     data-anke-nav="1"
                     autocomplete="off"
                   />
@@ -2366,7 +2375,7 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
           }
 
           <div class="anke-inv-field">
-            <label class="anke-inv-label" for="anke-cdn-status">Voucher Status (Rule 33)</label>
+            <label class="anke-inv-label" for="anke-cdn-status">Status</label>
             <select
               id="anke-cdn-status"
               class="anke-select"
@@ -2448,16 +2457,17 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
               : ''
           }
 
-          <div class="anke-inv-udf-host" data-cdn-udf-host="1"></div>
+          ${hasActiveUdfs ? '<div class="anke-inv-udf-host" data-cdn-udf-host="1"></div>' : ''}
 
           <div class="anke-inv-field">
-            <label class="anke-inv-label" for="anke-cdn-narration">Narration (Ctrl+R / Alt+R Repeat)</label>
+            <label class="anke-inv-label" for="anke-cdn-narration">Narration</label>
             <textarea
               id="anke-cdn-narration"
               class="anke-input anke-inv-narration"
               rows="2"
-              placeholder="Being goods returned / post-sale rate difference against original invoice..."
+              placeholder="Enter narration..."
               data-cdn-header="narration"
+              data-anke-enter-submit="1"
               data-anke-nav="1"
             >${escapeAnkeHtml(draft.narration)}</textarea>
           </div>
@@ -2473,7 +2483,7 @@ export function renderCreditOrDebitNoteHtml(ctx: RenderCreditDebitNoteHtmlContex
           </div>
           ${taxRowsHtml}
           <div class="anke-inv-sum-row anke-inv-roundoff-row">
-            <label for="anke-cdn-roundoff">Round Off (${calc.isRoundOffManual ? 'Manual' : 'Auto ±₹0.50'})</label>
+            <label for="anke-cdn-roundoff">Round Off${calc.isRoundOffManual ? ' (Manual)' : ''}</label>
             <input
               id="anke-cdn-roundoff"
               type="text"
@@ -2509,52 +2519,96 @@ export async function openCreditOrDebitNoteScreen(
   const noteType: AnkeCreditDebitNoteType = options.noteType ?? 'CREDIT_NOTE';
   const vault = options.vault ?? ankeVaultEngine;
 
-  const loadedF11 = await loadCompanyFeatureConfig(companyId, {
-    vault,
-    passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-  });
-  const f11: AnkeF11FeatureConfig = { ...loadedF11, ...(options.f11Override ?? {}) };
-  let prefs: AnkeWorkspacePreferences = {
-    ...DEFAULT_ANKE_WORKSPACE_PREFERENCES,
-    ...(await loadCompanyWorkspacePreferences(companyId, {
-      vault,
-      passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-    })),
-  };
-
-  const { groups } = await initializeDefaultChartOfAccounts(companyId, {
-    vault,
-    passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-    skipCloudSync: options.skipCloudSync,
-  });
-  let ledgers = (
-    await loadAllLedgers(companyId, {
-      vault,
-      passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-    })
-  ).ledgers;
-  const stockItems = await loadAllStockItems(companyId, {
-    vault,
-    passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-  });
-  const udfDefs =
-    options.udfDefinitions ??
-    (await loadCompanyUdfDefinitions(companyId, {
-      vault,
-      passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-    }));
+  const useWorkspaceCache = !options.vault;
+  const cachedWs = useWorkspaceCache ? getCachedCompanyWorkspace(companyId) : null;
 
   const todayIso = options.referenceTodayIso || getLocalTodayIso();
   const initialDate =
     options.initialDraft?.date || getEffectiveVoucherDate(companyId, todayIso);
   const fyInfo = resolveIndianFyFromIsoDate(initialDate);
   const fyKey = options.fyKey || fyInfo.fyKey;
+
+  const [loadedF11, loadedPrefs, coaResult, ledgersResult, loadedStockItems, loadedUdfDefs, loadedFyData] =
+    await Promise.all([
+      cachedWs?.f11
+        ? Promise.resolve(cachedWs.f11 as AnkeF11FeatureConfig)
+        : loadCompanyFeatureConfig(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+      cachedWs?.prefs
+        ? Promise.resolve(cachedWs.prefs as AnkeWorkspacePreferences)
+        : loadCompanyWorkspacePreferences(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+      cachedWs?.groups
+        ? Promise.resolve({ groups: cachedWs.groups as AnkeAccountGroup[] })
+        : initializeDefaultChartOfAccounts(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+            skipCloudSync: options.skipCloudSync,
+          }),
+      cachedWs?.ledgers
+        ? Promise.resolve({ ledgers: cachedWs.ledgers as AnkeLedgerMasterRecord[] })
+        : loadAllLedgers(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+      cachedWs?.stockItems
+        ? Promise.resolve(cachedWs.stockItems as AnkeStockItemRecord[])
+        : loadAllStockItems(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+      options.udfDefinitions
+        ? Promise.resolve([...options.udfDefinitions])
+        : cachedWs?.udfDefinitions
+        ? Promise.resolve(cachedWs.udfDefinitions as AnkeCustomUdfDefinition[])
+        : loadCompanyUdfDefinitions(companyId, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+      cachedWs?.vouchersByFy.get(normalizeFyKey(fyKey))
+        ? Promise.resolve({
+            vouchers: [
+              ...(cachedWs.vouchersByFy.get(normalizeFyKey(fyKey))!.vouchers as AnkeVoucherRecord[]),
+            ],
+            billReferences: [
+              ...(cachedWs.vouchersByFy.get(normalizeFyKey(fyKey))!.billReferences as Record<string, unknown>[]),
+            ],
+          })
+        : loadInvoicesForFy(companyId, fyKey, {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+          }),
+    ]);
+
+  const f11: AnkeF11FeatureConfig = { ...loadedF11, ...(options.f11Override ?? {}) };
+  let prefs: AnkeWorkspacePreferences = {
+    ...DEFAULT_ANKE_WORKSPACE_PREFERENCES,
+    ...loadedPrefs,
+  };
+  const { groups } = coaResult;
+  let ledgers = ledgersResult.ledgers;
+  const stockItems = loadedStockItems;
+  const udfDefs = loadedUdfDefs;
+  let fyData = loadedFyData;
   const companyStateCode = resolveCompanyStateCode(options.companyStateCode, f11.primaryGstin);
 
-  let fyData = await loadInvoicesForFy(companyId, fyKey, {
-    vault,
-    passphraseOrCompanyKey: options.passphraseOrCompanyKey,
-  });
+  if (useWorkspaceCache) {
+    updateCachedCompanyWorkspace(companyId, {
+      f11: loadedF11,
+      prefs,
+      groups,
+      ledgers,
+      stockItems,
+      udfDefinitions: udfDefs,
+      fyKey,
+      vouchers: fyData.vouchers,
+      billReferences: fyData.billReferences,
+    });
+  }
 
   // Initialize draft (new or alter existing voucherId)
   let draft: AnkeCreditDebitNoteDraft;
@@ -2665,68 +2719,6 @@ export async function openCreditOrDebitNoteScreen(
     });
   };
 
-  const buildSidebarSections = (): AnkeSidebarSection[] => [
-    {
-      title: 'Voucher Types',
-      items: [
-        {
-          id: 'F4_CONTRA',
-          label: 'Contra',
-          shortcut: 'F4',
-          onClick: () => options.onSwitchVoucherType?.('F4_CONTRA'),
-        },
-        {
-          id: 'F5_PAYMENT',
-          label: 'Payment',
-          shortcut: 'F5',
-          onClick: () => options.onSwitchVoucherType?.('F5_PAYMENT'),
-        },
-        {
-          id: 'F6_RECEIPT',
-          label: 'Receipt',
-          shortcut: 'F6',
-          onClick: () => options.onSwitchVoucherType?.('F6_RECEIPT'),
-        },
-        {
-          id: 'F7_JOURNAL',
-          label: 'Journal',
-          shortcut: 'F7',
-          onClick: () => options.onSwitchVoucherType?.('F7_JOURNAL'),
-        },
-        {
-          id: 'F8_SALES',
-          label: 'Sales',
-          shortcut: 'F8',
-          onClick: () => options.onSwitchVoucherType?.('F8_SALES'),
-        },
-        {
-          id: 'F9_PURCHASE',
-          label: 'Purchase',
-          shortcut: 'F9',
-          onClick: () => options.onSwitchVoucherType?.('F9_PURCHASE'),
-        },
-        {
-          id: 'CREDIT_NOTE',
-          label: 'Credit Note',
-          shortcut: 'Alt+F6',
-          active: noteType === 'CREDIT_NOTE',
-          onClick: () => {
-            if (noteType !== 'CREDIT_NOTE') options.onSwitchVoucherType?.('CREDIT_NOTE');
-          },
-        },
-        {
-          id: 'DEBIT_NOTE',
-          label: 'Debit Note',
-          shortcut: 'Alt+F5',
-          active: noteType === 'DEBIT_NOTE',
-          onClick: () => {
-            if (noteType !== 'DEBIT_NOTE') options.onSwitchVoucherType?.('DEBIT_NOTE');
-          },
-        },
-      ],
-    },
-  ];
-
   const shell = renderAnkeShell({
     container,
     screenBadge: noteType === 'CREDIT_NOTE' ? 'Alt+F6: Credit Note' : 'Alt+F5: Debit Note',
@@ -2783,7 +2775,7 @@ export async function openCreditOrDebitNoteScreen(
         },
       },
     ],
-    sidebarSections: buildSidebarSections(),
+    sidebarSections: [],
     mainHtml: '<div data-cdn-host="1"></div>',
     leftDrawer: {
       open: false,
@@ -2996,6 +2988,10 @@ export async function openCreditOrDebitNoteScreen(
               'info',
               1800
             );
+            const firstRowLookup = hostEl.querySelector<HTMLInputElement>(
+              `[data-cdn-lookup="${draft.noteMode === 'ITEM_NOTE' ? 'ITEM' : 'SERVICE_LEDGER'}"][data-cdn-row-idx="0"]`
+            );
+            firstRowLookup?.focus();
           },
           onClose: () => closeLeftDrawer(),
         }
@@ -3003,21 +2999,24 @@ export async function openCreditOrDebitNoteScreen(
       return;
     }
 
-    // 2. Stock Items Lookup (Item Note Mode)
+    // 2. Stock Items Lookup (Item Note Mode — strictly Stock Items only)
     if (kind === 'ITEM') {
-      const stockBalances = computeLiveStockBalances(stockItems, fyData.vouchers, {
+      const safeStockItems = stockItems.filter((it) =>
+        Boolean(it && it.name && !('groupId' in (it as unknown as Record<string, unknown>)))
+      );
+      const stockBalances = computeLiveStockBalances(safeStockItems, fyData.vouchers, {
         excludeVoucherId: draft.id,
       });
       const rateLookupType = draft.noteType === 'CREDIT_NOTE' ? 'F8_SALES' : 'F9_PURCHASE';
 
       shell.updateLeftDrawer({
         title: 'List of Stock Items',
-        subtitle: `${stockItems.length} items · Press Enter to select`,
+        subtitle: `${safeStockItems.length} items · Press Enter to select`,
         createLabel: '',
       });
       shell.setLeftDrawerOpen(true);
 
-      activeLookupHandle = renderFuzzySelectionList<AnkeStockItemRecord>(drawerBody, stockItems, {
+      activeLookupHandle = renderFuzzySelectionList<AnkeStockItemRecord>(drawerBody, safeStockItems, {
         overlayMode: 'inline',
         open: true,
         showSearchInput: false,
@@ -3084,6 +3083,12 @@ export async function openCreditOrDebitNoteScreen(
           }
           closeLeftDrawer();
           renderWorkspace();
+          const nextField =
+            line && line.enableQuantity && enableQuantityColumn
+              ? hostEl.querySelector<HTMLInputElement>(`[data-cdn-field="qty"][data-cdn-row-idx="${rowIdx}"]`)
+              : hostEl.querySelector<HTMLInputElement>(`[data-cdn-field="rate"][data-cdn-row-idx="${rowIdx}"]`);
+          nextField?.focus();
+          nextField?.select?.();
         },
         onClose: () => closeLeftDrawer(),
       }) as unknown as AnkeFuzzySelectionHandle<unknown>;
@@ -3173,6 +3178,21 @@ export async function openCreditOrDebitNoteScreen(
         }
         closeLeftDrawer();
         renderWorkspace();
+        if (kind === 'PARTY') {
+          hostEl.querySelector<HTMLInputElement>('#anke-cdn-orig-no')?.focus();
+        } else if (kind === 'TRADE_LEDGER') {
+          hostEl
+            .querySelector<HTMLInputElement>(
+              `[data-cdn-lookup="${draft.noteMode === 'ITEM_NOTE' ? 'ITEM' : 'SERVICE_LEDGER'}"][data-cdn-row-idx="0"]`
+            )
+            ?.focus();
+        } else if (kind === 'SERVICE_LEDGER') {
+          const rateEl = hostEl.querySelector<HTMLInputElement>(
+            `[data-cdn-field="rate"][data-cdn-row-idx="${rowIdx}"]`
+          );
+          rateEl?.focus();
+          rateEl?.select?.();
+        }
       },
       onAlter: (ledger) => {
         closeLeftDrawer();
@@ -3183,6 +3203,7 @@ export async function openCreditOrDebitNoteScreen(
           passphraseOrCompanyKey: options.passphraseOrCompanyKey,
           onSaved: (updated) => {
             ledgers = ledgers.map((l) => (l.id === updated.id ? updated : l));
+            if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { ledgers });
             renderWorkspace();
           },
           onClose: () => renderWorkspace(),
@@ -3205,6 +3226,7 @@ export async function openCreditOrDebitNoteScreen(
       skipCloudSync: options.skipCloudSync,
       onSaved: (created: AnkeLedgerMasterRecord) => {
         ledgers = [...ledgers, created];
+        if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { ledgers });
         if (captureKind === 'PARTY') {
           draft.partyLedgerId = created.id;
           draft.partyLedgerName = created.name;
@@ -3240,6 +3262,7 @@ export async function openCreditOrDebitNoteScreen(
       passphraseOrCompanyKey: options.passphraseOrCompanyKey,
       onSaved: (updated) => {
         ledgers = ledgers.map((l) => (l.id === updated.id ? updated : l));
+        if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { ledgers });
         renderWorkspace();
       },
       onClose: () => renderWorkspace(),
@@ -3274,6 +3297,13 @@ export async function openCreditOrDebitNoteScreen(
       vault,
       passphraseOrCompanyKey: options.passphraseOrCompanyKey,
     });
+    if (useWorkspaceCache) {
+      updateCachedCompanyWorkspace(companyId, {
+        fyKey,
+        vouchers: fyData.vouchers,
+        billReferences: fyData.billReferences,
+      });
+    }
     if (!options.voucherId) {
       const nextDate = getEffectiveVoucherDate(companyId, todayIso);
       const nextNo = await generateNextVoucherNumber(companyId, draft.noteType, nextDate, {
@@ -3287,6 +3317,7 @@ export async function openCreditOrDebitNoteScreen(
         seriesId: draft.seriesId,
       });
       renderWorkspace();
+      focusFirst();
     }
     return res;
   };
@@ -3323,6 +3354,11 @@ export async function openCreditOrDebitNoteScreen(
       );
     });
 
+    const targetUdfVoucher = draft.noteType === 'CREDIT_NOTE' ? 'SALES' : 'PURCHASE';
+    const hasActiveUdfs = udfDefs.some(
+      (def) => def.active && def.targetEntity === targetUdfVoucher
+    );
+
     hostEl.innerHTML = renderCreditOrDebitNoteHtml({
       draft,
       calc,
@@ -3337,14 +3373,15 @@ export async function openCreditOrDebitNoteScreen(
       activeRowIndex,
       enableQuantityColumn,
       isAlteration: Boolean(draft.id),
+      hasActiveUdfs,
     });
 
-    // Attach Dynamic UDF fields (Rule 61)
+    // Attach Dynamic UDF fields only when active definitions exist
     const udfHost = hostEl.querySelector<HTMLElement>('[data-cdn-udf-host="1"]');
-    if (udfHost) {
+    if (udfHost && hasActiveUdfs) {
       udfHandle = renderDynamicUdfFields(
         udfHost,
-        draft.noteType === 'CREDIT_NOTE' ? 'SALES' : 'PURCHASE',
+        targetUdfVoucher,
         draft.udfValues,
         (nextVals) => {
           draft.udfValues = nextVals;
@@ -3394,6 +3431,21 @@ export async function openCreditOrDebitNoteScreen(
         }
         activeLookupHandle?.setQuery(input.value);
       });
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+          if ((kind === 'ITEM' || kind === 'SERVICE_LEDGER') && rowIdx > 0 && !input.value.trim()) {
+            const hasPriorLine = draft.lines.some(
+              (l, i) => i < rowIdx && (l.itemId || l.ledgerId || l.rate > 0)
+            );
+            if (hasPriorLine) {
+              e.preventDefault();
+              e.stopPropagation();
+              closeLeftDrawer();
+              hostEl.querySelector<HTMLTextAreaElement>('#anke-cdn-narration')?.focus();
+            }
+          }
+        }
+      });
     });
 
     // Wire header field edits
@@ -3440,7 +3492,7 @@ export async function openCreditOrDebitNoteScreen(
         });
       });
 
-    // Wire line fields (with Rule 25 inline math evaluation)
+    // Wire line fields (with inline math evaluation & smooth Enter progression)
     hostEl
       .querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-cdn-field]')
       .forEach((el) => {
@@ -3449,6 +3501,39 @@ export async function openCreditOrDebitNoteScreen(
         el.addEventListener('focus', () => {
           closeLeftDrawer();
           if (rowIdx >= 0) activeRowIndex = rowIdx;
+        });
+        el.addEventListener('keydown', (ev) => {
+          const e = ev as KeyboardEvent;
+          if (e.key !== 'Enter' || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return;
+          const ln = draft.lines[rowIdx];
+          if (!ln) return;
+          if (field === 'qty') {
+            e.preventDefault();
+            e.stopPropagation();
+            const val = evaluateMathInput(el.value) ?? Number(el.value);
+            ln.qty = Number.isFinite(val) ? Math.max(0, roundToPaise(val)) : 0;
+            renderWorkspace();
+            const rateEl = hostEl.querySelector<HTMLInputElement>(
+              `[data-cdn-field="rate"][data-cdn-row-idx="${rowIdx}"]`
+            );
+            rateEl?.focus();
+            rateEl?.select?.();
+          } else if (field === 'rate') {
+            e.preventDefault();
+            e.stopPropagation();
+            const val = evaluateMathInput(el.value) ?? Number(el.value);
+            ln.rate = Number.isFinite(val) ? Math.max(0, roundToPaise(val)) : 0;
+            if (rowIdx === draft.lines.length - 1 && (ln.itemId || ln.ledgerId || ln.rate > 0)) {
+              draft.lines.push(createEmptyInvoiceLine(draft.lines.length));
+            }
+            const nextIdx = rowIdx + 1;
+            activeRowIndex = Math.min(nextIdx, draft.lines.length - 1);
+            renderWorkspace();
+            const nextLookup = hostEl.querySelector<HTMLInputElement>(
+              `[data-cdn-lookup][data-cdn-row-idx="${activeRowIndex}"]`
+            );
+            nextLookup?.focus();
+          }
         });
         el.addEventListener('change', () => {
           const ln = draft.lines[rowIdx];
@@ -3570,6 +3655,18 @@ export async function openCreditOrDebitNoteScreen(
   };
   mainEl.addEventListener('keydown', onSpecialShortcuts);
 
+  // Close floating picker whenever focus moves to a non-lookup field
+  const onFocusInGuard = (e: FocusEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    if (target.closest('.anke-left-drawer')) return;
+    if (target.hasAttribute('data-anke-lookup') || target.hasAttribute('data-cdn-lookup')) return;
+    if (activeLookupHandle) {
+      closeLeftDrawer();
+    }
+  };
+  mainEl.addEventListener('focusin', onFocusInGuard);
+
   const keyboard = attachUniversalAnkeKeyboard(mainEl, {
     companyId,
     screenName: noteType === 'CREDIT_NOTE' ? 'Alt+F6: Credit Note' : 'Alt+F5: Debit Note',
@@ -3585,6 +3682,18 @@ export async function openCreditOrDebitNoteScreen(
     },
     onSave: () => {
       void handleSave();
+    },
+    onEnterLastField: () => {
+      openInlineSaveConfirmPrompt({
+        title: `Accept ${draft.noteType === 'CREDIT_NOTE' ? 'Credit Note' : 'Debit Note'}?`,
+        message: `${draft.voucherNo || 'Note'} · ₹${formatInrAmount(getCurrentCalc().grandTotal)}`,
+        onConfirm: () => {
+          void handleSave();
+        },
+        onCancel: () => {
+          hostEl.querySelector<HTMLTextAreaElement>('#anke-cdn-narration')?.focus();
+        },
+      });
     },
     onCreateMaster: () => {
       handleQuickCreateAltC();
@@ -3621,9 +3730,17 @@ export async function openCreditOrDebitNoteScreen(
     getFyStart: () => fyInfo.fyStart,
   });
 
+  const focusFirst = () => {
+    const first =
+      hostEl.querySelector<HTMLInputElement>('#anke-cdn-date') ??
+      hostEl.querySelector<HTMLInputElement>('#anke-cdn-no') ??
+      hostEl.querySelector<HTMLInputElement>('#anke-cdn-party');
+    first?.focus();
+    first?.select?.();
+  };
+
   renderWorkspace();
-  // Deterministic first-input auto-focus (Rule 16)
-  hostEl.querySelector<HTMLInputElement>('#anke-cdn-party')?.focus();
+  focusFirst();
 
   return {
     shell,
@@ -3637,11 +3754,13 @@ export async function openCreditOrDebitNoteScreen(
     toggleNoteMode: toggleMode,
     duplicateCurrent,
     save: handleSave,
+    focusFirst,
     destroy: () => {
       unregisterGlobalNoteKeys();
       closeLeftDrawer();
       narrationHandle?.destroy();
       udfHandle?.destroy();
+      mainEl.removeEventListener('focusin', onFocusInGuard);
       mainEl.removeEventListener('keydown', onSpecialShortcuts);
       keyboard.destroy();
       shell.destroy();

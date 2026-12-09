@@ -1234,6 +1234,9 @@
                 <button type="button" role="menuitem" data-menubar-action="alter-company" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
                   <span>Alter Company</span><span class="font-mono text-[10px] text-[#666666]">Edit</span>
                 </button>
+                <button type="button" role="menuitem" data-menubar-action="f11-features" class="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#800000] hover:bg-[#F7F3EA] flex items-center justify-between cursor-pointer">
+                  <span>Company Features</span><span class="font-mono text-[10px]">F11</span>
+                </button>
                 <button type="button" role="menuitem" data-menubar-action="change-period" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
                   <span>Change Financial Period</span><span class="font-mono text-[10px] text-[#666666]">Alt+F2</span>
                 </button>
@@ -1262,36 +1265,36 @@
                 <span>Masters</span>
                 <span class="text-[10px] text-[#D4AF37]" aria-hidden="true">▾</span>
               </button>
-              <div data-menu-panel="masters" role="menu" class="hidden absolute right-0 sm:left-0 mt-1 w-64 bg-[#FFFFFF] text-[#333333] border border-[#DFD8C8] rounded-md py-1 z-50">
+              <div data-menu-panel="masters" role="menu" class="hidden absolute right-0 sm:left-0 mt-1 w-72 max-h-[75vh] overflow-y-auto bg-[#FFFFFF] text-[#333333] border border-[#DFD8C8] rounded-md py-1 z-50">
                 <button type="button" role="menuitem" data-menubar-action="open-masters-hub" class="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#800000] hover:bg-[#F7F3EA] flex items-center justify-between cursor-pointer">
                   <span>Masters Gateway Hub</span><span class="font-mono text-[10px]">C</span>
                 </button>
                 <div class="my-1 border-t border-[#DFD8C8]"></div>
+                <button type="button" role="menuitem" data-menubar-action="chart-of-accounts" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
+                  <span>Chart of Accounts (28 Groups)</span><span class="font-mono text-[10px] text-[#666666]">COA</span>
+                </button>
+                <button type="button" role="menuitem" data-menubar-action="ledgers" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
+                  <span>Ledgers Directory</span><span class="font-mono text-[10px] text-[#666666]">List</span>
+                </button>
                 <button type="button" role="menuitem" data-menubar-action="master-create-ledger" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
                   <span>Create Ledger</span><span class="font-mono text-[10px] text-[#666666]">Alt+C</span>
                 </button>
-                <button type="button" role="menuitem" data-menubar-action="master-create-group" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
-                  <span>Create Account Group</span><span class="font-mono text-[10px] text-[#666666]">New</span>
+                <div class="my-1 border-t border-[#DFD8C8]"></div>
+                <button type="button" role="menuitem" data-menubar-action="stock-items" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
+                  <span>Stock Items Directory</span><span class="font-mono text-[10px] text-[#666666]">Inv</span>
                 </button>
-                <button type="button" role="menuitem" data-menubar-action="master-alter-ledger" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
-                  <span>Alter Ledger</span><span class="font-mono text-[10px] text-[#666666]">Edit</span>
+                <button type="button" role="menuitem" data-menubar-action="godowns" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
+                  <span>Godowns / Warehouses</span><span class="font-mono text-[10px] text-[#666666]">Loc</span>
                 </button>
-                <button type="button" role="menuitem" data-menubar-action="master-alter-group" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
-                  <span>Alter Account Group</span><span class="font-mono text-[10px] text-[#666666]">Edit</span>
+                <button type="button" role="menuitem" data-menubar-action="price-lists" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
+                  <span>Price Lists &amp; Slab Rates</span><span class="font-mono text-[10px] text-[#666666]">Rate</span>
+                </button>
+                <button type="button" role="menuitem" data-menubar-action="bom-recipes" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
+                  <span>BOM Recipes &amp; Manufacturing</span><span class="font-mono text-[10px] text-[#666666]">BOM</span>
                 </button>
                 <div class="my-1 border-t border-[#DFD8C8]"></div>
-                <button type="button" role="menuitem" data-menubar-action="master-create-stock" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
-                  <span>Create Stock Item</span><span class="font-mono text-[10px] text-[#666666]">Alt+I</span>
-                </button>
-                <button type="button" role="menuitem" data-menubar-action="master-create-stock-group" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
-                  <span>Create Stock Group</span><span class="font-mono text-[10px] text-[#666666]">Inv</span>
-                </button>
-                <button type="button" role="menuitem" data-menubar-action="master-create-unit" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
-                  <span>Create Unit (UQC)</span><span class="font-mono text-[10px] text-[#666666]">UQC</span>
-                </button>
-                <div class="my-1 border-t border-[#DFD8C8]"></div>
-                <button type="button" role="menuitem" data-menubar-action="chart-of-accounts" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
-                  <span>Chart of Accounts</span><span class="font-mono text-[10px] text-[#666666]">Ctrl+H</span>
+                <button type="button" role="menuitem" data-menubar-action="numbering-costcenters-budgets" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer">
+                  <span>Numbering, Cost Centers &amp; Budgets</span><span class="font-mono text-[10px] text-[#666666]">Cfg</span>
                 </button>
               </div>
             </div>
@@ -1308,13 +1311,24 @@
                 <span>Vouchers</span>
                 <span class="text-[10px] text-[#D4AF37]" aria-hidden="true">▾</span>
               </button>
-              <div data-menu-panel="vouchers" role="menu" class="hidden absolute right-0 sm:left-0 mt-1 w-56 bg-[#FFFFFF] text-[#333333] border border-[#DFD8C8] rounded-md py-1 z-50">
+              <div data-menu-panel="vouchers" role="menu" class="hidden absolute right-0 sm:left-0 mt-1 w-64 max-h-[75vh] overflow-y-auto bg-[#FFFFFF] text-[#333333] border border-[#DFD8C8] rounded-md py-1 z-50">
                 <button type="button" role="menuitem" data-menubar-action="voucher-contra" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Contra</span><span class="font-mono text-[10px] text-[#666666]">F4</span></button>
                 <button type="button" role="menuitem" data-menubar-action="voucher-payment" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Payment</span><span class="font-mono text-[10px] text-[#666666]">F5</span></button>
                 <button type="button" role="menuitem" data-menubar-action="voucher-receipt" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Receipt</span><span class="font-mono text-[10px] text-[#666666]">F6</span></button>
                 <button type="button" role="menuitem" data-menubar-action="voucher-journal" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Journal</span><span class="font-mono text-[10px] text-[#666666]">F7</span></button>
                 <button type="button" role="menuitem" data-menubar-action="voucher-sales" class="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#800000] hover:bg-[#F7F3EA] flex items-center justify-between cursor-pointer"><span>Sales Invoice</span><span class="font-mono text-[10px]">F8</span></button>
                 <button type="button" role="menuitem" data-menubar-action="voucher-purchase" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Purchase</span><span class="font-mono text-[10px] text-[#666666]">F9</span></button>
+                <div class="my-1 border-t border-[#DFD8C8]"></div>
+                <button type="button" role="menuitem" data-menubar-action="voucher-credit-note" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Credit Note</span><span class="font-mono text-[10px] text-[#666666]">Alt+F6</span></button>
+                <button type="button" role="menuitem" data-menubar-action="voucher-debit-note" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Debit Note</span><span class="font-mono text-[10px] text-[#666666]">Alt+F5</span></button>
+                <button type="button" role="menuitem" data-menubar-action="voucher-stock-journal" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Stock Journal</span><span class="font-mono text-[10px] text-[#666666]">Alt+F7</span></button>
+                <button type="button" role="menuitem" data-menubar-action="voucher-physical-stock" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Physical Stock</span><span class="font-mono text-[10px] text-[#666666]">Alt+F10</span></button>
+                <div class="my-1 border-t border-[#DFD8C8]"></div>
+                <button type="button" role="menuitem" data-menubar-action="voucher-sales-order" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Sales Order</span><span class="font-mono text-[10px] text-[#666666]">Ctrl+F8</span></button>
+                <button type="button" role="menuitem" data-menubar-action="voucher-purchase-order" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Purchase Order</span><span class="font-mono text-[10px] text-[#666666]">Ctrl+F9</span></button>
+                <button type="button" role="menuitem" data-menubar-action="voucher-delivery-note" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Delivery Note</span><span class="font-mono text-[10px] text-[#666666]">Alt+F8</span></button>
+                <button type="button" role="menuitem" data-menubar-action="voucher-receipt-note" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Receipt Note</span><span class="font-mono text-[10px] text-[#666666]">Alt+F9</span></button>
+                <button type="button" role="menuitem" data-menubar-action="quotation-entry" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Quotation / Proforma</span><span class="font-mono text-[10px] text-[#666666]">Quote</span></button>
                 <div class="my-1 border-t border-[#DFD8C8]"></div>
                 <button type="button" role="menuitem" data-menubar-action="voucher-other" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Other Vouchers</span><span class="font-mono text-[10px] text-[#666666]">F10</span></button>
               </div>
@@ -1337,21 +1351,24 @@
                 <button type="button" role="menuitem" data-menubar-action="balance-sheet" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Balance Sheet</span><span class="font-mono text-[10px] text-[#666666]">B</span></button>
                 <button type="button" role="menuitem" data-menubar-action="profit-and-loss" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Profit &amp; Loss A/c</span><span class="font-mono text-[10px] text-[#666666]">P</span></button>
                 <button type="button" role="menuitem" data-menubar-action="trial-balance" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Trial Balance</span><span class="font-mono text-[10px] text-[#666666]">T</span></button>
-                <button type="button" role="menuitem" data-menubar-action="daybook" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Daybook</span><span class="font-mono text-[10px] text-[#666666]">D</span></button>
+                <button type="button" role="menuitem" data-menubar-action="ratio-analysis" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Ratio Analysis</span><span class="font-mono text-[10px] text-[#666666]">Health</span></button>
+
+                <div class="px-3.5 py-1 mt-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#800000] bg-[#F7F3EA]">Registers &amp; Orders</div>
+                <button type="button" role="menuitem" data-menubar-action="daybook" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Daybook / Bill History</span><span class="font-mono text-[10px] text-[#666666]">D</span></button>
+                <button type="button" role="menuitem" data-menubar-action="quotations" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Quotations Register</span><span class="font-mono text-[10px] text-[#666666]">Est</span></button>
+                <button type="button" role="menuitem" data-menubar-action="pending-orders" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Pending Orders</span><span class="font-mono text-[10px] text-[#666666]">SO/PO</span></button>
+                <button type="button" role="menuitem" data-menubar-action="pending-challans" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Pending Challans</span><span class="font-mono text-[10px] text-[#666666]">DC/GRN</span></button>
+
+                <div class="px-3.5 py-1 mt-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#800000] bg-[#F7F3EA]">Banking &amp; Cash Flow</div>
+                <button type="button" role="menuitem" data-menubar-action="bank-reconciliation" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Bank Reconciliation (BRS)</span><span class="font-mono text-[10px] text-[#666666]">BRS</span></button>
+                <button type="button" role="menuitem" data-menubar-action="cheque-register" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Cheque Register &amp; Printing</span><span class="font-mono text-[10px] text-[#666666]">CTS</span></button>
+                <button type="button" role="menuitem" data-menubar-action="cash-bank-book" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Cash &amp; Bank Book</span><span class="font-mono text-[10px] text-[#666666]">Cash</span></button>
 
                 <div class="px-3.5 py-1 mt-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#800000] bg-[#F7F3EA]">Statutory &amp; Taxation</div>
                 <button type="button" role="menuitem" data-menubar-action="gst-computation" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>GST Computation &amp; GSTR-1/3B</span><span class="font-mono text-[10px] text-[#666666]">G</span></button>
                 <button type="button" role="menuitem" data-menubar-action="eway-einvoice" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>E-Way Bill &amp; E-Invoice Hub</span><span class="font-mono text-[10px] text-[#666666]">Alt+W</span></button>
                 <button type="button" role="menuitem" data-menubar-action="tds-tcs" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>TDS / TCS Compliance Hub</span><span class="font-mono text-[10px] text-[#666666]">Alt+T</span></button>
-                <button type="button" role="menuitem" data-menubar-action="export-invoice" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Export &amp; Multi-Currency Hub</span><span class="font-mono text-[10px] text-[#666666]">Alt+E</span></button>
-
-                <div class="px-3.5 py-1 mt-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#800000] bg-[#F7F3EA]">Inventory, Banking &amp; Audit</div>
-                <button type="button" role="menuitem" data-menubar-action="stock-summary" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Stock Summary</span><span class="font-mono text-[10px] text-[#666666]">Alt+S</span></button>
-                <button type="button" role="menuitem" data-menubar-action="bills-receivable" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Bills Receivable</span><span class="font-mono text-[10px] text-[#666666]">Alt+R</span></button>
-                <button type="button" role="menuitem" data-menubar-action="bills-payable" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Bills Payable &amp; MSME 43B(h)</span><span class="font-mono text-[10px] text-[#666666]">Alt+B</span></button>
-                <button type="button" role="menuitem" data-menubar-action="bank-reconciliation" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Bank Reconciliation / Auto BRS</span><span class="font-mono text-[10px] text-[#666666]">Alt+Z</span></button>
-                <button type="button" role="menuitem" data-menubar-action="audit-trail" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Audit Trail &amp; Edit Log</span><span class="font-mono text-[10px] text-[#666666]">Alt+K</span></button>
-                <button type="button" role="menuitem" data-menubar-action="cost-centres" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Cost Centres</span><span class="font-mono text-[10px] text-[#666666]">Alt+O</span></button>
+                <button type="button" role="menuitem" data-menubar-action="audit-trail" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Audit Trail &amp; Edit Log</span><span class="font-mono text-[10px] text-[#666666]">Log</span></button>
               </div>
             </div>
 
@@ -1367,14 +1384,32 @@
                 <span>Utilities &amp; Vault</span>
                 <span class="text-[10px] text-[#D4AF37]" aria-hidden="true">▾</span>
               </button>
-              <div data-menu-panel="utilities" role="menu" class="hidden absolute right-0 mt-1 w-64 bg-[#FFFFFF] text-[#333333] border border-[#DFD8C8] rounded-md py-1 z-50">
-                <button type="button" id="anke-export-json-btn" role="menuitem" data-menubar-action="export-json" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Export JSON Backup</span><span class="font-mono text-[10px] text-[#666666]">.JSON</span></button>
-                <button type="button" id="anke-import-json-btn" role="menuitem" data-menubar-action="import-json" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Import JSON Backup</span><span class="font-mono text-[10px] text-[#666666]">Restore</span></button>
+              <div data-menu-panel="utilities" role="menu" class="hidden absolute right-0 mt-1 w-72 max-h-[75vh] overflow-y-auto bg-[#FFFFFF] text-[#333333] border border-[#DFD8C8] rounded-md py-1 z-50">
+                <button type="button" role="menuitem" data-menubar-action="security-roles-lock" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Security, Roles &amp; Period Lock</span><span class="font-mono text-[10px] text-[#666666]">RBAC</span></button>
+                <button type="button" role="menuitem" data-menubar-action="maker-checker" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Maker-Checker Approval Queue</span><span class="font-mono text-[10px] text-[#666666]">Queue</span></button>
+                <button type="button" role="menuitem" data-menubar-action="edit-log" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Tamper-Proof Edit Log</span><span class="font-mono text-[10px] text-[#666666]">Audit</span></button>
+                <div class="my-1 border-t border-[#DFD8C8]"></div>
+                <button type="button" role="menuitem" data-menubar-action="bulk-import" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Bulk CSV / Excel Import</span><span class="font-mono text-[10px] text-[#666666]">CSV</span></button>
+                <button type="button" role="menuitem" data-menubar-action="duplicate-ledger-merge" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Duplicate Ledger Merge</span><span class="font-mono text-[10px] text-[#666666]">Merge</span></button>
+                <button type="button" role="menuitem" data-menubar-action="backup-vault-manager" class="w-full text-left px-3.5 py-2 text-xs font-semibold text-[#800000] hover:bg-[#F7F3EA] flex items-center justify-between cursor-pointer"><span>Backup &amp; Vault Manager (.anke)</span><span class="font-mono text-[10px]">Vault</span></button>
+                <div class="my-1 border-t border-[#DFD8C8]"></div>
+                <button type="button" id="anke-export-json-btn" role="menuitem" data-menubar-action="export-json" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Export JSON Archive</span><span class="font-mono text-[10px] text-[#666666]">.JSON</span></button>
+                <button type="button" id="anke-import-json-btn" role="menuitem" data-menubar-action="import-json" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Import JSON Archive</span><span class="font-mono text-[10px] text-[#666666]">Restore</span></button>
                 <div class="my-1 border-t border-[#DFD8C8]"></div>
                 <button type="button" role="menuitem" data-menubar-action="invoice-studio" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Invoice Design Studio</span><span class="font-mono text-[10px] text-[#666666]">Alt+P</span></button>
                 <button type="button" role="menuitem" data-menubar-action="configure" class="w-full text-left px-3.5 py-2 text-xs hover:bg-[#F7F3EA] hover:text-[#800000] flex items-center justify-between cursor-pointer"><span>Configure Workspace</span><span class="font-mono text-[10px] text-[#666666]">F12</span></button>
               </div>
             </div>
+
+            <button
+              type="button"
+              data-bridge-route="GOTO_PALETTE"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#D4AF37]/60 bg-[#262626] hover:bg-[#800000] text-[11px] font-semibold text-[#FDFBF7] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title="Open Global Go-To Command Palette [Alt+G]"
+            >
+              <span>Go To</span>
+              <span class="font-mono text-[10px] text-[#D4AF37]">Alt+G</span>
+            </button>
 
             <!-- Minimal Google Drive Sync Status Pill (Local Only / Syncing... / Drive Synced ✓) -->
             <button
@@ -1411,11 +1446,11 @@
           </nav>
         </header>
 
-        <!-- 2. WORKSPACE SPLIT AREA: MAIN STAGE + 220px RIGHT SHORTCUT SIDEBAR -->
+        <!-- 2. WORKSPACE SPLIT AREA: FULL-WIDTH MAIN STAGE + 190px RIGHT SHORTCUT BAR -->
         <div id="anke-workspace-split" class="flex-1 flex min-h-0 overflow-hidden">
 
-          <!-- Main Stage (Warm Cream #FDFBF7 — 60% Negative Space) -->
-          <div id="anke-main-stage" class="flex-1 flex flex-col min-w-0 bg-[#FDFBF7] overflow-y-auto">
+          <!-- Main Stage (Warm Ivory #FDFBF7 — calc(100vw - 190px)) -->
+          <div id="anke-main-stage" class="flex-1 lg:w-[calc(100vw-190px)] flex flex-col min-w-0 bg-[#FDFBF7] overflow-y-auto">
 
             <!-- GATEWAY OF ANKE — SERENE, PRIVACY-FIRST CENTERED 3x2 MODULE WORKSPACE -->
             <div id="anke-modules-slot" class="flex-1 px-6 sm:px-10 py-8 sm:py-10 flex flex-col justify-center">
@@ -11330,11 +11365,11 @@
       </div> <!-- End #anke-submodules-host -->
           </div> <!-- End #anke-main-stage -->
 
-          <!-- SINGLE VERTICAL RIGHT-HAND TALLY SHORTCUT SIDEBAR (210px, #333333 Charcoal) -->
+          <!-- SINGLE VERTICAL RIGHT-HAND ANKE SHORTCUT SIDEBAR (190px, #333333 Charcoal) -->
           <aside
             id="anke-right-shortcut-sidebar"
-            aria-label="Tally Keyboard Shortcut Sidebar"
-            class="hidden lg:flex w-[210px] shrink-0 bg-[#333333] text-[#FDFBF7] border-l border-[#262626] flex-col p-3 overflow-y-auto"
+            aria-label="Anke Cloud OS Keyboard Shortcut Sidebar"
+            class="hidden lg:flex w-[190px] shrink-0 bg-[#333333] text-[#FDFBF7] border-l border-[#262626] flex-col p-2.5 overflow-y-auto"
           >
             <div class="text-[10px] font-mono font-bold uppercase tracking-widest text-[#D4AF37] pb-2 mb-2 border-b border-[#4A4A4A] flex items-center justify-between">
               <span>SHORTCUTS</span>
@@ -11345,6 +11380,11 @@
               <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F2">
                 <span class="shortcut-key-token text-[#D4AF37] font-bold">F2</span>
                 <span id="sidebar-label-date" class="font-sans text-xs">Date</span>
+              </button>
+
+              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-action="change-period">
+                <span class="shortcut-key-token text-[#D4AF37] font-bold">Alt+F2</span>
+                <span class="font-sans text-xs">Period</span>
               </button>
 
               <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F3">
@@ -11390,6 +11430,16 @@
               </button>
 
               <div class="h-px bg-[#4A4A4A] my-2"></div>
+
+              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F11" data-action="f11-features">
+                <span class="shortcut-key-token text-[#D4AF37] font-bold">F11</span>
+                <span class="font-sans text-xs">Features</span>
+              </button>
+
+              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-bridge-route="GOTO_PALETTE">
+                <span class="shortcut-key-token text-[#D4AF37] font-bold">Alt+G</span>
+                <span class="font-sans text-xs">Go To</span>
+              </button>
 
               <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-action="quick-master">
                 <span class="shortcut-key-token text-[#D4AF37] font-bold">Alt+C</span>
@@ -11525,45 +11575,63 @@
             <button type="button" data-hub-dispatch="balance-sheet" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Balance Sheet</span><span class="font-mono text-[#800000]">B</span></button>
             <button type="button" data-hub-dispatch="profit-and-loss" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Profit &amp; Loss A/c</span><span class="font-mono text-[#800000]">P</span></button>
             <button type="button" data-hub-dispatch="trial-balance" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Trial Balance</span><span class="font-mono text-[#800000]">T</span></button>
-            <button type="button" data-hub-dispatch="daybook" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Daybook Register</span><span class="font-mono text-[#800000]">D</span></button>
-            <button type="button" data-hub-dispatch="stock-summary" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Stock Summary &amp; Valuation</span><span class="font-mono text-[#800000]">Alt+S</span></button>
-            <button type="button" data-hub-dispatch="bills-receivable" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Bills Receivable</span><span class="font-mono text-[#800000]">Alt+R</span></button>
-            <button type="button" data-hub-dispatch="bills-payable" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Bills Payable &amp; MSME 43B(h)</span><span class="font-mono text-[#800000]">Alt+B</span></button>
-            <button type="button" data-hub-dispatch="bank-reconciliation" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Bank Reconciliation (Auto BRS)</span><span class="font-mono text-[#800000]">Alt+Z</span></button>
-            <button type="button" data-hub-dispatch="audit-trail" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Audit Trail &amp; Edit Log</span><span class="font-mono text-[#800000]">Alt+K</span></button>
-            <button type="button" data-hub-dispatch="cost-centres" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Cost Centres &amp; Segment P&amp;L</span><span class="font-mono text-[#800000]">Alt+O</span></button>
+            <button type="button" data-hub-dispatch="ratio-analysis" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Ratio Analysis &amp; Health</span><span class="font-mono text-[#800000]">Ratio</span></button>
+            <button type="button" data-hub-dispatch="daybook" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Daybook / Bill History</span><span class="font-mono text-[#800000]">D</span></button>
+            <button type="button" data-hub-dispatch="quotations" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Quotations Register</span><span class="font-mono text-[#800000]">Est</span></button>
+            <button type="button" data-hub-dispatch="pending-orders" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Pending Orders (SO / PO)</span><span class="font-mono text-[#800000]">Ord</span></button>
+            <button type="button" data-hub-dispatch="pending-challans" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Pending Challans (DC / GRN)</span><span class="font-mono text-[#800000]">Chl</span></button>
+            <button type="button" data-hub-dispatch="bank-reconciliation" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Bank Reconciliation (BRS)</span><span class="font-mono text-[#800000]">BRS</span></button>
+            <button type="button" data-hub-dispatch="cheque-register" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Cheque Register &amp; CTS Print</span><span class="font-mono text-[#800000]">CTS</span></button>
+            <button type="button" data-hub-dispatch="cash-bank-book" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Cash &amp; Bank Book / Cash Flow</span><span class="font-mono text-[#800000]">Cash</span></button>
+            <button type="button" data-hub-dispatch="audit-trail" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Audit Trail &amp; Edit Log</span><span class="font-mono text-[#800000]">Log</span></button>
+            <button type="button" data-hub-dispatch="cost-centres" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Numbering, Cost Centers &amp; Budgets</span><span class="font-mono text-[#800000]">Bud</span></button>
             <button type="button" data-hub-dispatch="gst-computation" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">GST Computation (GSTR-1/3B)</span><span class="font-mono text-[#800000]">G</span></button>
-            <button type="button" data-hub-dispatch="chart-of-accounts" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Chart of Accounts</span><span class="font-mono text-[#800000]">H</span></button>
           </div>
         </div>
       </div>
 
       <!-- Hub Modal B: Masters (Create & Alter) -->
       <div id="anke-masters-hub-modal" class="hidden fixed inset-0 z-50 bg-[#1F1F1F]/65 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="masters-hub-title">
-        <div class="bg-[#FDFBF7] border border-[#DFD8C8] border-t-4 border-t-[#800000] rounded-lg max-w-lg w-full overflow-hidden">
+        <div class="bg-[#FDFBF7] border border-[#DFD8C8] border-t-4 border-t-[#800000] rounded-lg max-w-2xl w-full overflow-hidden">
           <div class="bg-[#333333] text-[#FDFBF7] px-5 py-3.5 flex items-center justify-between">
             <div>
               <span class="text-[10px] font-mono uppercase tracking-widest text-[#D4AF37] block">MASTERS HUB</span>
-              <h3 id="masters-hub-title" class="text-sm font-bold">Create &amp; Alter Accounting Masters</h3>
+              <h3 id="masters-hub-title" class="text-sm font-bold">Create, Alter &amp; Manage Accounting Masters</h3>
             </div>
             <button type="button" data-close-hub="anke-masters-hub-modal" class="text-[#FDFBF7] hover:text-[#D4AF37] text-sm cursor-pointer px-2 py-1" aria-label="Close Masters hub">✕</button>
           </div>
-          <div class="p-5 space-y-2.5 text-xs">
-            <button type="button" data-hub-dispatch="master-create-ledger" class="w-full p-3.5 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
-              <div><span class="font-bold text-[#333333] block">Create / Alter Ledger</span><span class="text-[#5C5852]">Debtors, Creditors, Bank, GST &amp; Expense Heads</span></div>
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[70vh] overflow-y-auto text-xs">
+            <button type="button" data-hub-dispatch="chart-of-accounts" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Chart of Accounts</span><span class="text-[#5C5852]">28-Group Accounting Hierarchy</span></div>
+              <span class="font-mono font-bold text-[#800000]">COA</span>
+            </button>
+            <button type="button" data-hub-dispatch="ledgers" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Ledgers Directory</span><span class="text-[#5C5852]">Debtors, Creditors, Bank, GST &amp; Expense</span></div>
               <span class="font-mono font-bold text-[#800000]">Alt+C</span>
             </button>
-            <button type="button" data-hub-dispatch="master-create-stock" class="w-full p-3.5 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
-              <div><span class="font-bold text-[#333333] block">Stock Items, Units &amp; Godowns</span><span class="text-[#5C5852]">HSN Codes, GST Slabs, Reorder Levels</span></div>
-              <span class="font-mono font-bold text-[#800000]">Alt+I</span>
+            <button type="button" data-hub-dispatch="stock-items" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Stock Items Directory</span><span class="text-[#5C5852]">HSN, GST Slabs, Units &amp; Reorder Levels</span></div>
+              <span class="font-mono font-bold text-[#800000]">Inv</span>
             </button>
-            <button type="button" data-hub-dispatch="chart-of-accounts" class="w-full p-3.5 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
-              <div><span class="font-bold text-[#333333] block">Chart of Accounts</span><span class="text-[#5C5852]">Complete Double-Entry Ledger Tree</span></div>
-              <span class="font-mono font-bold text-[#800000]">H</span>
+            <button type="button" data-hub-dispatch="godowns" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Godowns / Warehouses</span><span class="text-[#5C5852]">Multi-Location Stock Tracking</span></div>
+              <span class="font-mono font-bold text-[#800000]">Loc</span>
             </button>
-            <button type="button" data-hub-dispatch="master-alter" class="w-full p-3.5 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
-              <div><span class="font-bold text-[#333333] block">Alter Company Profile</span><span class="text-[#5C5852]">GSTIN, Bank Details, Statutory Profile</span></div>
-              <span class="font-mono font-bold text-[#800000]">F3</span>
+            <button type="button" data-hub-dispatch="price-lists" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Price Lists &amp; Slabs</span><span class="text-[#5C5852]">Party Tiers &amp; Quantity Discounts</span></div>
+              <span class="font-mono font-bold text-[#800000]">Rate</span>
+            </button>
+            <button type="button" data-hub-dispatch="bom-recipes" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">BOM &amp; Manufacturing</span><span class="text-[#5C5852]">Multi-Component Production Costing</span></div>
+              <span class="font-mono font-bold text-[#800000]">BOM</span>
+            </button>
+            <button type="button" data-hub-dispatch="numbering-costcenters-budgets" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Numbering, Cost Centers &amp; Budgets</span><span class="text-[#5C5852]">Custom Series &amp; Variance Controls</span></div>
+              <span class="font-mono font-bold text-[#800000]">Cfg</span>
+            </button>
+            <button type="button" data-hub-dispatch="f11-features" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Company Features (F11)</span><span class="text-[#5C5852]">GST, Inventory, Bill-Wise &amp; Valuation</span></div>
+              <span class="font-mono font-bold text-[#800000]">F11</span>
             </button>
           </div>
         </div>
@@ -11600,23 +11668,47 @@
         </div>
       </div>
 
-      <!-- Hub Modal D: Invoice Studio & Vault -->
+      <!-- Hub Modal D: Security, Utilities & Encrypted Vault -->
       <div id="anke-studio-vault-modal" class="hidden fixed inset-0 z-50 bg-[#1F1F1F]/65 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="studio-vault-title">
-        <div class="bg-[#FDFBF7] border border-[#DFD8C8] border-t-4 border-t-[#800000] rounded-lg max-w-lg w-full overflow-hidden">
+        <div class="bg-[#FDFBF7] border border-[#DFD8C8] border-t-4 border-t-[#800000] rounded-lg max-w-2xl w-full overflow-hidden">
           <div class="bg-[#333333] text-[#FDFBF7] px-5 py-3.5 flex items-center justify-between">
             <div>
-              <span class="text-[10px] font-mono uppercase tracking-widest text-[#D4AF37] block">PRINT STUDIO &amp; BACKUP VAULT</span>
-              <h3 id="studio-vault-title" class="text-sm font-bold">Invoice Templates &amp; Cloud Synchronization</h3>
+              <span class="text-[10px] font-mono uppercase tracking-widest text-[#D4AF37] block">SECURITY, UTILITIES &amp; ENCRYPTED VAULT</span>
+              <h3 id="studio-vault-title" class="text-sm font-bold">Vault Backups, Roles, Bulk Import &amp; Print Studio</h3>
             </div>
             <button type="button" data-close-hub="anke-studio-vault-modal" class="text-[#FDFBF7] hover:text-[#D4AF37] text-sm cursor-pointer px-2 py-1" aria-label="Close Studio and Vault hub">✕</button>
           </div>
-          <div class="p-5 space-y-2.5 text-xs">
-            <button type="button" data-hub-dispatch="print-studio" class="w-full p-3.5 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
-              <div><span class="font-bold text-[#333333] block">50+ Invoice Print Studio</span><span class="text-[#5C5852]">300 DPI Thermal, A4 &amp; Traditional Templates</span></div>
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[70vh] overflow-y-auto text-xs">
+            <button type="button" data-hub-dispatch="backup-vault-manager" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Backup &amp; Vault Manager</span><span class="text-[#5C5852]">Encrypted .anke Snapshots &amp; Restore</span></div>
+              <span class="font-mono font-bold text-[#800000]">Vault</span>
+            </button>
+            <button type="button" data-hub-dispatch="security-roles-lock" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Security, Roles &amp; Period Lock</span><span class="text-[#5C5852]">RBAC, Owner PIN &amp; GST Lock Date</span></div>
+              <span class="font-mono font-bold text-[#800000]">RBAC</span>
+            </button>
+            <button type="button" data-hub-dispatch="maker-checker" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Maker-Checker Approval Queue</span><span class="text-[#5C5852]">Review &amp; Approve Pending Entries</span></div>
+              <span class="font-mono font-bold text-[#800000]">Queue</span>
+            </button>
+            <button type="button" data-hub-dispatch="edit-log" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Tamper-Proof Edit Log</span><span class="text-[#5C5852]">Before/After Diff Audit Trail</span></div>
+              <span class="font-mono font-bold text-[#800000]">Audit</span>
+            </button>
+            <button type="button" data-hub-dispatch="bulk-import" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Bulk CSV / Excel Import</span><span class="text-[#5C5852]">Validated Master Migration Wizard</span></div>
+              <span class="font-mono font-bold text-[#800000]">CSV</span>
+            </button>
+            <button type="button" data-hub-dispatch="duplicate-ledger-merge" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Duplicate Ledger Merge</span><span class="text-[#5C5852]">Atomic Re-Pointing &amp; Deduplication</span></div>
+              <span class="font-mono font-bold text-[#800000]">Merge</span>
+            </button>
+            <button type="button" data-hub-dispatch="print-studio" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Invoice Print Studio</span><span class="text-[#5C5852]">A4, A5 &amp; Thermal Receipt Layouts</span></div>
               <span class="font-mono font-bold text-[#800000]">Alt+P</span>
             </button>
-            <button type="button" data-hub-dispatch="export-json" class="w-full p-3.5 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
-              <div><span class="font-bold text-[#333333] block">Export Offline JSON Archive</span><span class="text-[#5C5852]">Download complete local company ledger backup</span></div>
+            <button type="button" data-hub-dispatch="export-json" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer">
+              <div><span class="font-bold text-[#333333] block">Export Offline JSON Archive</span><span class="text-[#5C5852]">Download local company snapshot</span></div>
               <span class="font-mono font-bold text-[#800000]">.JSON</span>
             </button>
           </div>
@@ -11625,18 +11717,25 @@
 
       <!-- Hub Modal E: F10 Other Vouchers -->
       <div id="anke-other-vouchers-modal" class="hidden fixed inset-0 z-50 bg-[#1F1F1F]/65 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="other-vouchers-title">
-        <div class="bg-[#FDFBF7] border border-[#DFD8C8] border-t-4 border-t-[#800000] rounded-lg max-w-md w-full overflow-hidden">
+        <div class="bg-[#FDFBF7] border border-[#DFD8C8] border-t-4 border-t-[#800000] rounded-lg max-w-lg w-full overflow-hidden">
           <div class="bg-[#333333] text-[#FDFBF7] px-5 py-3.5 flex items-center justify-between">
             <div>
               <span class="text-[10px] font-mono uppercase tracking-widest text-[#D4AF37] block">[F10] OTHER VOUCHERS</span>
-              <h3 id="other-vouchers-title" class="text-sm font-bold">Select Voucher Mode or Specialized Entry</h3>
+              <h3 id="other-vouchers-title" class="text-sm font-bold">Notes, Orders, Challans &amp; Inventory Vouchers</h3>
             </div>
             <button type="button" data-close-hub="anke-other-vouchers-modal" class="text-[#FDFBF7] hover:text-[#D4AF37] text-sm cursor-pointer px-2 py-1" aria-label="Close Other Vouchers modal">✕</button>
           </div>
-          <div class="p-5 space-y-2 text-xs">
-            <button type="button" data-hub-dispatch="voucher-change-mode" class="w-full p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Change Voucher Mode (Item / Accounting / Dr-Cr)</span><span class="font-mono text-[#800000]">Ctrl+H</span></button>
-            <button type="button" data-hub-dispatch="export-invoice" class="w-full p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Export Invoice (Multi-Currency)</span><span class="font-mono text-[#800000]">Alt+E</span></button>
-            <button type="button" data-hub-dispatch="eway-einvoice" class="w-full p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">E-Way Bill / E-Invoice Generation</span><span class="font-mono text-[#800000]">Alt+W</span></button>
+          <div class="p-5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+            <button type="button" data-hub-dispatch="credit-note" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Credit Note</span><span class="font-mono text-[#800000]">Alt+F6</span></button>
+            <button type="button" data-hub-dispatch="debit-note" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Debit Note</span><span class="font-mono text-[#800000]">Alt+F5</span></button>
+            <button type="button" data-hub-dispatch="stock-journal" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Stock Journal</span><span class="font-mono text-[#800000]">Alt+F7</span></button>
+            <button type="button" data-hub-dispatch="physical-stock" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Physical Stock</span><span class="font-mono text-[#800000]">Alt+F10</span></button>
+            <button type="button" data-hub-dispatch="sales-order" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Sales Order</span><span class="font-mono text-[#800000]">Ctrl+F8</span></button>
+            <button type="button" data-hub-dispatch="purchase-order" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Purchase Order</span><span class="font-mono text-[#800000]">Ctrl+F9</span></button>
+            <button type="button" data-hub-dispatch="delivery-note" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Delivery Note</span><span class="font-mono text-[#800000]">Alt+F8</span></button>
+            <button type="button" data-hub-dispatch="receipt-note" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Receipt Note</span><span class="font-mono text-[#800000]">Alt+F9</span></button>
+            <button type="button" data-hub-dispatch="quotation-entry" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Quotation / Estimate</span><span class="font-mono text-[#800000]">Quote</span></button>
+            <button type="button" data-hub-dispatch="manufacturing-journal" class="p-3 rounded bg-[#FFFFFF] hover:bg-[#F7F3EA] border border-[#DFD8C8] hover:border-[#800000] text-left flex items-center justify-between cursor-pointer"><span class="font-semibold text-[#333333]">Manufacturing Journal</span><span class="font-mono text-[#800000]">BOM</span></button>
           </div>
         </div>
       </div>
@@ -55234,6 +55333,7 @@ exit /b 0
         }
       })();
     </script>
+    <script type="module" src="/src/core/legacy-bridge.ts"></script>
     <script type="module" src="/src/modules/sales-voucher-screen.ts"></script>
 </body>
 </html>

@@ -15,7 +15,12 @@ if (typeof module.registerHooks === 'function') {
 }
 
 const { AnkeVaultEngine } = await import('../core/anke-vault-engine');
-const { AnkeAccountingEngine } = await import('../core/anke-accounting-engine');
+const {
+  AnkeAccountingEngine,
+  getCachedCompanyWorkspace,
+  invalidateCompanyWorkspaceCache,
+  updateCachedCompanyWorkspace,
+} = await import('../core/anke-accounting-engine');
 const { initializeDefaultChartOfAccounts } = await import('./chart-of-accounts');
 const { saveLedgerMaster, loadAllLedgers } = await import('./ledger-master');
 const {
@@ -528,3 +533,77 @@ test('Rule 91 XSS Sanitization: HTML renderer escapes malicious narration, vouch
   assert.equal(html.includes('<svg onload'), false);
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
 });
+
+test('UI & Voucher Overhaul: F7 Journal uses 4-column Double-Entry table with tfoot totals, F4-F6 hide clutter & rule numbers, and workspace cache works', async () => {
+  const vault = new AnkeVaultEngine();
+  const companyId = 'CMP_AV_08';
+  const { groups, ledgers, cash, rent } = await seedCompanyLedgers(vault, companyId);
+
+  // 1) F7 Journal renders true 4-column Double-Entry table (Dr/Cr, Particulars, Debit, Credit) + tfoot totals
+  const jvDraft = createInitialAccountingVoucherDraft('F7_JOURNAL', '2026-04-25', 'JV-001');
+  jvDraft.lines[0].side = 'Dr';
+  jvDraft.lines[0].ledgerId = rent.id;
+  jvDraft.lines[0].ledgerName = rent.name;
+  jvDraft.lines[0].amount = 15000;
+  jvDraft.lines[1].side = 'Cr';
+  jvDraft.lines[1].ledgerId = cash.id;
+  jvDraft.lines[1].ledgerName = cash.name;
+  jvDraft.lines[1].amount = 15000;
+
+  const jvHtml = renderAccountingVoucherHtml({
+    draft: jvDraft,
+    ledgers,
+    groups,
+    existingVouchers: [],
+    activeRowIndex: 0,
+    costCentersEnabled: false,
+    udfDefinitions: [],
+  });
+
+  assert.ok(jvHtml.includes('Dr / Cr</th>'));
+  assert.ok(jvHtml.includes('Particulars</th>'));
+  assert.ok(jvHtml.includes('Debit (₹)'));
+  assert.ok(jvHtml.includes('Credit (₹)'));
+  assert.ok(jvHtml.includes('<tfoot>'));
+  assert.ok(jvHtml.includes('data-anke-lookup="1"'));
+  assert.ok(jvHtml.includes('data-anke-enter-submit="1"'));
+  assert.equal(/Rule \d+/i.test(jvHtml), false, 'No developer rule numbers in Journal HTML');
+  assert.equal(jvHtml.includes('Custom Voucher Fields'), false, 'Empty UDF box must be hidden');
+
+  // 2) F4 Contra defaults to clean Single-Entry without Cash Denomination panel unless revealed
+  const contraDraft = createInitialAccountingVoucherDraft('F4_CONTRA', '2026-04-25', 'CNT-001');
+  contraDraft.accountLedgerId = cash.id;
+  contraDraft.accountLedgerName = cash.name;
+
+  const contraHtml = renderAccountingVoucherHtml({
+    draft: contraDraft,
+    ledgers,
+    groups,
+    existingVouchers: [],
+    activeRowIndex: 0,
+    costCentersEnabled: false,
+    udfDefinitions: [],
+  });
+
+  assert.ok(contraHtml.includes('Particulars</th>'));
+  assert.ok(contraHtml.includes('Amount (₹)'));
+  assert.equal(contraHtml.includes('Banking Instrument &amp; Cash Denomination'), false);
+  assert.equal(/Rule \d+/i.test(contraHtml), false, 'No developer rule numbers in Contra HTML');
+
+  // 3) In-memory workspace cache round-trips and invalidates cleanly
+  invalidateCompanyWorkspaceCache(companyId);
+  assert.equal(getCachedCompanyWorkspace(companyId), null);
+  updateCachedCompanyWorkspace(companyId, {
+    groups,
+    ledgers,
+    fyKey: '2026-27',
+    vouchers: [],
+  });
+  const cached = getCachedCompanyWorkspace(companyId);
+  assert.ok(cached !== null);
+  assert.equal(cached?.ledgers?.length, ledgers.length);
+  assert.ok(cached?.vouchersByFy.get('2026_27'));
+  invalidateCompanyWorkspaceCache(companyId);
+  assert.equal(getCachedCompanyWorkspace(companyId), null);
+});
+

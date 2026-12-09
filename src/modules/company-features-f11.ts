@@ -1074,39 +1074,32 @@ export function openF11CompanyFeatures(
     container,
     screenBadge: 'F11: Features',
     screenTitle: 'Company Features',
-    sidebarSections: [
-      {
-        title: 'F11 Configuration',
-        items: [
-          {
-            id: 'f11-accounting',
-            label: 'Accounting & Operations',
-            shortcut: '1',
-            active: true,
-            onClick: () => jumpToSection('f11-sec-accounting', 'enableBillWiseDetails'),
-          },
-          {
-            id: 'f11-inventory',
-            label: 'Inventory & Valuation',
-            shortcut: '2',
-            onClick: () => jumpToSection('f11-sec-inventory', 'enableMultiGodown'),
-          },
-          {
-            id: 'f11-statutory',
-            label: 'Taxation & Statutory',
-            shortcut: '3',
-            onClick: () => jumpToSection('f11-sec-statutory', 'enableGST'),
-          },
-          {
-            id: 'f11-governance',
-            label: 'Security & Audit Governance',
-            shortcut: '4',
-            onClick: () => jumpToSection('f11-sec-governance', 'enableMakerChecker'),
-          },
-        ],
-      },
-    ],
+    sidebarSections: [],
     topbarShortcuts: [
+      {
+        id: 'f11-jump-acc',
+        shortcut: '1',
+        label: 'Accounting',
+        onClick: () => jumpToSection('f11-sec-accounting', 'enableBillWiseDetails'),
+      },
+      {
+        id: 'f11-jump-inv',
+        shortcut: '2',
+        label: 'Inventory',
+        onClick: () => jumpToSection('f11-sec-inventory', 'enableMultiGodown'),
+      },
+      {
+        id: 'f11-jump-tax',
+        shortcut: '3',
+        label: 'Taxation',
+        onClick: () => jumpToSection('f11-sec-statutory', 'enableGST'),
+      },
+      {
+        id: 'f11-jump-sec',
+        shortcut: '4',
+        label: 'Governance',
+        onClick: () => jumpToSection('f11-sec-governance', 'enableMakerChecker'),
+      },
       {
         id: 'f11-save',
         label: 'Accept & Save',

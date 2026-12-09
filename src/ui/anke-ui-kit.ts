@@ -686,6 +686,95 @@ export function showToast(
   }, safeDuration);
 }
 
+export interface AnkeSavePromptOptions {
+  title?: string;
+  message?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  onConfirm: () => void;
+  onCancel?: () => void;
+}
+
+/**
+ * Keyboard-first inline Accept? [Yes (Enter) / No (Esc)] save confirmation prompt.
+ * Never uses browser window.confirm() (Rule 26).
+ */
+export function openInlineSaveConfirmPrompt(options: AnkeSavePromptOptions): { close: () => void } {
+  if (typeof document === 'undefined' || !document.body) {
+    options.onConfirm();
+    return { close: () => {} };
+  }
+
+  document.querySelectorAll('.anke-save-prompt-backdrop').forEach((el) => el.remove());
+
+  const prevFocused = document.activeElement as HTMLElement | null;
+  const backdrop = document.createElement('div');
+  backdrop.className = 'anke-save-prompt-backdrop anke-no-print';
+  backdrop.setAttribute('role', 'dialog');
+  backdrop.setAttribute('aria-modal', 'true');
+  backdrop.innerHTML = `
+    <div class="anke-save-prompt">
+      <div class="anke-save-prompt-head">
+        <span>${escapeAnkeHtml(options.title || 'Accept Voucher?')}</span>
+        <span style="font-size: 10px; color: #D4AF37;">Enter = Yes · Esc = No</span>
+      </div>
+      <div class="anke-save-prompt-body">
+        ${escapeAnkeHtml(options.message || 'Save this voucher to the encrypted company vault?')}
+      </div>
+      <div class="anke-save-prompt-actions">
+        <button type="button" class="anke-btn" data-save-prompt-no="1">${escapeAnkeHtml(options.cancelLabel || 'No (Esc)')}</button>
+        <button type="button" class="anke-btn anke-btn-primary" data-save-prompt-yes="1">${escapeAnkeHtml(options.confirmLabel || 'Yes, Save (Enter)')}</button>
+      </div>
+    </div>
+  `;
+
+  let closed = false;
+  const cleanup = (restoreFocus: boolean) => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKey, true);
+    backdrop.remove();
+    if (restoreFocus && prevFocused && typeof prevFocused.focus === 'function') {
+      prevFocused.focus();
+    }
+  };
+
+  const confirm = () => {
+    cleanup(false);
+    options.onConfirm();
+  };
+
+  const cancel = () => {
+    cleanup(true);
+    options.onCancel?.();
+  };
+
+  const onKey = (ev: KeyboardEvent) => {
+    const k = ev.key.toLowerCase();
+    if (ev.key === 'Enter' || k === 'y') {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      confirm();
+    } else if (ev.key === 'Escape' || k === 'n') {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      cancel();
+    }
+  };
+
+  backdrop.querySelector('[data-save-prompt-yes="1"]')?.addEventListener('click', confirm);
+  backdrop.querySelector('[data-save-prompt-no="1"]')?.addEventListener('click', cancel);
+  backdrop.addEventListener('click', (ev) => {
+    if (ev.target === backdrop) cancel();
+  });
+
+  document.body.appendChild(backdrop);
+  document.addEventListener('keydown', onKey, true);
+  backdrop.querySelector<HTMLButtonElement>('[data-save-prompt-yes="1"]')?.focus();
+
+  return { close: () => cleanup(false) };
+}
+
 // ============================================================================
 // 4. Unified Workspace Shell Renderer (Rule 1 & Rule 2)
 // ============================================================================
@@ -1509,7 +1598,12 @@ export function attachUniversalAnkeKeyboard(
 
     // 6. Enter -> Select drawer highlight, evaluate math/date, drill-down, or advance focus
     if (key === 'Enter' && !isMod && !e.altKey && !e.shiftKey) {
-      if (activeEl instanceof HTMLTextAreaElement) return;
+      if (
+        activeEl instanceof HTMLTextAreaElement &&
+        !activeEl.hasAttribute('data-anke-enter-submit')
+      ) {
+        return;
+      }
 
       e.preventDefault();
       e.stopPropagation();
@@ -1521,6 +1615,11 @@ export function attachUniversalAnkeKeyboard(
       applyInlineEvaluators(activeEl, handlers);
 
       if (activeEl.hasAttribute('data-anke-drill') && handlers.onDrillDown?.(activeEl)) {
+        return;
+      }
+
+      if (activeEl.hasAttribute('data-anke-enter-submit')) {
+        handlers.onEnterLastField?.(activeEl);
         return;
       }
 
@@ -1547,6 +1646,7 @@ export function attachUniversalAnkeKeyboard(
 // ============================================================================
 
 export const DEFAULT_ANKE_GOTO_ITEMS: readonly AnkeGoToItem[] = [
+  // Core Vouchers & Orders
   {
     id: 'create-voucher',
     label: 'Create Voucher',
@@ -1554,8 +1654,202 @@ export const DEFAULT_ANKE_GOTO_ITEMS: readonly AnkeGoToItem[] = [
     shortcut: 'F4–F9',
     description: 'Open voucher entry workspace (Sales, Purchase, Payment, Receipt, Contra, Journal)',
     keywords: 'voucher sales purchase payment receipt contra journal invoice entry create',
-    route: 'voucher-entry',
+    route: 'sales',
   },
+  {
+    id: 'voucher-contra',
+    label: 'Contra Voucher',
+    category: 'Vouchers',
+    shortcut: 'F4',
+    description: 'Cash deposit, withdrawal, and inter-bank fund transfers with denomination slip',
+    keywords: 'f4 contra cash bank deposit withdrawal transfer',
+    route: 'contra',
+  },
+  {
+    id: 'voucher-payment',
+    label: 'Payment Voucher',
+    category: 'Vouchers',
+    shortcut: 'F5',
+    description: 'Single/double-entry supplier, expense, and cheque/NEFT/UPI payments',
+    keywords: 'f5 payment pay vendor supplier expense cheque neft upi',
+    route: 'payment',
+  },
+  {
+    id: 'voucher-receipt',
+    label: 'Receipt Voucher',
+    category: 'Vouchers',
+    shortcut: 'F6',
+    description: 'Customer collections with bill-by-bill allocation and 269ST check',
+    keywords: 'f6 receipt receive customer collection cash bank',
+    route: 'receipt',
+  },
+  {
+    id: 'voucher-journal',
+    label: 'Journal Voucher',
+    category: 'Vouchers',
+    shortcut: 'F7',
+    description: 'Double-entry adjustment, depreciation, accrual, and statutory journals',
+    keywords: 'f7 journal adjustment dr cr double entry',
+    route: 'journal',
+  },
+  {
+    id: 'voucher-sales',
+    label: 'Sales Invoice',
+    category: 'Vouchers',
+    shortcut: 'F8',
+    description: 'GST Tax Invoice / Bill of Supply with item billing, auto tax, and UPI QR',
+    keywords: 'f8 sales invoice billing tax invoice bill of supply',
+    route: 'sales',
+  },
+  {
+    id: 'voucher-purchase',
+    label: 'Purchase Invoice',
+    category: 'Vouchers',
+    shortcut: 'F9',
+    description: 'Inward purchase billing with ITC, landed cost, and supplier bill tracking',
+    keywords: 'f9 purchase inward vendor bill itc',
+    route: 'purchase',
+  },
+  {
+    id: 'voucher-credit-note',
+    label: 'Credit Note',
+    category: 'Vouchers',
+    shortcut: 'Alt+F6',
+    description: 'GST Credit Note linked to original sales invoice and statutory reason code',
+    keywords: 'alt+f6 credit note sales return discount cdnr',
+    route: 'credit-note',
+  },
+  {
+    id: 'voucher-debit-note',
+    label: 'Debit Note',
+    category: 'Vouchers',
+    shortcut: 'Alt+F5',
+    description: 'GST Debit Note linked to original purchase invoice and rate/return reason',
+    keywords: 'alt+f5 debit note purchase return rate difference',
+    route: 'debit-note',
+  },
+  {
+    id: 'voucher-stock-journal',
+    label: 'Stock Journal / Godown Transfer',
+    category: 'Vouchers',
+    shortcut: 'Alt+F7',
+    description: 'Inter-godown stock transfers, consumption, and production entries',
+    keywords: 'alt+f7 stock journal godown transfer warehouse movement',
+    route: 'stock-journal',
+  },
+  {
+    id: 'voucher-physical-stock',
+    label: 'Physical Stock Verification',
+    category: 'Vouchers',
+    shortcut: 'Alt+F10',
+    description: 'Physical inventory audit and automatic shortage/excess reconciliation',
+    keywords: 'alt+f10 ctrl+f7 physical stock verification audit inventory count',
+    route: 'physical-stock',
+  },
+  {
+    id: 'voucher-sales-order',
+    label: 'Sales Order',
+    category: 'Vouchers',
+    shortcut: 'Ctrl+F8',
+    description: 'Customer sales order with stock reservation and due date tracking',
+    keywords: 'ctrl+f8 sales order so customer booking reserve',
+    route: 'sales-order',
+  },
+  {
+    id: 'voucher-purchase-order',
+    label: 'Purchase Order',
+    category: 'Vouchers',
+    shortcut: 'Ctrl+F9',
+    description: 'Supplier purchase order with expected delivery tracking',
+    keywords: 'ctrl+f9 purchase order po vendor procurement',
+    route: 'purchase-order',
+  },
+  {
+    id: 'voucher-delivery-note',
+    label: 'Delivery Note / Challan',
+    category: 'Vouchers',
+    shortcut: 'Alt+F8',
+    description: 'Outward delivery challan and customer Rejection In tracking',
+    keywords: 'alt+f8 delivery note challan dispatch rejection in',
+    route: 'delivery-note',
+  },
+  {
+    id: 'voucher-receipt-note',
+    label: 'Receipt Note / GRN',
+    category: 'Vouchers',
+    shortcut: 'Alt+F9',
+    description: 'Inward goods receipt note and vendor Rejection Out tracking',
+    keywords: 'alt+f9 receipt note grn inward challan rejection out',
+    route: 'receipt-note',
+  },
+  {
+    id: 'quotation-entry',
+    label: 'New Quotation / Proforma Estimate',
+    category: 'Vouchers',
+    description: 'Create Sales or Purchase Quotation with 1-click Order/Invoice conversion',
+    keywords: 'quotation estimate proforma quote proposal',
+    route: 'quotation-entry',
+  },
+
+  // Masters
+  {
+    id: 'chart-of-accounts',
+    label: 'Chart of Accounts',
+    category: 'Masters',
+    description: '28-group canonical accounting hierarchy and custom sub-group tree',
+    keywords: 'chart of accounts coa groups hierarchy opening balance',
+    route: 'chart-of-accounts',
+  },
+  {
+    id: 'ledgers-directory',
+    label: 'Ledgers Directory',
+    category: 'Masters',
+    description: 'Search, create, alter, and inspect all party, bank, tax, and expense ledgers',
+    keywords: 'ledgers directory accounts parties debtors creditors',
+    route: 'ledgers',
+  },
+  {
+    id: 'stock-items-directory',
+    label: 'Stock Items Directory',
+    category: 'Masters',
+    description: 'Manage inventory SKUs, HSN codes, GST slabs, compound units, and reorder levels',
+    keywords: 'stock items inventory products sku hsn units',
+    route: 'stock-items',
+  },
+  {
+    id: 'godowns-master',
+    label: 'Godowns / Warehouses',
+    category: 'Masters',
+    description: 'Create and manage multi-godown storage locations and stock distribution',
+    keywords: 'godowns warehouses storage locations bins',
+    route: 'godowns',
+  },
+  {
+    id: 'price-lists',
+    label: 'Price Lists & Slab Pricing',
+    category: 'Masters',
+    description: 'Dated party-tier and quantity-slab price lists with trade discounts',
+    keywords: 'price lists slab wholesale retail distributor rates',
+    route: 'price-lists',
+  },
+  {
+    id: 'bom-recipes',
+    label: 'BOM Recipes & Manufacturing',
+    category: 'Masters',
+    description: 'Bill of Materials recipes and manufacturing journal costing',
+    keywords: 'bom bill of materials recipe manufacturing production',
+    route: 'bom-recipes',
+  },
+  {
+    id: 'numbering-costcenters-budgets',
+    label: 'Voucher Numbering, Cost Centers & Budgets',
+    category: 'Masters',
+    description: 'Custom voucher numbering series, departmental cost centers, and budgets',
+    keywords: 'voucher numbering series cost centers budgets variance',
+    route: 'numbering-costcenters-budgets',
+  },
+
+  // Transactions, Registers & Banking
   {
     id: 'daybook',
     label: 'Daybook / Bill History',
@@ -1572,8 +1866,58 @@ export const DEFAULT_ANKE_GOTO_ITEMS: readonly AnkeGoToItem[] = [
     shortcut: 'L',
     description: 'Party or account-wise running ledger statement and bill-by-bill view',
     keywords: 'ledger vouchers statement account party debtor creditor running balance',
-    route: 'ledger-vouchers',
+    route: 'ledgers',
   },
+  {
+    id: 'quotations-register',
+    label: 'Quotations & Estimates Register',
+    category: 'Registers',
+    description: 'Track open, accepted, expired, and converted quotations/proforma estimates',
+    keywords: 'quotations register estimates proforma convert',
+    route: 'quotations',
+  },
+  {
+    id: 'pending-orders',
+    label: 'Pending Orders Register',
+    category: 'Registers',
+    description: 'Track pending Sales & Purchase Orders with stock reservation and instant conversion',
+    keywords: 'pending orders sales order purchase order backlog fulfill',
+    route: 'pending-orders',
+  },
+  {
+    id: 'pending-challans',
+    label: 'Pending Challans Register',
+    category: 'Registers',
+    description: 'Unbilled Delivery Notes & Receipt Notes ready for invoice conversion',
+    keywords: 'pending challans delivery note receipt note unbilled',
+    route: 'pending-challans',
+  },
+  {
+    id: 'bank-reconciliation',
+    label: 'Bank Reconciliation (BRS)',
+    category: 'Banking',
+    description: 'Voucher Date vs Bank Date clearing and auto bank statement matching',
+    keywords: 'bank reconciliation brs statement matching uncleared cheques',
+    route: 'bank-reconciliation',
+  },
+  {
+    id: 'cheque-register',
+    label: 'Cheque Register & Printing',
+    category: 'Banking',
+    description: 'Cheque books, PDC maturity tracker, bounce reversal, and CTS cheque printing',
+    keywords: 'cheque register pdc bounce cts leaf printing',
+    route: 'cheque-register',
+  },
+  {
+    id: 'cash-bank-book',
+    label: 'Cash & Bank Book',
+    category: 'Banking',
+    description: 'Cash-in-Hand, Bank & OD summary with daily drill-down and Cash Flow projection',
+    keywords: 'cash bank book daily summary cashflow liquidity',
+    route: 'cash-bank-book',
+  },
+
+  // Financial Reports
   {
     id: 'trial-balance',
     label: 'Trial Balance',
@@ -1598,8 +1942,16 @@ export const DEFAULT_ANKE_GOTO_ITEMS: readonly AnkeGoToItem[] = [
     category: 'Financial Reports',
     shortcut: 'B',
     description: 'Sources of funds, capital, liabilities, fixed and current assets',
-    keywords: 'balance sheet bs assets liabilities capital equity',
+    keywords: 'balance sheet bs assets liabilities capital equity schedule iii',
     route: 'balance-sheet',
+  },
+  {
+    id: 'ratio-analysis',
+    label: 'Ratio Analysis',
+    category: 'Financial Reports',
+    description: 'Liquidity, profitability, solvency, turnover ratios, and Cash Conversion Cycle',
+    keywords: 'ratio analysis current quick roe debt equity working capital ccc health',
+    route: 'ratio-analysis',
   },
   {
     id: 'gst-reports',
@@ -1610,6 +1962,8 @@ export const DEFAULT_ANKE_GOTO_ITEMS: readonly AnkeGoToItem[] = [
     keywords: 'gst gstr1 gstr2b gstr3b tax statutory hsn sac return invoice',
     route: 'gst-reports',
   },
+
+  // Security, Configuration & Utilities
   {
     id: 'f11-features',
     label: 'F11 Features',
@@ -1618,6 +1972,72 @@ export const DEFAULT_ANKE_GOTO_ITEMS: readonly AnkeGoToItem[] = [
     description: 'Toggle company GST, inventory, bill-wise, TDS, and vault preferences',
     keywords: 'f11 features company settings configuration gst inventory vault preferences',
     route: 'f11-features',
+  },
+  {
+    id: 'company-switch',
+    label: 'Switch / Manage Company',
+    category: 'Configuration',
+    shortcut: 'F3',
+    description: 'Switch between encrypted company vaults or create/alter company profile',
+    keywords: 'f3 company switch select create alter profile',
+    route: 'company-switch',
+  },
+  {
+    id: 'period-switch',
+    label: 'Change Period / Financial Year',
+    category: 'Configuration',
+    shortcut: 'Alt+F2',
+    description: 'Switch Financial Year or run Year-End Rollover & Balance Carry-Forward',
+    keywords: 'alt+f2 period financial year fy rollover switch',
+    route: 'period-switch',
+  },
+  {
+    id: 'security-roles-lock',
+    label: 'Company Security, Roles & Period Lock',
+    category: 'Security & Utilities',
+    description: 'Role-based access control, owner PIN, idle auto-lock, and GST/ITR lock date',
+    keywords: 'security roles rbac lock date pin audit access',
+    route: 'security-roles-lock',
+  },
+  {
+    id: 'maker-checker-queue',
+    label: 'Maker-Checker Approval Queue',
+    category: 'Security & Utilities',
+    description: 'Approve or reject pending Operator vouchers before final posting',
+    keywords: 'maker checker approval queue pending vouchers governance',
+    route: 'maker-checker',
+  },
+  {
+    id: 'edit-log-viewer',
+    label: 'Tamper-Proof Edit Log',
+    category: 'Security & Utilities',
+    description: 'Chronological audit trail with before/after field diffs from edit_log.anke',
+    keywords: 'edit log audit trail history changes diffs',
+    route: 'edit-log',
+  },
+  {
+    id: 'bulk-csv-import',
+    label: 'Bulk CSV / Excel Import Wizard',
+    category: 'Security & Utilities',
+    description: 'Import Ledgers and Masters cleanly from CSV/Excel templates with validation',
+    keywords: 'bulk import csv excel masters upload migrate',
+    route: 'bulk-import',
+  },
+  {
+    id: 'duplicate-ledger-merge',
+    label: 'Duplicate Ledger Merge',
+    category: 'Security & Utilities',
+    description: 'Atomically merge duplicate party ledgers without breaking Dr/Cr balances',
+    keywords: 'duplicate ledger merge deduplicate consolidate party',
+    route: 'duplicate-ledger-merge',
+  },
+  {
+    id: 'backup-vault-manager',
+    label: 'Backup & Vault Manager',
+    category: 'Security & Utilities',
+    description: 'Encrypted .anke daily snapshots, point-in-time restore, and Drive sync',
+    keywords: 'backup restore vault snapshot anke drive archive',
+    route: 'backup-vault-manager',
   },
 ];
 

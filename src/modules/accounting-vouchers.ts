@@ -58,17 +58,19 @@ import {
   AnkePostingEntry,
   AnkeVoucherRecord,
   ankeAccountingEngine,
+  getCachedCompanyWorkspace,
   roundToPaise,
   toPaise,
+  updateCachedCompanyWorkspace,
   validateDoubleEntry,
 } from '../core/anke-accounting-engine';
 import {
   AnkeKeyboardController,
   AnkeShellHandles,
-  AnkeSidebarSection,
   attachUniversalAnkeKeyboard,
   escapeAnkeHtml,
   evaluateMathInput,
+  openInlineSaveConfirmPrompt,
   parseSmartDate,
   renderAnkeShell,
   showToast,
@@ -85,7 +87,11 @@ import {
   resolveLastVoucherNarration,
 } from '../ui/anke-productivity-kit';
 import {
+  AnkeWorkspacePreferences,
+  DEFAULT_ANKE_WORKSPACE_PREFERENCES,
   getEffectiveVoucherDate,
+  loadCompanyWorkspacePreferences,
+  openF12ConfigDrawer,
   recordStickyVoucherDate,
 } from '../ui/anke-workspace-preferences';
 import { getActiveCompanyContext } from './company-manager';
@@ -328,6 +334,8 @@ export interface AnkeAccountingVoucherScreenHandle {
   keyboard: AnkeKeyboardController;
   getDraft: () => AnkeAccountingVoucherDraft;
   toggleEntryMode: () => AnkeVoucherEntryMode;
+  switchVoucherType: (nextType: AnkeAccountingVoucherType) => Promise<void>;
+  focusFirst: () => void;
   duplicateCurrent: () => Promise<void>;
   save: () => Promise<SaveAccountingVoucherResult>;
   destroy: () => void;
@@ -349,9 +357,9 @@ const VOUCHER_TYPE_META: Record<AnkeAccountingVoucherType, VoucherTypeMeta> = {
     code: 'F4_CONTRA',
     legacyType: 'CONTRA',
     badge: 'F4: Contra',
-    title: 'Contra Voucher — Cash & Bank Transfers',
+    title: 'Contra Voucher',
     shortcut: 'F4',
-    accountLabel: 'Account (Destination Cash / Bank — Dr)',
+    accountLabel: 'Account',
     defaultLineSide: 'Cr',
     accountSide: 'Dr',
   },
@@ -359,9 +367,9 @@ const VOUCHER_TYPE_META: Record<AnkeAccountingVoucherType, VoucherTypeMeta> = {
     code: 'F5_PAYMENT',
     legacyType: 'PAYMENT',
     badge: 'F5: Payment',
-    title: 'Payment Voucher — Cash / Bank Outflow',
+    title: 'Payment Voucher',
     shortcut: 'F5',
-    accountLabel: 'Account (Paid From Cash / Bank — Cr)',
+    accountLabel: 'Account',
     defaultLineSide: 'Dr',
     accountSide: 'Cr',
   },
@@ -369,9 +377,9 @@ const VOUCHER_TYPE_META: Record<AnkeAccountingVoucherType, VoucherTypeMeta> = {
     code: 'F6_RECEIPT',
     legacyType: 'RECEIPT',
     badge: 'F6: Receipt',
-    title: 'Receipt Voucher — Cash / Bank Inflow',
+    title: 'Receipt Voucher',
     shortcut: 'F6',
-    accountLabel: 'Account (Received Into Cash / Bank — Dr)',
+    accountLabel: 'Account',
     defaultLineSide: 'Cr',
     accountSide: 'Dr',
   },
@@ -379,7 +387,7 @@ const VOUCHER_TYPE_META: Record<AnkeAccountingVoucherType, VoucherTypeMeta> = {
     code: 'F7_JOURNAL',
     legacyType: 'JOURNAL',
     badge: 'F7: Journal',
-    title: 'Journal Voucher — Non-Cash Adjustments',
+    title: 'Journal Voucher',
     shortcut: 'F7',
     accountLabel: 'Account',
     defaultLineSide: 'Dr',
@@ -1730,6 +1738,8 @@ export interface RenderAccountingVoucherHtmlContext {
   costCentersEnabled: boolean;
   billWiseEnabled?: boolean;
   udfDefinitions: readonly AnkeCustomUdfDefinition[];
+  showContraBankPanel?: boolean;
+  showPaymentModeColumn?: boolean;
 }
 
 export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlContext): string {
@@ -1741,6 +1751,9 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
     activeRowIndex,
     costCentersEnabled,
     billWiseEnabled = true,
+    udfDefinitions,
+    showContraBankPanel = false,
+    showPaymentModeColumn = false,
   } = ctx;
   const meta = VOUCHER_TYPE_META[draft.voucherType];
   const isSingle = draft.entryMode === 'SINGLE_ENTRY';
@@ -1760,8 +1773,30 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
     : null;
   const isAccountCashNegative =
     Boolean(accountLedger && accountLiveBal && isCashLedger(accountLedger, groups) && accountLiveBal.netDr < 0);
+  const isAccountBank = isBankLedger(accountLedger, groups);
+  const anyLineBank = draft.lines.some((line) =>
+    isBankLedger(
+      ledgers.find((l) => l.id === line.ledgerId),
+      groups
+    )
+  );
 
   const denomTotal = computeCashDenominationTotal(draft.cashDenominations);
+  const shouldShowContraBankPanel =
+    isContra &&
+    (showContraBankPanel ||
+      isAccountBank ||
+      anyLineBank ||
+      draft.instrumentType !== 'Cash' ||
+      Boolean(draft.instrumentNo.trim()) ||
+      denomTotal > 0);
+
+  const shouldShowPaymentCol =
+    isSingle && (showPaymentModeColumn || isAccountBank || draft.lines.some((l) => l.paymentMode !== 'Cash' || Boolean(l.instrumentNo.trim())));
+
+  const hasActiveUdfs = udfDefinitions.some(
+    (d) => d.active && d.targetEntity === 'PAYMENT_RECEIPT'
+  );
 
   const alertsHtml =
     alerts.length > 0
@@ -1782,24 +1817,25 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
 
   const accountCardHtml = isSingle
     ? `
-      <section class="anke-av-account-card" aria-label="Primary Cash or Bank Account">
+      <section class="anke-av-account-card" aria-label="Account">
         <div class="anke-av-account-input-wrap">
           <label class="anke-field-label" for="anke-av-account-input">
-            ${escapeAnkeHtml(meta.accountLabel)} <span class="anke-field-hint">(Type to search · Alt+C Create · Ctrl+Enter Alter)</span>
+            ${escapeAnkeHtml(meta.accountLabel)}
           </label>
           <input
             id="anke-av-account-input"
             type="text"
             class="anke-input"
             autocomplete="off"
-            placeholder="Select Cash-in-Hand or Bank Account..."
+            placeholder="Select Cash or Bank Account"
             value="${escapeAnkeHtml(draft.accountLedgerName)}"
             data-av-account-input="1"
+            data-anke-lookup="1"
             data-anke-nav="1"
           />
         </div>
         <div class="anke-av-balance-readout">
-          <span class="anke-av-balance-label">Cur Bal (Live Projected)</span>
+          <span class="anke-av-balance-label">Cur Bal</span>
           <span class="anke-av-balance-value ${isAccountCashNegative ? 'is-negative' : ''}" data-av-account-balance="1">
             ${accountLiveBal ? escapeAnkeHtml(formatLedgerBalanceDisplay(accountLiveBal)) : '₹ 0.00 Dr'}
           </span>
@@ -1817,7 +1853,7 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
             data-av-staff-advance-toggle="1"
             ${draft.isStaffSalaryAdvance ? 'checked' : ''}
           />
-          <span><strong>Staff Salary Advance (ઉપાડ)</strong> — Route cleanly to <em>Loans &amp; Advances (Asset)</em> instead of Salary Expense</span>
+          <span><strong>Staff Salary Advance (ઉપાડ)</strong></span>
         </label>
         ${
           draft.isStaffSalaryAdvance
@@ -1826,7 +1862,7 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
                 type="text"
                 class="anke-input"
                 style="max-width: 260px;"
-                placeholder="Employee / Staff Name (Optional)"
+                placeholder="Employee Name"
                 value="${escapeAnkeHtml(draft.staffEmployeeName)}"
                 data-av-staff-name="1"
                 data-anke-nav="1"
@@ -1838,16 +1874,16 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
     `
     : '';
 
-  const contraPanelHtml = isContra
+  const contraPanelHtml = shouldShowContraBankPanel
     ? `
-      <section class="anke-av-subpanel" aria-label="Contra Instrument and Cash Denominations">
+      <section class="anke-av-subpanel" aria-label="Banking Instrument and Cash Denomination" data-av-contra-panel="1">
         <div class="anke-av-subpanel-head">
-          <span>Banking Instrument &amp; Cash Denomination Breakdown</span>
+          <span>Banking Instrument &amp; Cash Denomination</span>
           <span>Denomination Total: <strong data-av-denom-total="1">₹ ${escapeAnkeHtml(formatInrAmount(denomTotal))}</strong></span>
         </div>
         <div class="anke-av-header-strip" style="padding: 8px 10px;">
           <div class="anke-field-group">
-            <label class="anke-field-label" for="anke-av-inst-type">Instrument Type</label>
+            <label class="anke-field-label" for="anke-av-inst-type">Instrument</label>
             <select id="anke-av-inst-type" class="anke-select" data-av-inst-type="1" data-anke-nav="1">
               ${ANKE_PAYMENT_INSTRUMENT_TYPES.map(
                 (t) =>
@@ -1856,12 +1892,12 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
             </select>
           </div>
           <div class="anke-field-group">
-            <label class="anke-field-label" for="anke-av-inst-no">Instrument / Ref No.</label>
+            <label class="anke-field-label" for="anke-av-inst-no">Ref / Cheque No.</label>
             <input
               id="anke-av-inst-no"
               type="text"
               class="anke-input"
-              placeholder="Cheque / UTR / UPI Ref"
+              placeholder="Cheque / UTR / UPI"
               value="${escapeAnkeHtml(draft.instrumentNo)}"
               data-av-inst-no="1"
               data-anke-nav="1"
@@ -1873,23 +1909,19 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
               id="anke-av-inst-date"
               type="text"
               class="anke-input"
-              placeholder="YYYY-MM-DD or 15-4"
+              placeholder="YYYY-MM-DD"
               value="${escapeAnkeHtml(draft.instrumentDate)}"
               data-av-inst-date="1"
               data-anke-date="1"
               data-anke-nav="1"
             />
           </div>
-          <div class="anke-field-group">
-            <label class="anke-field-label">Transfer Scope</label>
-            <span class="anke-sec-section-note">Cash-in-Hand, Bank &amp; Bank OD A/c only</span>
-          </div>
         </div>
         <div class="anke-av-denom-grid" aria-label="Cash Denomination Counts">
           ${ANKE_CASH_DENOMINATION_NOTES.map(
             (n) => `
               <div class="anke-av-denom-cell">
-                <label class="anke-field-label" for="anke-av-denom-${n.key}">${escapeAnkeHtml(n.label)} Notes</label>
+                <label class="anke-field-label" for="anke-av-denom-${n.key}">${escapeAnkeHtml(n.label)}</label>
                 <input
                   id="anke-av-denom-${n.key}"
                   type="number"
@@ -1912,21 +1944,20 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
   const tableHeaderHtml = isSingle
     ? `
       <tr>
-        <th style="width: 34%;">Particulars (Ledger)</th>
-        <th style="width: 18%;">Bill Ref</th>
-        <th style="width: 24%;">Payment Mode / Ref No.</th>
-        <th class="is-num" style="width: 16%;">Amount (₹)</th>
-        <th style="width: 8%; text-align: right;">Actions</th>
+        <th style="width: ${shouldShowPaymentCol ? '36%' : '52%'};">Particulars</th>
+        <th style="width: 20%;">Bill Ref</th>
+        ${shouldShowPaymentCol ? '<th style="width: 20%;">Mode / Ref</th>' : ''}
+        <th class="is-num" style="width: 18%;">Amount (₹)</th>
+        <th style="width: 10%; text-align: right;"></th>
       </tr>
     `
     : `
       <tr>
-        <th style="width: 9%;">Dr / Cr</th>
-        <th style="width: 41%;">Particulars (Ledger)</th>
-        <th style="width: 14%;">Bill Ref</th>
-        <th class="is-num" style="width: 14%;">Debit (₹)</th>
-        <th class="is-num" style="width: 14%;">Credit (₹)</th>
-        <th style="width: 8%; text-align: right;">Actions</th>
+        <th style="width: 10%;">Dr / Cr</th>
+        <th style="width: 48%;">Particulars</th>
+        <th class="is-num" style="width: 17%;">Debit (₹)</th>
+        <th class="is-num" style="width: 17%;">Credit (₹)</th>
+        <th style="width: 8%; text-align: right;"></th>
       </tr>
     `;
 
@@ -1957,9 +1988,10 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
                 type="text"
                 class="anke-input"
                 autocomplete="off"
-                placeholder="Select Ledger (Alt+C Create)"
+                placeholder="Select Ledger"
                 value="${escapeAnkeHtml(line.ledgerName)}"
                 data-av-line-ledger="${idx}"
+                data-anke-lookup="1"
                 data-anke-nav="1"
               />
             </td>
@@ -1967,30 +1999,36 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
               <input
                 type="text"
                 class="anke-input"
-                placeholder="Agst / New Ref"
+                placeholder="Bill / Ref"
                 value="${escapeAnkeHtml(line.billRef)}"
                 data-av-line-billref="${idx}"
                 data-anke-nav="1"
               />
             </td>
-            <td>
-              <div style="display: flex; gap: 6px;">
-                <select class="anke-select" style="width: 96px;" data-av-line-mode="${idx}" data-anke-nav="1">
-                  ${ANKE_PAYMENT_INSTRUMENT_TYPES.map(
-                    (t) =>
-                      `<option value="${escapeAnkeHtml(t)}" ${line.paymentMode === t ? 'selected' : ''}>${escapeAnkeHtml(t)}</option>`
-                  ).join('')}
-                </select>
-                <input
-                  type="text"
-                  class="anke-input"
-                  placeholder="Chq / UTR / UPI"
-                  value="${escapeAnkeHtml(line.instrumentNo)}"
-                  data-av-line-refno="${idx}"
-                  data-anke-nav="1"
-                />
-              </div>
-            </td>
+            ${
+              shouldShowPaymentCol
+                ? `
+                  <td>
+                    <div style="display: flex; gap: 6px;">
+                      <select class="anke-select" style="width: 92px;" data-av-line-mode="${idx}" data-anke-nav="1">
+                        ${ANKE_PAYMENT_INSTRUMENT_TYPES.map(
+                          (t) =>
+                            `<option value="${escapeAnkeHtml(t)}" ${line.paymentMode === t ? 'selected' : ''}>${escapeAnkeHtml(t)}</option>`
+                        ).join('')}
+                      </select>
+                      <input
+                        type="text"
+                        class="anke-input"
+                        placeholder="Chq / UTR"
+                        value="${escapeAnkeHtml(line.instrumentNo)}"
+                        data-av-line-refno="${idx}"
+                        data-anke-nav="1"
+                      />
+                    </div>
+                  </td>
+                `
+                : ''
+            }
             <td class="is-num">
               <input
                 type="text"
@@ -2005,12 +2043,12 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
             <td style="text-align: right; white-space: nowrap;">
               ${
                 showBillsBtn
-                  ? `<button type="button" class="anke-sec-preset-btn" data-av-line-bills="${idx}" title="Allocate Bill-by-Bill References">${escapeAnkeHtml(billsLabel)}</button>`
+                  ? `<button type="button" class="anke-sec-preset-btn" data-av-line-bills="${idx}" title="Bill-by-Bill References">${escapeAnkeHtml(billsLabel)}</button>`
                   : ''
               }
               ${
                 showCcBtn
-                  ? `<button type="button" class="anke-sec-preset-btn" data-av-line-cc="${idx}" title="Allocate Cost Centers">${escapeAnkeHtml(ccLabel)}</button>`
+                  ? `<button type="button" class="anke-sec-preset-btn" data-av-line-cc="${idx}" title="Cost Centers">${escapeAnkeHtml(ccLabel)}</button>`
                   : ''
               }
               <button type="button" class="anke-sec-preset-btn" data-av-line-del="${idx}" title="Remove Row">×</button>
@@ -2019,7 +2057,7 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
         `;
       }
 
-      // Double-Entry Row
+      // True Double-Entry Row (F7: Journal & Ctrl+H Double-Entry Mode)
       return `
         <tr class="${isActive ? 'is-active-row' : ''}" data-av-row="${idx}">
           <td>
@@ -2033,19 +2071,10 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
               type="text"
               class="anke-input"
               autocomplete="off"
-              placeholder="Select Ledger (Alt+C Create)"
+              placeholder="Select Ledger"
               value="${escapeAnkeHtml(line.ledgerName)}"
               data-av-line-ledger="${idx}"
-              data-anke-nav="1"
-            />
-          </td>
-          <td>
-            <input
-              type="text"
-              class="anke-input"
-              placeholder="Bill Ref"
-              value="${escapeAnkeHtml(line.billRef)}"
-              data-av-line-billref="${idx}"
+              data-anke-lookup="1"
               data-anke-nav="1"
             />
           </td>
@@ -2076,12 +2105,12 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
           <td style="text-align: right; white-space: nowrap;">
             ${
               showBillsBtn
-                ? `<button type="button" class="anke-sec-preset-btn" data-av-line-bills="${idx}" title="Allocate Bill-by-Bill References">${escapeAnkeHtml(billsLabel)}</button>`
+                ? `<button type="button" class="anke-sec-preset-btn" data-av-line-bills="${idx}" title="Bill-by-Bill References">${escapeAnkeHtml(billsLabel)}</button>`
                 : ''
             }
             ${
               showCcBtn
-                ? `<button type="button" class="anke-sec-preset-btn" data-av-line-cc="${idx}" title="Allocate Cost Centers">${escapeAnkeHtml(ccLabel)}</button>`
+                ? `<button type="button" class="anke-sec-preset-btn" data-av-line-cc="${idx}" title="Cost Centers">${escapeAnkeHtml(ccLabel)}</button>`
                 : ''
             }
             <button type="button" class="anke-sec-preset-btn" data-av-line-del="${idx}" title="Remove Row">×</button>
@@ -2093,12 +2122,35 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
 
   const balancedLabel =
     built.difference === 0 && built.totalDebit > 0
-      ? 'Balanced (₹0.00 Diff)'
-      : `Difference: ₹ ${formatInrAmount(built.difference)}`;
+      ? 'Balanced'
+      : built.difference > 0
+      ? `Diff: ₹ ${formatInrAmount(built.difference)}`
+      : '';
+
+  const tableFooterHtml = isSingle
+    ? `
+      <tfoot>
+        <tr>
+          <td colspan="${shouldShowPaymentCol ? 3 : 2}">Total</td>
+          <td class="is-num" data-av-single-total="1">₹ ${escapeAnkeHtml(formatInrAmount(built.totalDebit))}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    `
+    : `
+      <tfoot>
+        <tr>
+          <td colspan="2">Total ${balancedLabel ? `<span style="margin-left: 8px; font-weight: 600; color: ${built.difference === 0 ? '#1F6F3D' : '#800000'};" data-av-balance-status="1">${escapeAnkeHtml(balancedLabel)}</span>` : ''}</td>
+          <td class="is-num" data-av-total-debit="1">₹ ${escapeAnkeHtml(formatInrAmount(built.totalDebit))}</td>
+          <td class="is-num" data-av-total-credit="1">₹ ${escapeAnkeHtml(formatInrAmount(built.totalCredit))}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    `;
 
   return `
-    <div class="anke-av-wrap" data-av-root="${escapeAnkeHtml(draft.voucherType)}">
-      <section class="anke-av-header-strip" aria-label="Voucher Header Metadata">
+    <div class="anke-av-wrap" data-av-root="${escapeAnkeHtml(draft.voucherType)}" data-av-mode="${escapeAnkeHtml(draft.entryMode)}">
+      <section class="anke-av-header-strip" aria-label="Voucher Details">
         <div class="anke-field-group">
           <label class="anke-field-label" for="anke-av-vchno">Voucher No.</label>
           <input
@@ -2106,34 +2158,34 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
             type="text"
             class="anke-input"
             value="${escapeAnkeHtml(draft.voucherNo)}"
-            placeholder="Auto-numbered"
+            placeholder="Auto"
             data-av-vchno="1"
             data-anke-nav="1"
           />
         </div>
         <div class="anke-field-group">
-          <label class="anke-field-label" for="anke-av-date">Voucher Date (F2)</label>
+          <label class="anke-field-label" for="anke-av-date">Date</label>
           <input
             id="anke-av-date"
             type="text"
             class="anke-input"
             value="${escapeAnkeHtml(draft.date)}"
-            placeholder="YYYY-MM-DD or 15-4"
+            placeholder="YYYY-MM-DD"
             data-av-date="1"
             data-anke-date="1"
             data-anke-nav="1"
           />
         </div>
         <div class="anke-field-group">
-          <label class="anke-field-label" for="anke-av-tag">Voucher Status Tag</label>
+          <label class="anke-field-label" for="anke-av-tag">Status</label>
           <select id="anke-av-tag" class="anke-select" data-av-status-tag="1" data-anke-nav="1">
-            <option value="REGULAR" ${draft.voucherStatusTag === 'REGULAR' ? 'selected' : ''}>Regular (Posted)</option>
-            <option value="OPTIONAL" ${draft.voucherStatusTag === 'OPTIONAL' ? 'selected' : ''}>Optional (Non-Accounting)</option>
-            <option value="MEMORANDUM" ${draft.voucherStatusTag === 'MEMORANDUM' ? 'selected' : ''}>Memorandum (Reminder)</option>
+            <option value="REGULAR" ${draft.voucherStatusTag === 'REGULAR' ? 'selected' : ''}>Regular</option>
+            <option value="OPTIONAL" ${draft.voucherStatusTag === 'OPTIONAL' ? 'selected' : ''}>Optional</option>
+            <option value="MEMORANDUM" ${draft.voucherStatusTag === 'MEMORANDUM' ? 'selected' : ''}>Memorandum</option>
           </select>
         </div>
         <div class="anke-field-group">
-          <label class="anke-field-label">Post-Dated (PDC)</label>
+          <label class="anke-field-label">Post-Dated</label>
           <div style="display: flex; align-items: center; gap: 8px;">
             <label class="anke-checkbox-row" style="margin: 0;">
               <input type="checkbox" data-av-pdc-toggle="1" ${draft.isPostDated ? 'checked' : ''} />
@@ -2142,7 +2194,7 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
             ${
               draft.isPostDated
                 ? `<input type="text" class="anke-input" placeholder="PDC Date" value="${escapeAnkeHtml(draft.pdcDate || draft.date)}" data-av-pdc-date="1" data-anke-date="1" data-anke-nav="1" />`
-                : `<span class="anke-sec-section-note">${isSingle ? 'Single-Entry' : 'Double-Entry'} (Ctrl+H)</span>`
+                : `<span class="anke-sec-section-note">${isSingle ? 'Single-Entry' : 'Double-Entry'}</span>`
             }
           </div>
         </div>
@@ -2153,42 +2205,48 @@ export function renderAccountingVoucherHtml(ctx: RenderAccountingVoucherHtmlCont
       ${staffAdvanceBarHtml}
       ${contraPanelHtml}
 
-      <section class="anke-av-table-card" aria-label="Accounting Entry Grid">
-        <table class="anke-av-table">
+      <section class="anke-av-table-card" aria-label="Voucher Entries">
+        <table class="anke-av-table" data-av-grid-mode="${escapeAnkeHtml(draft.entryMode)}">
           <thead>${tableHeaderHtml}</thead>
           <tbody>${tableRowsHtml}</tbody>
+          ${tableFooterHtml}
         </table>
         <div class="anke-av-totals-bar">
-          <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="display: flex; align-items: center; gap: 8px;">
             <button type="button" class="anke-btn anke-btn-secondary" data-av-add-row="1">+ Add Row</button>
-            <span class="anke-sec-section-note">Ctrl+H Mode · Alt+C Quick Ledger · Ctrl+Enter Alter Ledger</span>
+            ${
+              isContra && !shouldShowContraBankPanel
+                ? `<button type="button" class="anke-btn anke-btn-secondary" data-av-toggle-contra-panel="1">Bank / Cash Slip</button>`
+                : ''
+            }
           </div>
           <div class="anke-av-total-figures">
-            <span>Total Dr: ₹ ${escapeAnkeHtml(formatInrAmount(built.totalDebit))}</span>
-            <span>Total Cr: ₹ ${escapeAnkeHtml(formatInrAmount(built.totalCredit))}</span>
-            <span data-av-balance-status="1">${escapeAnkeHtml(balancedLabel)}</span>
+            ${
+              isSingle
+                ? `<span>Total: ₹ ${escapeAnkeHtml(formatInrAmount(built.totalDebit))}</span>`
+                : `<span>Dr: ₹ ${escapeAnkeHtml(formatInrAmount(built.totalDebit))}</span><span>Cr: ₹ ${escapeAnkeHtml(formatInrAmount(built.totalCredit))}</span>`
+            }
           </div>
         </div>
       </section>
 
-      <section class="anke-av-bottom-grid">
+      <section class="anke-av-bottom-grid ${hasActiveUdfs ? '' : 'is-single-col'}">
         <div class="anke-av-subpanel">
-          <label class="anke-field-label" for="anke-av-narration">
-            Narration <span class="anke-field-hint">(Ctrl+R Repeat Last · Alt+R Repeat Party)</span>
-          </label>
+          <label class="anke-field-label" for="anke-av-narration">Narration</label>
           <div class="anke-narration-anchor">
             <input
               id="anke-av-narration"
               type="text"
               class="anke-input"
-              placeholder="Being amount paid / received / adjusted..."
+              placeholder="Narration..."
               value="${escapeAnkeHtml(draft.narration)}"
               data-av-narration="1"
+              data-anke-enter-submit="1"
               data-anke-nav="1"
             />
           </div>
         </div>
-        <div class="anke-av-subpanel" data-av-udf-host="1"></div>
+        ${hasActiveUdfs ? '<div class="anke-av-subpanel" data-av-udf-host="1"></div>' : ''}
       </section>
     </div>
   `;
@@ -2213,25 +2271,72 @@ export async function openAccountingVoucherScreen(
   const companyId = normalizeCompanyId(options.companyId || activeCtx?.companyId || 'CMP_10001');
   const companyName = options.companyName || activeCtx?.name || companyId;
   let currentVoucherType: AnkeAccountingVoucherType = options.voucherType ?? 'F5_PAYMENT';
-
-  await loadCompanyFeatureConfig(companyId, options);
-  const coa = await initializeDefaultChartOfAccounts(companyId, options);
-  let groups: AnkeAccountGroup[] = coa.groups;
-  let { ledgers } = await loadAllLedgers(companyId, options);
-  const allUdfs = options.udfDefinitions
-    ? [...options.udfDefinitions]
-    : await loadCompanyUdfDefinitions(companyId, options);
-  const prUdfs = allUdfs.filter((d) => d.active && d.targetEntity === 'PAYMENT_RECEIPT');
+  const useWorkspaceCache = !options.vault;
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const workingDate = options.initialDraft?.date || getEffectiveVoucherDate(companyId, todayIso);
   const fy = resolveIndianFyFromIsoDate(workingDate);
-  let existingVouchers = await loadAccountingVouchersForFy(companyId, options.fyKey || fy.fyKey, options);
+  const fyKey = options.fyKey || fy.fyKey;
+
+  const cached = useWorkspaceCache ? getCachedCompanyWorkspace(companyId) : null;
+  if (!cached?.f11) {
+    const loadedF11 = await loadCompanyFeatureConfig(companyId, options);
+    if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { f11: loadedF11 });
+  }
+
+  let prefs: AnkeWorkspacePreferences = {
+    ...DEFAULT_ANKE_WORKSPACE_PREFERENCES,
+    ...((cached?.prefs as Partial<AnkeWorkspacePreferences> | undefined) ??
+      (await loadCompanyWorkspacePreferences(companyId, options))),
+  };
+  if (useWorkspaceCache && !cached?.prefs) {
+    updateCachedCompanyWorkspace(companyId, { prefs });
+  }
+
+  let groups: AnkeAccountGroup[];
+  let ledgers: AnkeLedgerMasterRecord[];
+  if (cached?.groups && cached?.ledgers) {
+    groups = cached.groups as AnkeAccountGroup[];
+    ledgers = cached.ledgers as AnkeLedgerMasterRecord[];
+  } else {
+    const coa = await initializeDefaultChartOfAccounts(companyId, options);
+    groups = coa.groups;
+    ledgers = (await loadAllLedgers(companyId, options)).ledgers;
+    if (useWorkspaceCache) {
+      updateCachedCompanyWorkspace(companyId, { groups, ledgers });
+    }
+  }
+
+  const allUdfs: AnkeCustomUdfDefinition[] = options.udfDefinitions
+    ? [...options.udfDefinitions]
+    : cached?.udfDefinitions
+    ? (cached.udfDefinitions as AnkeCustomUdfDefinition[])
+    : await loadCompanyUdfDefinitions(companyId, options);
+  if (useWorkspaceCache && !options.udfDefinitions && !cached?.udfDefinitions) {
+    updateCachedCompanyWorkspace(companyId, { udfDefinitions: allUdfs });
+  }
+  const prUdfs = allUdfs.filter((d) => d.active && d.targetEntity === 'PAYMENT_RECEIPT');
+
+  let existingVouchers: AnkeVoucherRecord[];
+  const cachedFyEntry = cached?.vouchersByFy.get(normalizeFyKey(fyKey));
+  if (cachedFyEntry) {
+    existingVouchers = [...(cachedFyEntry.vouchers as AnkeVoucherRecord[])];
+  } else {
+    existingVouchers = await loadAccountingVouchersForFy(companyId, fyKey, options);
+    if (useWorkspaceCache) {
+      updateCachedCompanyWorkspace(companyId, {
+        fyKey,
+        vouchers: [...existingVouchers],
+      });
+    }
+  }
 
   // Load existing voucher for Alteration or initialize a clean Rule 99 draft
   let draft: AnkeAccountingVoucherDraft;
   const existingToAlter = options.voucherId
-    ? existingVouchers.find((v) => v.id === options.voucherId) as AnkePersistedAccountingVoucher | undefined
+    ? (existingVouchers.find((v) => v.id === options.voucherId) as
+        | AnkePersistedAccountingVoucher
+        | undefined)
     : undefined;
 
   if (existingToAlter) {
@@ -2294,6 +2399,7 @@ export async function openAccountingVoucherScreen(
 
   let destroyed = false;
   let activeRowIndex = 0;
+  let showContraBankPanel = false;
   let activeDrawerTarget: { kind: 'ACCOUNT' } | { kind: 'LINE'; rowIndex: number } | null = null;
   let fuzzyHandle: AnkeFuzzySelectionHandle<AnkeLedgerMasterRecord> | null = null;
   let narrationHandle: AnkeSmartNarrationHandle | null = null;
@@ -2301,62 +2407,17 @@ export async function openAccountingVoucherScreen(
 
   const meta = VOUCHER_TYPE_META[draft.voucherType];
 
-  const buildSidebarSections = (): AnkeSidebarSection[] => [
-    {
-      title: 'Accounting Vouchers',
-      items: (['F4_CONTRA', 'F5_PAYMENT', 'F6_RECEIPT', 'F7_JOURNAL'] as AnkeAccountingVoucherType[]).map(
-        (code) => ({
-          id: `av-nav-${code}`,
-          label: VOUCHER_TYPE_META[code].badge,
-          shortcut: VOUCHER_TYPE_META[code].shortcut,
-          active: draft.voucherType === code,
-          onClick: () => {
-            if (code === draft.voucherType) return;
-            if (options.onSwitchVoucherType) {
-              options.onSwitchVoucherType(code);
-            } else {
-              void switchVoucherTypeInPlace(code);
-            }
-          },
-        })
-      ),
-    },
-    {
-      title: 'Entry Mode & Helpers',
-      items: [
-        {
-          id: 'av-nav-mode',
-          label: draft.entryMode === 'SINGLE_ENTRY' ? 'Double-Entry Mode' : 'Single-Entry Mode',
-          shortcut: 'Ctrl+H',
-          onClick: () => handleToggleMode(),
-        },
-        {
-          id: 'av-nav-dup',
-          label: 'Duplicate Voucher',
-          shortcut: 'Alt+2',
-          onClick: () => void handleDuplicate(),
-        },
-        {
-          id: 'av-nav-new-ledger',
-          label: 'Quick Create Ledger',
-          shortcut: 'Alt+C',
-          onClick: () => void openQuickLedgerModal(),
-        },
-      ],
-    },
-  ];
-
   const shell = renderAnkeShell({
     container,
     screenBadge: meta.badge,
     screenTitle: meta.title,
     alterationBadge: Boolean(draft.id),
-    topbarMetaHtml: `<span>${escapeAnkeHtml(companyName)} · FY ${escapeAnkeHtml(fy.fyKey)}</span>`,
+    topbarMetaHtml: `<span>${escapeAnkeHtml(companyName)} · FY ${escapeAnkeHtml(fyKey.replace('_', '-'))}</span>`,
     topbarShortcuts: [
       {
         id: 'av-top-mode',
         shortcut: 'Ctrl+H',
-        label: 'Change Mode',
+        label: 'Mode',
         variant: 'topbar',
         onClick: () => handleToggleMode(),
       },
@@ -2368,9 +2429,16 @@ export async function openAccountingVoucherScreen(
         onClick: () => void handleDuplicate(),
       },
       {
+        id: 'av-top-f12',
+        shortcut: 'F12',
+        label: 'Configure',
+        variant: 'topbar',
+        onClick: () => openF12Drawer(),
+      },
+      {
         id: 'av-top-save',
         shortcut: 'Ctrl+A',
-        label: 'Accept & Save',
+        label: 'Save',
         variant: 'topbar',
         onClick: () => void handleSave(),
       },
@@ -2382,18 +2450,18 @@ export async function openAccountingVoucherScreen(
         onClick: () => handleEscape(),
       },
     ],
-    sidebarSections: buildSidebarSections(),
+    sidebarSections: [],
     mainHtml: '<div data-av-host="1"></div>',
     leftDrawer: {
       open: false,
-      title: 'Select Ledger',
-      subtitle: 'Type to fuzzy search · Alt+C Create · Ctrl+Enter Alter',
+      title: 'List of Ledgers',
+      subtitle: 'Type to filter · Alt+C Create · Ctrl+Enter Alter',
       createLabel: '+ Alt+C',
       onCreateClick: () => void openQuickLedgerModal(),
       onCloseClick: () => closeLedgerDrawer(),
     },
     footerLeftHtml:
-      '<span>↑/↓ Navigate · Enter Advance · Ctrl+H Single/Double · Ctrl+R/Alt+R Narration · Alt+2 Duplicate · Ctrl+A Save</span>',
+      '<span>Enter Next · ↑/↓ Navigate · Ctrl+H Single/Double · Alt+C Create Ledger · Ctrl+A Save</span>',
     footerActions: [
       {
         id: 'av-foot-save',
@@ -2414,6 +2482,23 @@ export async function openAccountingVoucherScreen(
 
   const mainEl = shell.mainEl ?? container;
   const hostEl = mainEl.querySelector<HTMLElement>('[data-av-host="1"]') ?? mainEl;
+
+  const openF12Drawer = () => {
+    openF12ConfigDrawer(
+      draft.voucherType,
+      prefs,
+      (nextPrefs) => {
+        prefs = nextPrefs;
+        if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { prefs });
+        renderForm();
+      },
+      {
+        companyId,
+        vault: options.vault,
+        passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+      }
+    );
+  };
 
   const getPrimaryPartyName = (): string => {
     const firstNonAccount = draft.lines.find((l) => l.ledgerName.trim());
@@ -2470,6 +2555,28 @@ export async function openAccountingVoucherScreen(
     shell.setLeftDrawerOpen(false);
   };
 
+  const focusSelector = (selector: string) => {
+    const targetEl = hostEl.querySelector<HTMLElement>(selector);
+    if (targetEl && typeof targetEl.focus === 'function') {
+      targetEl.focus();
+      if (targetEl instanceof HTMLInputElement && targetEl.type === 'text') {
+        targetEl.select();
+      }
+    }
+  };
+
+  const focusFirstField = () => {
+    if (destroyed) return;
+    closeLedgerDrawer();
+    const dateInput = hostEl.querySelector<HTMLInputElement>('#anke-av-date');
+    if (dateInput) {
+      dateInput.focus();
+      dateInput.select();
+      return;
+    }
+    keyboard.focusFirst();
+  };
+
   const openLedgerDrawerFor = (
     target: { kind: 'ACCOUNT' } | { kind: 'LINE'; rowIndex: number },
     initialQuery = ''
@@ -2480,14 +2587,14 @@ export async function openAccountingVoucherScreen(
     const eligible = filterLedgersForAccountingVoucher(ledgers, groups, draft.voucherType, slot);
     const drawerTitle =
       slot === 'ACCOUNT'
-        ? 'Select Cash / Bank Account'
+        ? 'List of Cash / Bank Accounts'
         : draft.voucherType === 'F4_CONTRA'
-        ? 'Select Contra Cash / Bank Ledger'
-        : 'Select Particulars Ledger';
+        ? 'List of Cash / Bank Ledgers'
+        : 'List of Ledgers';
 
     shell.updateLeftDrawer({
       title: drawerTitle,
-      subtitle: `${eligible.length} eligible ledgers · Alt+C Create · Ctrl+Enter Alter`,
+      subtitle: `${eligible.length} ledgers · Alt+C Create · Ctrl+Enter Alter`,
       createLabel: '+ Alt+C',
       onCreateClick: () => void openQuickLedgerModal(),
     });
@@ -2535,15 +2642,27 @@ export async function openAccountingVoucherScreen(
           if (isBankLedger(selected, groups) && draft.instrumentType === 'Cash') {
             draft.instrumentType = 'NEFT';
           }
-        } else {
-          const row = draft.lines[target.rowIndex];
-          if (row) {
-            row.ledgerId = selected.id;
-            row.ledgerName = selected.name;
-          }
+          closeLedgerDrawer();
+          renderForm();
+          focusSelector('[data-av-line-ledger="0"]');
+          return;
+        }
+        const row = draft.lines[target.rowIndex];
+        if (row) {
+          row.ledgerId = selected.id;
+          row.ledgerName = selected.name;
         }
         closeLedgerDrawer();
         renderForm();
+        if (draft.entryMode === 'SINGLE_ENTRY') {
+          focusSelector(`[data-av-line-amount="${target.rowIndex}"]`);
+        } else {
+          const amtSel =
+            row?.side === 'Cr'
+              ? `[data-av-line-credit="${target.rowIndex}"]`
+              : `[data-av-line-debit="${target.rowIndex}"]`;
+          focusSelector(amtSel);
+        }
       },
       onAlter: (selected) => {
         void openAlterLedgerModal(selected.id);
@@ -2565,11 +2684,13 @@ export async function openAccountingVoucherScreen(
       userName: options.userName,
       onSaved: (created) => {
         ledgers = [...ledgers.filter((l) => l.id !== created.id), created];
-        if (activeDrawerTarget?.kind === 'ACCOUNT') {
+        if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { ledgers });
+        const prevTarget = activeDrawerTarget;
+        if (prevTarget?.kind === 'ACCOUNT') {
           draft.accountLedgerId = created.id;
           draft.accountLedgerName = created.name;
-        } else if (activeDrawerTarget?.kind === 'LINE') {
-          const row = draft.lines[activeDrawerTarget.rowIndex];
+        } else if (prevTarget?.kind === 'LINE') {
+          const row = draft.lines[prevTarget.rowIndex];
           if (row) {
             row.ledgerId = created.id;
             row.ledgerName = created.name;
@@ -2577,6 +2698,20 @@ export async function openAccountingVoucherScreen(
         }
         closeLedgerDrawer();
         renderForm();
+        if (prevTarget?.kind === 'ACCOUNT') {
+          focusSelector('[data-av-line-ledger="0"]');
+        } else if (prevTarget?.kind === 'LINE') {
+          const row = draft.lines[prevTarget.rowIndex];
+          if (draft.entryMode === 'SINGLE_ENTRY') {
+            focusSelector(`[data-av-line-amount="${prevTarget.rowIndex}"]`);
+          } else {
+            focusSelector(
+              row?.side === 'Cr'
+                ? `[data-av-line-credit="${prevTarget.rowIndex}"]`
+                : `[data-av-line-debit="${prevTarget.rowIndex}"]`
+            );
+          }
+        }
       },
     });
   };
@@ -2587,7 +2722,7 @@ export async function openAccountingVoucherScreen(
       companyId,
       companyName,
       ledgerId,
-      modalTitle: 'Alter Ledger (Ctrl+Enter)',
+      modalTitle: 'Alter Ledger',
       vault: options.vault,
       accountingEngine: options.accountingEngine,
       passphraseOrCompanyKey: options.passphraseOrCompanyKey,
@@ -2596,6 +2731,7 @@ export async function openAccountingVoucherScreen(
       userName: options.userName,
       onSaved: (updated) => {
         ledgers = ledgers.map((l) => (l.id === updated.id ? updated : l));
+        if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { ledgers });
         if (draft.accountLedgerId === updated.id) {
           draft.accountLedgerName = updated.name;
         }
@@ -2610,14 +2746,29 @@ export async function openAccountingVoucherScreen(
   const switchVoucherTypeInPlace = async (nextType: AnkeAccountingVoucherType) => {
     if (destroyed) return;
     currentVoucherType = nextType;
+    const nextMeta = VOUCHER_TYPE_META[nextType];
     const nextNum = await generateNextVoucherNumber(companyId, nextType, draft.date, {
       vault: options.vault,
       passphraseOrCompanyKey: options.passphraseOrCompanyKey,
     });
-    draft = createInitialAccountingVoucherDraft(nextType, draft.date, nextNum.voucherNumber, nextNum.seriesId);
+    draft = createInitialAccountingVoucherDraft(
+      nextType,
+      draft.date,
+      nextNum.voucherNumber,
+      nextNum.seriesId
+    );
     activeRowIndex = 0;
+    showContraBankPanel = false;
     closeLedgerDrawer();
+
+    // Update topbar header badge & title atomically in place (zero flicker)
+    const badgeEl = shell.rootEl?.querySelector<HTMLElement>('.anke-screen-badge');
+    const titleEl = shell.rootEl?.querySelector<HTMLElement>('.anke-screen-title');
+    if (badgeEl) badgeEl.textContent = nextMeta.badge;
+    if (titleEl) titleEl.textContent = nextMeta.title;
+
     renderForm();
+    focusFirstField();
   };
 
   const handleToggleMode = (): AnkeVoucherEntryMode => {
@@ -2627,7 +2778,7 @@ export async function openAccountingVoucherScreen(
     showToast(
       `Switched to ${draft.entryMode === 'SINGLE_ENTRY' ? 'Single-Entry' : 'Double-Entry'} Mode.`,
       'info',
-      2000
+      1800
     );
     return draft.entryMode;
   };
@@ -2640,6 +2791,7 @@ export async function openAccountingVoucherScreen(
   };
 
   const handleSave = async (): Promise<SaveAccountingVoucherResult> => {
+    closeLedgerDrawer();
     const result = await saveAccountingVoucher(companyId, draft, {
       ...options,
       udfDefinitions: prUdfs,
@@ -2648,6 +2800,13 @@ export async function openAccountingVoucherScreen(
       const idx = existingVouchers.findIndex((v) => v.id === result.voucher!.id);
       if (idx >= 0) existingVouchers[idx] = result.voucher;
       else existingVouchers.push(result.voucher);
+
+      if (useWorkspaceCache) {
+        updateCachedCompanyWorkspace(companyId, {
+          fyKey,
+          vouchers: [...existingVouchers],
+        });
+      }
 
       options.onSaved?.(result.voucher);
 
@@ -2665,16 +2824,40 @@ export async function openAccountingVoucherScreen(
           nextNum.seriesId
         );
         activeRowIndex = 0;
+        showContraBankPanel = false;
         renderForm();
+        focusFirstField();
       }
     }
     return result;
   };
 
+  const onMainFocusIn = (e: FocusEvent) => {
+    if (!activeDrawerTarget) return;
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    if (target.closest('.anke-left-drawer')) return;
+    if (!target.hasAttribute('data-anke-lookup')) {
+      closeLedgerDrawer();
+    }
+  };
+  mainEl.addEventListener('focusin', onMainFocusIn);
+
+  const onMainKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'F12' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      openF12Drawer();
+    }
+  };
+  mainEl.addEventListener('keydown', onMainKeyDown);
+
   const destroy = () => {
     if (destroyed) return;
     destroyed = true;
     closeLedgerDrawer();
+    mainEl.removeEventListener('focusin', onMainFocusIn);
+    mainEl.removeEventListener('keydown', onMainKeyDown);
     narrationHandle?.destroy();
     udfHandle?.destroy();
     keyboard.destroy();
@@ -2709,34 +2892,29 @@ export async function openAccountingVoucherScreen(
       costCentersEnabled,
       billWiseEnabled,
       udfDefinitions: prUdfs,
+      showContraBankPanel,
+      showPaymentModeColumn: Boolean(prefs.showOrderChallanRef),
     });
 
-    // Mount Dynamic `"PAYMENT_RECEIPT"` UDFs (Rule 61)
+    // Mount Dynamic `"PAYMENT_RECEIPT"` UDFs only when active UDFs exist
     const udfHost = hostEl.querySelector<HTMLElement>('[data-av-udf-host="1"]');
-    if (udfHost) {
-      if (prUdfs.length > 0) {
-        udfHandle = renderDynamicUdfFields(
-          udfHost,
-          'PAYMENT_RECEIPT',
-          draft.udfValues,
-          (vals) => {
-            draft.udfValues = { ...vals };
-          },
-          {
-            companyId,
-            definitions: prUdfs,
-            referenceDateIso: draft.date,
-          }
-        );
-      } else {
-        udfHost.innerHTML = `
-          <span class="anke-field-label">Custom Voucher Fields</span>
-          <span class="anke-sec-section-note">No active custom fields configured for Payment / Receipt vouchers.</span>
-        `;
-      }
+    if (udfHost && prUdfs.length > 0) {
+      udfHandle = renderDynamicUdfFields(
+        udfHost,
+        'PAYMENT_RECEIPT',
+        draft.udfValues,
+        (vals) => {
+          draft.udfValues = { ...vals };
+        },
+        {
+          companyId,
+          definitions: prUdfs,
+          referenceDateIso: draft.date,
+        }
+      );
     }
 
-    // Mount Smart Narration Auto-Complete (`Ctrl+R`, `Alt+R`, Rules 21, 22, 96)
+    // Mount Smart Narration Auto-Complete (`Ctrl+R`, `Alt+R`)
     const narrInput = hostEl.querySelector<HTMLInputElement>('[data-av-narration="1"]');
     if (narrInput) {
       narrInput.addEventListener('input', () => {
@@ -2745,7 +2923,9 @@ export async function openAccountingVoucherScreen(
       narrationHandle = attachSmartNarrationInput(narrInput, {
         getLastVoucherNarration: () =>
           resolveLastVoucherNarration({
-            lastVoucherNarration: lookupLastVoucherNarration(VOUCHER_TYPE_META[draft.voucherType].legacyType),
+            lastVoucherNarration: lookupLastVoucherNarration(
+              VOUCHER_TYPE_META[draft.voucherType].legacyType
+            ),
           }),
         getPartyName: () => getPrimaryPartyName(),
         getLastPartyNarration: () => {
@@ -2775,7 +2955,6 @@ export async function openAccountingVoucherScreen(
       if (/^\d{4}-\d{2}-\d{2}$/.test(parsed)) {
         draft.date = parsed;
         dateEl.value = parsed;
-        renderForm();
       }
     });
 
@@ -2815,7 +2994,7 @@ export async function openAccountingVoucherScreen(
       });
     }
 
-    // Bind F5 Staff Salary Advance (ઉપાડ) Controls (Rule 55)
+    // Bind F5 Staff Salary Advance (ઉપાડ) Controls
     const advToggle = hostEl.querySelector<HTMLInputElement>('[data-av-staff-advance-toggle="1"]');
     advToggle?.addEventListener('change', () => {
       draft.isStaffSalaryAdvance = advToggle.checked;
@@ -2824,6 +3003,7 @@ export async function openAccountingVoucherScreen(
           if (advLedger) {
             if (!ledgers.some((l) => l.id === advLedger.id)) {
               ledgers = [...ledgers, advLedger];
+              if (useWorkspaceCache) updateCachedCompanyWorkspace(companyId, { ledgers });
             }
             draft = applyStaffSalaryAdvanceToDraft(draft, advLedger, draft.staffEmployeeName);
           }
@@ -2839,7 +3019,16 @@ export async function openAccountingVoucherScreen(
       draft.staffEmployeeName = staffNameEl.value;
     });
 
-    // Bind F4 Contra Instrument & Cash Denomination Inputs (Rule 70)
+    // Optional Contra Bank / Cash Slip reveal button
+    hostEl
+      .querySelector<HTMLButtonElement>('[data-av-toggle-contra-panel="1"]')
+      ?.addEventListener('click', () => {
+        showContraBankPanel = true;
+        renderForm();
+        focusSelector('#anke-av-inst-type');
+      });
+
+    // Bind F4 Contra Instrument & Cash Denomination Inputs
     const instTypeEl = hostEl.querySelector<HTMLSelectElement>('[data-av-inst-type="1"]');
     instTypeEl?.addEventListener('change', () => {
       draft.instrumentType = instTypeEl.value as AnkePaymentInstrumentType;
@@ -2876,11 +3065,30 @@ export async function openAccountingVoucherScreen(
         openLedgerDrawerFor({ kind: 'LINE', rowIndex: idx }, el.value);
       });
       el.addEventListener('input', () => {
-        if (draft.lines[idx]) draft.lines[idx].ledgerName = el.value;
-        if (!activeDrawerTarget || activeDrawerTarget.kind !== 'LINE' || activeDrawerTarget.rowIndex !== idx) {
+        if (draft.lines[idx]) {
+          draft.lines[idx].ledgerName = el.value;
+          if (!el.value.trim()) draft.lines[idx].ledgerId = '';
+        }
+        if (
+          !activeDrawerTarget ||
+          activeDrawerTarget.kind !== 'LINE' ||
+          activeDrawerTarget.rowIndex !== idx
+        ) {
           openLedgerDrawerFor({ kind: 'LINE', rowIndex: idx }, el.value);
         } else {
           fuzzyHandle?.setQuery(el.value);
+        }
+      });
+      // Pressing Enter on an empty trailing ledger row jumps cleanly to Narration
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !el.value.trim() && idx > 0) {
+          const hasPriorPopulated = draft.lines.some((l, i) => i < idx && l.ledgerId && l.amount > 0);
+          if (hasPriorPopulated) {
+            e.preventDefault();
+            e.stopPropagation();
+            closeLedgerDrawer();
+            focusSelector('#anke-av-narration');
+          }
         }
       });
     });
@@ -2891,6 +3099,7 @@ export async function openAccountingVoucherScreen(
         if (draft.lines[idx]) {
           draft.lines[idx].side = el.value === 'Cr' ? 'Cr' : 'Dr';
           renderForm();
+          focusSelector(`[data-av-line-ledger="${idx}"]`);
         }
       });
     });
@@ -2941,7 +3150,7 @@ export async function openAccountingVoucherScreen(
         existingAllocations: line.billAllocations,
         currentPartyNetDr: partyBal.netDr,
         excludeVoucherId: draft.id,
-        fyKey: fy.fyKey,
+        fyKey,
         vault: options.vault,
         passphraseOrCompanyKey: options.passphraseOrCompanyKey,
         onConfirm: (allocations, metaInfo) => {
@@ -2952,25 +3161,81 @@ export async function openAccountingVoucherScreen(
       });
     };
 
-    const bindAmountInput = (
-      selector: string,
-      sideOverride?: AnkeEntrySide
+    const commitLineAmountAndAdvance = (
+      idx: number,
+      rawValue: string,
+      sideOverride: AnkeEntrySide | undefined,
+      advanceOnEnter: boolean
     ) => {
+      const evaluated = evaluateMathInput(rawValue);
+      const numeric = evaluated !== null ? roundToPaise(Math.max(0, evaluated)) : 0;
+      const line = draft.lines[idx];
+      if (!line) return;
+
+      const prevAmt = line.amount;
+      if (sideOverride) line.side = sideOverride;
+      line.amount = numeric;
+
+      if (advanceOnEnter) {
+        const isLastRow = idx === draft.lines.length - 1;
+        if (draft.entryMode === 'DOUBLE_ENTRY') {
+          const builtNow = buildDoubleEntryPostingsFromDraft(draft, ledgers, groups);
+          if (builtNow.difference === 0 && builtNow.totalDebit > 0) {
+            renderForm();
+            focusSelector('#anke-av-narration');
+            return;
+          }
+          if (isLastRow && numeric > 0) {
+            const nextSide: AnkeEntrySide = builtNow.totalDebit > builtNow.totalCredit ? 'Cr' : 'Dr';
+            draft.lines.push(createEmptyAccountingVoucherLine(nextSide, draft.instrumentType));
+            activeRowIndex = draft.lines.length - 1;
+            renderForm();
+            focusSelector(`[data-av-line-ledger="${activeRowIndex}"]`);
+            return;
+          }
+          renderForm();
+          focusSelector(`[data-av-line-ledger="${Math.min(idx + 1, draft.lines.length - 1)}"]`);
+          return;
+        }
+
+        // Single-Entry Enter progression
+        if (isLastRow && numeric > 0) {
+          draft.lines.push(
+            createEmptyAccountingVoucherLine(
+              VOUCHER_TYPE_META[draft.voucherType].defaultLineSide,
+              draft.instrumentType
+            )
+          );
+          activeRowIndex = draft.lines.length - 1;
+          renderForm();
+          focusSelector(`[data-av-line-ledger="${activeRowIndex}"]`);
+          return;
+        }
+        renderForm();
+        focusSelector('#anke-av-narration');
+        return;
+      }
+
+      if (numeric !== prevAmt) {
+        renderForm();
+        if (numeric > 0) {
+          triggerBillAllocationForLine(idx);
+        }
+      }
+    };
+
+    const bindAmountInput = (selector: string, sideOverride?: AnkeEntrySide) => {
       hostEl.querySelectorAll<HTMLInputElement>(selector).forEach((el) => {
         const idx = Number(el.getAttribute(selector.replace(/^\[|\]$/g, '')));
-        el.addEventListener('blur', () => {
-          const evaluated = evaluateMathInput(el.value);
-          const numeric = evaluated !== null ? roundToPaise(Math.max(0, evaluated)) : 0;
-          if (draft.lines[idx]) {
-            const prevAmt = draft.lines[idx].amount;
-            if (sideOverride) draft.lines[idx].side = sideOverride;
-            draft.lines[idx].amount = numeric;
-            renderForm();
-            // Automatically trigger Bill-by-Bill popover for maintainBillByBill ledgers when amount is entered
-            if (numeric > 0 && numeric !== prevAmt) {
-              triggerBillAllocationForLine(idx);
-            }
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.stopPropagation();
+            commitLineAmountAndAdvance(idx, el.value, sideOverride, true);
           }
+        });
+        el.addEventListener('blur', () => {
+          commitLineAmountAndAdvance(idx, el.value, sideOverride, false);
         });
       });
     };
@@ -2979,13 +3244,13 @@ export async function openAccountingVoucherScreen(
     bindAmountInput('[data-av-line-debit]', 'Dr');
     bindAmountInput('[data-av-line-credit]', 'Cr');
 
-    // Bill-by-Bill Allocation Manual Trigger Button (Rule 10)
+    // Bill-by-Bill Allocation Manual Trigger Button
     hostEl.querySelectorAll<HTMLButtonElement>('[data-av-line-bills]').forEach((btn) => {
       const idx = Number(btn.getAttribute('data-av-line-bills'));
       btn.addEventListener('click', () => triggerBillAllocationForLine(idx));
     });
 
-    // Cost Center Allocation Trigger (Rule 48)
+    // Cost Center Allocation Trigger
     hostEl.querySelectorAll<HTMLButtonElement>('[data-av-line-cc]').forEach((btn) => {
       const idx = Number(btn.getAttribute('data-av-line-cc'));
       btn.addEventListener('click', () => {
@@ -3035,6 +3300,7 @@ export async function openAccountingVoucherScreen(
       draft.lines.push(createEmptyAccountingVoucherLine(nextSide, draft.instrumentType));
       activeRowIndex = draft.lines.length - 1;
       renderForm();
+      focusSelector(`[data-av-line-ledger="${activeRowIndex}"]`);
     });
   };
 
@@ -3054,6 +3320,18 @@ export async function openAccountingVoucherScreen(
       return fuzzyHandle.selectActive() !== null;
     },
     onSave: () => void handleSave(),
+    onEnterLastField: () => {
+      openInlineSaveConfirmPrompt({
+        title: `Accept ${VOUCHER_TYPE_META[draft.voucherType].title}?`,
+        message: 'Press Enter to save or Esc to continue editing.',
+        onConfirm: () => {
+          void handleSave();
+        },
+        onCancel: () => {
+          focusSelector('#anke-av-narration');
+        },
+      });
+    },
     onChangeMode: () => {
       handleToggleMode();
     },
@@ -3093,8 +3371,8 @@ export async function openAccountingVoucherScreen(
     getFyStart: () => fy.fyStart,
   });
 
-  // Deterministic auto-focus on first navigable control (Rule 3)
-  keyboard.focusFirst();
+  // Deterministic auto-focus on Voucher Date without sticking drawer open
+  focusFirstField();
 
   return {
     shell,
@@ -3109,6 +3387,8 @@ export async function openAccountingVoucherScreen(
       udfValues: { ...draft.udfValues },
     }),
     toggleEntryMode: handleToggleMode,
+    switchVoucherType: switchVoucherTypeInPlace,
+    focusFirst: focusFirstField,
     duplicateCurrent: handleDuplicate,
     save: handleSave,
     destroy,

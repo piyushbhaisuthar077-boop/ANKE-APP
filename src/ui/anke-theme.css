@@ -25,13 +25,13 @@
   --text-on-dark: #FDFBF7;
   --text-on-dark-muted: #CFCBC2;
 
-  --border-warm: #DFD8C8;
+  --border-warm: #E2DDD5;
   --border-hairline: #EFEAE0;
   --border-dark: #444444;
 
   --accent-maroon-hover: #660000;
   --accent-maroon-soft: #F7E8E8;
-  --accent-gold-ring: rgba(212, 175, 55, 0.28);
+  --accent-gold-ring: rgba(212, 175, 55, 0.30);
   --accent-gold-soft: rgba(212, 175, 55, 0.14);
 
   --status-success: #1E5631;
@@ -41,12 +41,13 @@
   --status-error: #800000;
   --status-error-bg: #F9EAEA;
 
-  --anke-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --anke-font-sans: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --anke-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: var(--anke-font-mono);
 
   --anke-radius-sm: 4px;
   --anke-radius-md: 6px;
-  --anke-sidebar-width: 224px;
+  --anke-sidebar-width: 190px;
   --anke-right-dock-width: 300px;
 }
 
@@ -277,30 +278,35 @@
   background-color: var(--bg-ivory);
 }
 
-/* Left-Overlay Selection Drawer directly over the Left F-Series Sidebar (Rule 100) */
+/* Floating Overlay Selection Drawer — opens ONLY while a Party/Ledger/Item input is focused */
 .anke-left-drawer {
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  z-index: 40;
-  width: 316px;
-  max-width: min(340px, 92vw);
+  right: 16px;
+  top: 52px;
+  bottom: 56px;
+  z-index: 65;
+  width: 332px;
+  max-width: min(350px, 92vw);
   display: flex;
   flex-direction: column;
   background-color: var(--bg-ivory);
   color: var(--text-charcoal);
-  border-right: 2px solid var(--accent-maroon);
-  box-shadow: 10px 0 28px rgba(32, 24, 16, 0.22);
+  border: 1px solid #E2DDD5;
+  border-top: 3px solid var(--accent-maroon);
+  border-radius: var(--anke-radius-md);
+  box-shadow: 0 14px 36px rgba(32, 24, 16, 0.20);
   overflow: hidden;
 }
 
 .anke-left-drawer.is-fixed {
   position: fixed;
+  right: 204px;
+  top: 64px;
+  bottom: 56px;
 }
 
 .anke-left-drawer.is-hidden {
-  display: none;
+  display: none !important;
 }
 
 .anke-right-dock-header {
@@ -5469,8 +5475,8 @@
 }
 
 .anke-av-table-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-warm);
+  background-color: #FFFFFF;
+  border: 1px solid #E2DDD5;
   border-radius: var(--anke-radius-sm);
   overflow: hidden;
 }
@@ -5479,6 +5485,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 12.5px;
+  background-color: #FFFFFF;
 }
 
 .anke-av-table th {
@@ -5488,24 +5495,35 @@
   font-weight: 700;
   color: var(--text-charcoal-muted);
   background-color: var(--bg-ivory-muted);
-  border-bottom: 1px solid var(--border-warm);
+  border-bottom: 1px solid #E2DDD5;
   white-space: nowrap;
 }
 
 .anke-av-table th.is-num,
 .anke-av-table td.is-num {
   text-align: right;
+  font-family: var(--anke-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 .anke-av-table td {
   padding: 6px 8px;
-  border-bottom: 1px solid var(--border-hairline);
+  border-bottom: 1px solid #E2DDD5;
   vertical-align: middle;
 }
 
+.anke-av-table tfoot td {
+  padding: 8px 10px;
+  background-color: var(--bg-ivory-subtle);
+  border-top: 2px solid #E2DDD5;
+  font-family: var(--anke-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text-charcoal);
+}
+
 .anke-av-table tbody tr.is-active-row {
-  background-color: var(--accent-gold-soft);
+  background-color: rgba(212, 175, 55, 0.09);
 }
 
 .anke-av-totals-bar {
@@ -5514,9 +5532,9 @@
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 10px 14px;
+  padding: 9px 14px;
   background-color: var(--bg-ivory-muted);
-  border-top: 1px solid var(--border-warm);
+  border-top: 1px solid #E2DDD5;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -5535,6 +5553,58 @@
   grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr);
   gap: 12px;
   align-items: start;
+}
+
+.anke-av-bottom-grid.is-single-col {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Inline Accept? Save Confirmation Prompt */
+.anke-save-prompt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(24, 20, 16, 0.34);
+}
+
+.anke-save-prompt {
+  width: min(360px, 92vw);
+  background-color: #FDFBF7;
+  color: #333333;
+  border: 1px solid #E2DDD5;
+  border-top: 3px solid #800000;
+  border-radius: 6px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.24);
+  overflow: hidden;
+}
+
+.anke-save-prompt-head {
+  padding: 10px 14px;
+  background-color: #2C2C2C;
+  color: #FDFBF7;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.anke-save-prompt-body {
+  padding: 14px;
+  font-size: 13px;
+  color: #333333;
+}
+
+.anke-save-prompt-actions {
+  padding: 10px 14px;
+  background-color: #F5F1E8;
+  border-top: 1px solid #E2DDD5;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .anke-av-advance-bar {
