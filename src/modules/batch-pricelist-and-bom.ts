@@ -728,14 +728,27 @@ export async function getAvailableItemBatches(
       const mode = String(v.invoiceMode ?? v.noteMode ?? '').toUpperCase();
       if (mode === 'ACCOUNTING_INVOICE' || mode === 'ACCOUNTING_NOTE') continue;
 
+      const isInvoiceType =
+        rawType === 'F8_SALES' || rawType === 'SALES' || rawType === 'F9_PURCHASE' || rawType === 'PURCHASE';
+      if (
+        isInvoiceType &&
+        (v.stockAlreadyMovedByChallan === true ||
+          Boolean(String(v.sourceChallanId ?? '').trim()) ||
+          (Array.isArray(v.sourceChallanIds) && v.sourceChallanIds.length > 0))
+      ) {
+        continue;
+      }
+
       const isInward =
         rawType.includes('PURCHASE') ||
         rawType.includes('CREDIT_NOTE') ||
-        rawType.includes('RECEIPT_NOTE');
+        rawType.includes('RECEIPT_NOTE') ||
+        rawType === 'REJECTION_IN';
       const isOutward =
         rawType.includes('SALES') ||
         rawType.includes('DEBIT_NOTE') ||
-        rawType.includes('DELIVERY');
+        rawType.includes('DELIVERY') ||
+        rawType === 'REJECTION_OUT';
       if (!isInward && !isOutward) continue;
 
       const lines = Array.isArray(v.lines)

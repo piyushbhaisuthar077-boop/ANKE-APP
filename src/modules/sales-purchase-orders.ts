@@ -969,10 +969,13 @@ export function computeOrderFulfillmentStatus(
   const matchingTypes = isSales
     ? new Set(['F8_SALES', 'SALES', 'DELIVERY_CHALLAN', 'DELIVERY_NOTE'])
     : new Set(['F9_PURCHASE', 'PURCHASE', 'RECEIPT_NOTE', 'GRN']);
+  const rejectionType = isSales ? 'REJECTION_IN' : 'REJECTION_OUT';
 
   const fulfilledByLineId = new Map<string, number>();
   const fulfilledByItemFallback = new Map<string, number>();
   const linkedDocNos: string[] = [];
+  const linkedChallanIdsForOrder = new Set<string>();
+  const linkedChallanNosForOrder = new Set<string>();
 
   for (const vch of allVouchers) {
     const raw = vch as Record<string, unknown>;
@@ -982,7 +985,10 @@ export function computeOrderFulfillmentStatus(
     if (!isFulfillmentVoucherActive(raw)) continue;
 
     // Avoid double-counting an invoice that explicitly billed an already-counted Challan
-    const billedFromChallan = String(raw.sourceChallanId || '').trim();
+    const billedFromChallan =
+      Boolean(String(raw.sourceChallanId || '').trim()) ||
+      (Array.isArray(raw.sourceChallanIds) && raw.sourceChallanIds.length > 0) ||
+      raw.stockAlreadyMovedByChallan === true;
     if (
       (vt === 'F8_SALES' || vt === 'SALES' || vt === 'F9_PURCHASE' || vt === 'PURCHASE') &&
       billedFromChallan
@@ -995,6 +1001,10 @@ export function computeOrderFulfillmentStatus(
     const docNo = String(raw.voucherNo || raw.invoiceNo || raw.id || '').trim();
     if (docNo && !linkedDocNos.includes(docNo)) {
       linkedDocNos.push(docNo);
+    }
+    if (vt === 'DELIVERY_CHALLAN' || vt === 'DELIVERY_NOTE' || vt === 'RECEIPT_NOTE' || vt === 'GRN') {
+      if (raw.id) linkedChallanIdsForOrder.add(String(raw.id));
+      if (docNo) linkedChallanNosForOrder.add(docNo.toUpperCase());
     }
 
     const vLines = Array.isArray(raw.lines)
@@ -1017,6 +1027,74 @@ export function computeOrderFulfillmentStatus(
             itemKey,
             roundToPaise((fulfilledByItemFallback.get(itemKey) ?? 0) + q)
           );
+        }
+      }
+    }
+  }
+
+  // Subtract Rejection In (for Sales Orders) or Rejection Out (for Purchase Orders) linked to this order or its challans
+  for (const vch of allVouchers) {
+    const raw = vch as Record<string, unknown>;
+    const vt = String(raw.voucherType || raw.type || '').toUpperCase();
+    if (vt !== rejectionType) continue;
+    if (!isFulfillmentVoucherActive(raw)) continue;
+
+    const origChallanId = String(raw.originalChallanId || raw.sourceChallanId || '').trim();
+    const origChallanNo = String(raw.originalChallanNo || '').trim().toUpperCase();
+    const matchesOrder =
+      doesVoucherReferenceOrder(raw, order) ||
+      (origChallanId !== '' && linkedChallanIdsForOrder.has(origChallanId)) ||
+      (origChallanNo !== '' && linkedChallanNosForOrder.has(origChallanNo));
+    if (!matchesOrder) continue;
+
+    const vLines = Array.isArray(raw.lines)
+      ? (raw.lines as Record<string, unknown>[])
+      : Array.isArray(raw.items)
+      ? (raw.items as Record<string, unknown>[])
+      : [];
+    for (const ln of vLines) {
+      const q = Math.max(0, roundToPaise(Number(ln.qty ?? ln.quantity ?? 0) || 0));
+      if (q <= 0) continue;
+      const srcOrderLineId = String(ln.sourceOrderLineId || '').trim();
+      if (srcOrderLineId && fulfilledByLineId.has(srcOrderLineId)) {
+        fulfilledByLineId.set(
+          srcOrderLineId,
+          roundToPaise(Math.max(0, (fulfilledByLineId.get(srcOrderLineId) ?? 0) - q))
+        );
+      } else {
+        const itemKey = String(ln.itemId || ln.itemName || '').trim().toLowerCase();
+        if (itemKey) {
+          // Deduct from fallback first, then from matching lineId buckets
+          const fb = fulfilledByItemFallback.get(itemKey) ?? 0;
+          if (fb > 0) {
+            const sub = Math.min(fb, q);
+            fulfilledByItemFallback.set(itemKey, roundToPaise(fb - sub));
+            let rem = roundToPaise(q - sub);
+            if (rem > 0) {
+              for (const oLn of order.lines) {
+                const oKey = String(oLn.itemId || oLn.itemName || '').trim().toLowerCase();
+                if (oKey !== itemKey) continue;
+                const cur = fulfilledByLineId.get(oLn.id) ?? 0;
+                if (cur <= 0) continue;
+                const take = Math.min(cur, rem);
+                fulfilledByLineId.set(oLn.id, roundToPaise(cur - take));
+                rem = roundToPaise(rem - take);
+                if (rem <= 0) break;
+              }
+            }
+          } else {
+            let rem = q;
+            for (const oLn of order.lines) {
+              const oKey = String(oLn.itemId || oLn.itemName || '').trim().toLowerCase();
+              if (oKey !== itemKey) continue;
+              const cur = fulfilledByLineId.get(oLn.id) ?? 0;
+              if (cur <= 0) continue;
+              const take = Math.min(cur, rem);
+              fulfilledByLineId.set(oLn.id, roundToPaise(cur - take));
+              rem = roundToPaise(rem - take);
+              if (rem <= 0) break;
+            }
+          }
         }
       }
     }

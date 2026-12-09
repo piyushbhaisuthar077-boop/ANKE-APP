@@ -207,6 +207,12 @@ export interface AnkeInvoiceLineItem {
   discountPct: number;
   gstRate: SalesGstRate;
   vatRate: number;
+  godownId?: string;
+  godownName?: string;
+  batchNo?: string;
+  sourceChallanId?: string;
+  sourceChallanLineId?: string;
+  sourceOrderLineId?: string;
 }
 
 export interface AnkeCalculatedInvoiceLine {
@@ -234,6 +240,12 @@ export interface AnkeCalculatedInvoiceLine {
   vatAmount: number;
   taxAmount: number;
   lineTotal: number;
+  godownId?: string;
+  godownName?: string;
+  batchNo?: string;
+  sourceChallanId?: string;
+  sourceChallanLineId?: string;
+  sourceOrderLineId?: string;
 }
 
 export interface AnkeInvoiceRateSlabSummary {
@@ -324,7 +336,13 @@ export interface AnkeInvoiceDraft {
   /** Optional F12 dispatch/reference fields */
   transporterName: string;
   vehicleNo: string;
+  lrBiltyNo?: string;
   orderChallanRef: string;
+  sourceOrderId?: string;
+  sourceChallanId?: string;
+  sourceChallanIds?: string[];
+  sourceChallanNos?: string[];
+  stockAlreadyMovedByChallan?: boolean;
   voucherStatusTag: AnkeInvoiceLifecycleTag;
   lines: AnkeInvoiceLineItem[];
   billAllocations: AnkeBillAllocationItem[];
@@ -355,7 +373,13 @@ export interface AnkePersistedInvoiceVoucher extends AnkeVoucherRecord {
   isBlockedCredit17_5: boolean;
   transporterName?: string;
   vehicleNo?: string;
+  lrBiltyNo?: string;
   orderChallanRef?: string;
+  sourceOrderId?: string;
+  sourceChallanId?: string;
+  sourceChallanIds?: string[];
+  sourceChallanNos?: string[];
+  stockAlreadyMovedByChallan?: boolean;
   voucherStatusTag: AnkeInvoiceLifecycleTag;
   status: 'active' | 'optional' | 'memorandum';
   approvalStatus: AnkeApprovalStatus;
@@ -828,12 +852,37 @@ export function computeLiveStockBalances(
     const isPurchase = vType === 'F9_PURCHASE' || vType === 'PURCHASE';
     const isCreditNote = vType === 'CREDIT_NOTE' || vType === 'CN';
     const isDebitNote = vType === 'DEBIT_NOTE' || vType === 'DN';
-    if (!isSale && !isPurchase && !isCreditNote && !isDebitNote) continue;
+    const isDeliveryNote = vType === 'DELIVERY_NOTE' || vType === 'DELIVERY_CHALLAN';
+    const isReceiptNote = vType === 'RECEIPT_NOTE';
+    const isRejectionIn = vType === 'REJECTION_IN';
+    const isRejectionOut = vType === 'REJECTION_OUT';
+    if (
+      !isSale &&
+      !isPurchase &&
+      !isCreditNote &&
+      !isDebitNote &&
+      !isDeliveryNote &&
+      !isReceiptNote &&
+      !isRejectionIn &&
+      !isRejectionOut
+    ) {
+      continue;
+    }
+
+    // Avoid double-deducting/double-adding stock when an invoice bills an already-dispatched Challan
+    if (
+      (isSale || isPurchase) &&
+      (raw.stockAlreadyMovedByChallan === true ||
+        Boolean(String(raw.sourceChallanId || '').trim()) ||
+        (Array.isArray(raw.sourceChallanIds) && raw.sourceChallanIds.length > 0))
+    ) {
+      continue;
+    }
 
     const mode = String(raw.noteMode || raw.invoiceMode || 'ITEM_INVOICE').toUpperCase();
     if (mode === 'ACCOUNTING_INVOICE' || mode === 'ACCOUNTING_NOTE') continue;
 
-    const isInflow = isPurchase || isCreditNote;
+    const isInflow = isPurchase || isCreditNote || isReceiptNote || isRejectionIn;
 
     const rawLines = Array.isArray(raw.lines)
       ? (raw.lines as Record<string, unknown>[])
@@ -1095,6 +1144,12 @@ export function calculateInvoiceTotals(
       vatAmount: roundToPaise(vatPaise / 100),
       taxAmount: roundToPaise(totalTaxPaise / 100),
       lineTotal: roundToPaise((taxablePaise + totalTaxPaise) / 100),
+      godownId: ln.godownId,
+      godownName: ln.godownName,
+      batchNo: ln.batchNo,
+      sourceChallanId: ln.sourceChallanId,
+      sourceChallanLineId: ln.sourceChallanLineId,
+      sourceOrderLineId: ln.sourceOrderLineId,
     };
   });
 
@@ -2047,7 +2102,25 @@ export async function saveSalesOrPurchaseInvoice(
     isBlockedCredit17_5: !isSales && Boolean(draft.isBlockedCredit17_5),
     transporterName: draft.transporterName.trim() || undefined,
     vehicleNo: draft.vehicleNo.trim() || undefined,
+    lrBiltyNo: draft.lrBiltyNo ? draft.lrBiltyNo.trim() : undefined,
     orderChallanRef: draft.orderChallanRef.trim() || undefined,
+    sourceOrderId: draft.sourceOrderId ? draft.sourceOrderId.trim() : undefined,
+    sourceChallanId: draft.sourceChallanId ? draft.sourceChallanId.trim() : undefined,
+    sourceChallanIds:
+      Array.isArray(draft.sourceChallanIds) && draft.sourceChallanIds.length > 0
+        ? [...draft.sourceChallanIds]
+        : undefined,
+    sourceChallanNos:
+      Array.isArray(draft.sourceChallanNos) && draft.sourceChallanNos.length > 0
+        ? [...draft.sourceChallanNos]
+        : undefined,
+    stockAlreadyMovedByChallan: Boolean(
+      draft.stockAlreadyMovedByChallan ||
+        draft.sourceChallanId ||
+        (Array.isArray(draft.sourceChallanIds) && draft.sourceChallanIds.length > 0)
+    )
+      ? true
+      : undefined,
     voucherStatusTag: draft.voucherStatusTag,
     status: statusLower,
     approvalStatus,

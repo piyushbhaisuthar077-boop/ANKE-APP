@@ -759,22 +759,49 @@ export class AnkeAccountingEngine {
         }
       }
 
-      // Track stock quantity movement for Sales/Purchase/Notes
-      if (Array.isArray(voucher.items) && voucher.items.length > 0) {
-        const vType = String(voucher.type || voucher.voucherType || '').toUpperCase();
-        const isOutward = vType === 'SALES' || vType === 'DEBIT_NOTE' || vType === 'DELIVERY_NOTE';
-        const isInward = vType === 'PURCHASE' || vType === 'CREDIT_NOTE' || vType === 'RECEIPT_NOTE';
-        if (isOutward || isInward) {
-          for (const line of voucher.items) {
-            const q = Number(line.qty ?? line.quantity ?? 0) || 0;
-            if (q === 0) continue;
-            const itemId =
-              String(line.itemId || line.stockItemId || '').trim() ||
-              this.stockItemsByName.get(normalizeLookupKey(line.itemName || line.name))?.id ||
-              '';
-            if (!itemId) continue;
-            const curr = this.stockQtyByItemId.get(itemId) ?? 0;
-            this.stockQtyByItemId.set(itemId, roundToPaise(curr + (isInward ? q : -q)));
+      // Track stock quantity movement for Sales/Purchase/Notes/Challans/Rejections
+      const stockLines = Array.isArray(voucher.lines)
+        ? (voucher.lines as Array<Record<string, unknown>>)
+        : Array.isArray(voucher.items)
+          ? (voucher.items as Array<Record<string, unknown>>)
+          : [];
+      if (stockLines.length > 0) {
+        const rawV = voucher as Record<string, unknown>;
+        const vType = String(voucher.voucherType || voucher.type || '').toUpperCase();
+        const isInvoiceType =
+          vType === 'SALES' || vType === 'F8_SALES' || vType === 'PURCHASE' || vType === 'F9_PURCHASE';
+        const stockAlreadyMoved =
+          isInvoiceType &&
+          (rawV.stockAlreadyMovedByChallan === true ||
+            Boolean(String(rawV.sourceChallanId || '').trim()) ||
+            (Array.isArray(rawV.sourceChallanIds) && rawV.sourceChallanIds.length > 0));
+        const mode = String(rawV.invoiceMode ?? rawV.noteMode ?? '').toUpperCase();
+        if (!stockAlreadyMoved && mode !== 'ACCOUNTING_INVOICE' && mode !== 'ACCOUNTING_NOTE') {
+          const isOutward =
+            vType === 'SALES' ||
+            vType === 'F8_SALES' ||
+            vType === 'DEBIT_NOTE' ||
+            vType === 'DELIVERY_NOTE' ||
+            vType === 'DELIVERY_CHALLAN' ||
+            vType === 'REJECTION_OUT';
+          const isInward =
+            vType === 'PURCHASE' ||
+            vType === 'F9_PURCHASE' ||
+            vType === 'CREDIT_NOTE' ||
+            vType === 'RECEIPT_NOTE' ||
+            vType === 'REJECTION_IN';
+          if (isOutward || isInward) {
+            for (const line of stockLines) {
+              const q = Math.abs(Number(line.qty ?? line.quantity ?? 0) || 0);
+              if (q === 0) continue;
+              const itemId =
+                String(line.itemId || line.stockItemId || '').trim() ||
+                this.stockItemsByName.get(normalizeLookupKey(String(line.itemName || line.name || '')))?.id ||
+                '';
+              if (!itemId) continue;
+              const curr = this.stockQtyByItemId.get(itemId) ?? 0;
+              this.stockQtyByItemId.set(itemId, roundToPaise(curr + (isInward ? q : -q)));
+            }
           }
         }
       }
@@ -1003,7 +1030,16 @@ export class AnkeAccountingEngine {
       if (voucher.cancelled || status === 'cancelled' || status === 'optional' || status === 'memorandum') {
         continue;
       }
+      const rawV = voucher as Record<string, unknown>;
       const rawType = String(voucher.voucherType || voucher.type || '').toUpperCase();
+      const isInvoiceType =
+        rawType === 'SALES' || rawType === 'F8_SALES' || rawType === 'PURCHASE' || rawType === 'F9_PURCHASE';
+      const stockAlreadyMoved =
+        isInvoiceType &&
+        (rawV.stockAlreadyMovedByChallan === true ||
+          Boolean(String(rawV.sourceChallanId || '').trim()) ||
+          (Array.isArray(rawV.sourceChallanIds) && rawV.sourceChallanIds.length > 0));
+      if (stockAlreadyMoved) continue;
       const lines = Array.isArray(voucher.lines)
         ? (voucher.lines as Array<Record<string, unknown>>)
         : Array.isArray(voucher.items)
@@ -1022,11 +1058,13 @@ export class AnkeAccountingEngine {
         const isInward =
           rawType.includes('PURCHASE') ||
           rawType.includes('CREDIT_NOTE') ||
-          rawType.includes('RECEIPT_NOTE');
+          rawType.includes('RECEIPT_NOTE') ||
+          rawType === 'REJECTION_IN';
         const isOutward =
           rawType.includes('SALES') ||
           rawType.includes('DEBIT_NOTE') ||
-          rawType.includes('DELIVERY');
+          rawType.includes('DELIVERY') ||
+          rawType === 'REJECTION_OUT';
         const delta = isInward ? qty : isOutward ? -qty : 0;
         if (delta !== 0) {
           this.stockQtyByItemId.set(targetId, roundToPaise(prevQty + delta));

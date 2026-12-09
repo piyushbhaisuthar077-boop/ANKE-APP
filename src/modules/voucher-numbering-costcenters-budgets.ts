@@ -96,7 +96,9 @@ export type AnkeVoucherTypeCode =
   | 'SALES_ORDER'
   | 'PURCHASE_ORDER'
   | 'DELIVERY_CHALLAN'
-  | 'RECEIPT_NOTE';
+  | 'RECEIPT_NOTE'
+  | 'REJECTION_IN'
+  | 'REJECTION_OUT';
 
 export type AnkeNumberingMethodCode =
   | 'AUTOMATIC'
@@ -133,8 +135,10 @@ export const ANKE_VOUCHER_TYPES: readonly AnkeVoucherTypeDescriptor[] = Object.f
   { code: 'PURCHASE_QUOTATION', label: 'Purchase Quotation', shortcut: 'Alt+Shift+Q', defaultPrefix: 'PQ/', legacyKey: 'PURCHASE_QUOTATION' },
   { code: 'SALES_ORDER', label: 'Sales Order', shortcut: 'Ctrl+F8', defaultPrefix: 'SO/', legacyKey: 'SALES_ORDER' },
   { code: 'PURCHASE_ORDER', label: 'Purchase Order', shortcut: 'Ctrl+F9', defaultPrefix: 'PO/', legacyKey: 'PURCHASE_ORDER' },
-  { code: 'DELIVERY_CHALLAN', label: 'Delivery Challan', shortcut: 'Alt+F8', defaultPrefix: 'DC/', legacyKey: 'DELIVERY_CHALLAN' },
+  { code: 'DELIVERY_CHALLAN', label: 'Delivery Note / Challan', shortcut: 'Alt+F8', defaultPrefix: 'DC/', legacyKey: 'DELIVERY_CHALLAN' },
   { code: 'RECEIPT_NOTE', label: 'Receipt Note', shortcut: 'Alt+F9', defaultPrefix: 'RN/', legacyKey: 'RECEIPT_NOTE' },
+  { code: 'REJECTION_IN', label: 'Rejection In', shortcut: 'Ctrl+F6', defaultPrefix: 'RI/', legacyKey: 'REJECTION_IN' },
+  { code: 'REJECTION_OUT', label: 'Rejection Out', shortcut: 'Ctrl+F5', defaultPrefix: 'RO/', legacyKey: 'REJECTION_OUT' },
 ]);
 
 export const ANKE_NUMBERING_METHODS: readonly {
@@ -552,6 +556,12 @@ const LEGACY_TO_VOUCHER_TYPE = new Map<string, AnkeVoucherTypeCode>([
   ['RECEIPT_NOTE', 'RECEIPT_NOTE'],
   ['GRN', 'RECEIPT_NOTE'],
   ['RN', 'RECEIPT_NOTE'],
+  ['REJECTION_IN', 'REJECTION_IN'],
+  ['REJ_IN', 'REJECTION_IN'],
+  ['RI', 'REJECTION_IN'],
+  ['REJECTION_OUT', 'REJECTION_OUT'],
+  ['REJ_OUT', 'REJECTION_OUT'],
+  ['RO', 'REJECTION_OUT'],
 ]);
 
 function normalizeNameKey(value: unknown): string {
