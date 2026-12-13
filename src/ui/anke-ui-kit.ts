@@ -2859,8 +2859,613 @@ function dispatchSyntheticShortcut(shortcut: string): void {
   }
 }
 
+export const ANKE_MAGIC_RAIL_STYLE_ID = 'anke-magic-rail-styles';
+
+export const ANKE_MAGIC_RAIL_CSS = `
+/* Anke Cloud OS — Runtime Self-Injected Magic Right Rail & Full-Width Canvas Styles */
+#anke-workspace-split {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+#anke-main-stage {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  background-color: #FDFBF7 !important;
+}
+@media (min-width: 1024px) {
+  #anke-main-stage {
+    width: calc(100vw - 260px) !important;
+    max-width: calc(100vw - 260px) !important;
+  }
+}
+#vch-left-sidebar,
+#av-left-sidebar,
+#sv-left-sidebar {
+  display: none !important;
+}
+.anke-shell-host {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail,
+.anke-magic-rail {
+  box-sizing: border-box !important;
+  width: 260px !important;
+  min-width: 260px !important;
+  max-width: 260px !important;
+  flex: 0 0 260px !important;
+  position: relative !important;
+  overflow: hidden !important;
+  background-color: #333333 !important;
+  color: #FDFBF7 !important;
+  border-left: 1px solid #262626 !important;
+  font-family: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  line-height: 1.35 !important;
+  user-select: none !important;
+}
+@media (min-width: 1024px) {
+  #anke-right-shortcut-sidebar.anke-magic-rail {
+    display: flex !important;
+    flex-direction: column !important;
+  }
+}
+#anke-right-shortcut-sidebar.anke-magic-rail *,
+#anke-right-shortcut-sidebar.anke-magic-rail *::before,
+#anke-right-shortcut-sidebar.anke-magic-rail *::after {
+  box-sizing: border-box !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-base,
+.anke-magic-rail .anke-magic-rail-base {
+  position: relative !important;
+  z-index: 10 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: 10px 0 10px 10px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-header,
+.anke-magic-rail .anke-magic-rail-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 0 12px 8px 2px !important;
+  margin: 0 10px 8px 0 !important;
+  border-bottom: 1px solid #4A4A4A !important;
+  flex-shrink: 0 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-title,
+.anke-magic-rail .anke-magic-rail-title {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: #D4AF37 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-hint,
+.anke-magic-rail .anke-magic-rail-hint {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  color: #C8C2B8 !important;
+  background-color: #262626 !important;
+  border: 1px solid #4A4A4A !important;
+  border-radius: 3px !important;
+  padding: 1px 5px !important;
+  flex-shrink: 0 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-report-banner,
+.anke-magic-rail .anke-magic-rail-report-banner {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 10px 8px 0 !important;
+  padding: 9px 11px !important;
+  border-radius: 5px !important;
+  background-color: #800000 !important;
+  border: 1px solid #D4AF37 !important;
+  color: #FDFBF7 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22) !important;
+  flex-shrink: 0 !important;
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-report-banner.is-hidden,
+.anke-magic-rail .anke-magic-rail-report-banner.is-hidden {
+  display: none !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-rail-active-dot,
+.anke-magic-rail .anke-rail-active-dot {
+  width: 7px !important;
+  height: 7px !important;
+  border-radius: 9999px !important;
+  background-color: #D4AF37 !important;
+  flex-shrink: 0 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-report-name,
+.anke-magic-rail .anke-magic-rail-report-name {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  color: #FDFBF7 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-report-actions,
+.anke-magic-rail .anke-magic-rail-report-actions {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  margin: 0 10px 10px 0 !important;
+  padding-bottom: 10px !important;
+  border-bottom: 1px solid #4A4A4A !important;
+  flex-shrink: 0 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-report-actions.is-hidden,
+.anke-magic-rail .anke-magic-rail-report-actions.is-hidden {
+  display: none !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-report-btn,
+.anke-magic-rail button.anke-rail-report-btn {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 7px 10px !important;
+  border-radius: 4px !important;
+  background-color: #2B2B2B !important;
+  color: #FDFBF7 !important;
+  border: 1px solid #4A4A4A !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-report-btn:hover,
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-report-btn:focus-visible,
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-report-btn.is-active,
+.anke-magic-rail button.anke-rail-report-btn:hover,
+.anke-magic-rail button.anke-rail-report-btn.is-active {
+  background-color: #800000 !important;
+  border-color: #D4AF37 !important;
+  color: #FDFBF7 !important;
+  outline: none !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-list,
+.anke-magic-rail .anke-magic-rail-list {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  gap: 5px !important;
+  padding-right: 10px !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-rail-divider,
+.anke-magic-rail .anke-rail-divider {
+  height: 1px !important;
+  background-color: #4A4A4A !important;
+  margin: 4px 0 !important;
+  flex-shrink: 0 !important;
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-btn,
+.anke-magic-rail button.anke-rail-btn {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 8px 11px !important;
+  border-radius: 5px !important;
+  background-color: #2B2B2B !important;
+  color: #FDFBF7 !important;
+  border: 1px solid #444444 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transform: translateX(0) !important;
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-btn:hover,
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-btn:focus-visible,
+.anke-magic-rail button.anke-rail-btn:hover,
+.anke-magic-rail button.anke-rail-btn:focus-visible {
+  background-color: #800000 !important;
+  border-color: #D4AF37 !important;
+  color: #FDFBF7 !important;
+  outline: none !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-rail-key,
+.anke-magic-rail .anke-rail-key {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #D4AF37 !important;
+  min-width: 44px !important;
+  flex-shrink: 0 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-rail-label,
+.anke-magic-rail .anke-rail-label {
+  font-family: 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #FDFBF7 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-footer,
+.anke-magic-rail .anke-magic-rail-footer {
+  padding: 8px 10px 0 0 !important;
+  margin-top: 8px !important;
+  border-top: 1px solid #4A4A4A !important;
+  flex-shrink: 0 !important;
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-back-btn,
+.anke-magic-rail button.anke-rail-back-btn {
+  background-color: #262626 !important;
+  border-color: #5A5A5A !important;
+}
+/* STATE A: Gateway Screen (F3 full-width + F12 peeking tab; all other F-keys hidden) */
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] .anke-magic-rail-list,
+.anke-magic-rail[data-rail-state="gateway"] .anke-magic-rail-list {
+  padding-right: 0 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="gateway-primary"],
+.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="gateway-primary"] {
+  width: calc(100% - 10px) !important;
+  margin-right: 10px !important;
+  background-color: #262626 !important;
+  border: 1px solid #D4AF37 !important;
+  padding: 10px 12px !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="gateway-primary"]:hover,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="gateway-primary"]:focus-visible {
+  background-color: #800000 !important;
+  border-color: #D4AF37 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="gateway-peek"],
+.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="gateway-peek"] {
+  margin-top: auto !important;
+  border-radius: 6px 0 0 6px !important;
+  border-right: none !important;
+  background-color: #262626 !important;
+  border-color: #5A5A5A !important;
+  transform: translateX(calc(100% - 64px)) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="gateway-peek"]:hover,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="gateway-peek"]:focus-visible {
+  transform: translateX(0) !important;
+  background-color: #800000 !important;
+  border-color: #D4AF37 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="voucher"],
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="aux"],
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] .anke-rail-divider,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="gateway"] .anke-magic-rail-footer,
+.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="voucher"],
+.anke-magic-rail[data-rail-state="gateway"] button.anke-rail-btn[data-rail-role="aux"],
+.anke-magic-rail[data-rail-state="gateway"] .anke-rail-divider,
+.anke-magic-rail[data-rail-state="gateway"] .anke-magic-rail-footer {
+  display: none !important;
+  max-height: 0 !important;
+  opacity: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-width: 0 !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+/* STATE C: Active Voucher / Report (Active full-width Maroon/Gold + peeking key-chips) */
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="voucher"] .anke-magic-rail-list,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="report"] .anke-magic-rail-list,
+.anke-magic-rail[data-rail-state="voucher"] .anke-magic-rail-list,
+.anke-magic-rail[data-rail-state="report"] .anke-magic-rail-list {
+  padding-right: 0 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="voucher"] button.anke-rail-btn.is-rail-active,
+.anke-magic-rail[data-rail-state="voucher"] button.anke-rail-btn.is-rail-active {
+  width: calc(100% - 10px) !important;
+  margin-right: 10px !important;
+  background-color: #800000 !important;
+  border: 1px solid #D4AF37 !important;
+  color: #FDFBF7 !important;
+  padding: 10px 12px !important;
+  transform: translateX(0) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important;
+  order: -1 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="voucher"] button.anke-rail-btn.is-rail-active .anke-rail-key {
+  color: #D4AF37 !important;
+  background-color: rgba(0, 0, 0, 0.22) !important;
+  padding: 2px 6px !important;
+  border-radius: 3px !important;
+  min-width: auto !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="voucher"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]),
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="report"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]),
+.anke-magic-rail[data-rail-state="voucher"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]),
+.anke-magic-rail[data-rail-state="report"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]) {
+  border-radius: 6px 0 0 6px !important;
+  border-right: none !important;
+  background-color: #292929 !important;
+  border-color: #4A4A4A !important;
+  padding: 6px 10px !important;
+  transform: translateX(calc(100% - 68px)) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="voucher"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]) .anke-rail-label,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="report"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]) .anke-rail-label {
+  opacity: 0.45 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="voucher"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]):hover,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="voucher"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]):focus-visible,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="report"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]):hover,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="report"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]):focus-visible {
+  transform: translateX(0) !important;
+  background-color: #800000 !important;
+  border-color: #D4AF37 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="voucher"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]):hover .anke-rail-label,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="voucher"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]):focus-visible .anke-rail-label,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="report"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]):hover .anke-rail-label,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-state="report"] button.anke-rail-btn:not(.is-rail-active):not([data-rail-role="back"]):focus-visible .anke-rail-label {
+  opacity: 1 !important;
+}
+/* STATE B: Alt / Ctrl Hold Context Shortcut Overlay (Strictly hidden unless held) */
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-modifier,
+.anke-magic-rail .anke-magic-rail-modifier {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 25 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: 10px !important;
+  background-color: #2B2B2B !important;
+  color: #FDFBF7 !important;
+  transform: translateX(100%) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-modifier="alt"] .anke-magic-rail-base,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-modifier="ctrl"] .anke-magic-rail-base,
+.anke-magic-rail[data-rail-modifier="alt"] .anke-magic-rail-base,
+.anke-magic-rail[data-rail-modifier="ctrl"] .anke-magic-rail-base {
+  transform: translateX(100%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-modifier="alt"] .anke-magic-rail-modifier,
+#anke-right-shortcut-sidebar.anke-magic-rail[data-rail-modifier="ctrl"] .anke-magic-rail-modifier,
+.anke-magic-rail[data-rail-modifier="alt"] .anke-magic-rail-modifier,
+.anke-magic-rail[data-rail-modifier="ctrl"] .anke-magic-rail-modifier {
+  transform: translateX(0) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-mod-header,
+.anke-magic-rail .anke-magic-rail-mod-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 8px !important;
+  border-bottom: 1px solid #D4AF37 !important;
+  flex-shrink: 0 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-mod-badge,
+.anke-magic-rail .anke-magic-rail-mod-badge {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  color: #FDFBF7 !important;
+  background-color: #800000 !important;
+  border: 1px solid #D4AF37 !important;
+  border-radius: 3px !important;
+  padding: 2px 6px !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-mod-context,
+.anke-magic-rail .anke-magic-rail-mod-context {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #D4AF37 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-mod-list,
+.anke-magic-rail .anke-magic-rail-mod-list {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  overflow-y: auto !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-mod-btn,
+.anke-magic-rail button.anke-rail-mod-btn {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 8px 10px !important;
+  border-radius: 5px !important;
+  background-color: #333333 !important;
+  border: 1px solid #525252 !important;
+  color: #FDFBF7 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-mod-btn:hover,
+#anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-mod-btn:focus-visible {
+  background-color: #800000 !important;
+  border-color: #D4AF37 !important;
+  outline: none !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-rail-mod-key,
+.anke-magic-rail .anke-rail-mod-key {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  color: #D4AF37 !important;
+  background-color: #222222 !important;
+  border: 1px solid rgba(212, 175, 55, 0.45) !important;
+  border-radius: 3px !important;
+  padding: 2px 6px !important;
+  flex-shrink: 0 !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-mod-foot,
+.anke-magic-rail .anke-magic-rail-mod-foot {
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid #444444 !important;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 10px !important;
+  color: #C8C2B8 !important;
+  text-align: center !important;
+  flex-shrink: 0 !important;
+}
+/* STATE D: In-Rail Frosted Blur Selection & Filter Drawer (Zero Canvas Overlap) */
+#anke-right-shortcut-sidebar.anke-magic-rail.is-drawer-open .anke-magic-rail-base,
+#anke-right-shortcut-sidebar.anke-magic-rail.is-drawer-open .anke-magic-rail-modifier,
+.anke-magic-rail.is-drawer-open .anke-magic-rail-base,
+.anke-magic-rail.is-drawer-open .anke-magic-rail-modifier {
+  filter: blur(3px) !important;
+  opacity: 0.3 !important;
+  pointer-events: none !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-drawer-slot,
+.anke-magic-rail .anke-magic-rail-drawer-slot {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 40 !important;
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: rgba(253, 251, 247, 0.95) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  color: #333333 !important;
+  border-left: 2px solid #D4AF37 !important;
+  transform: translateX(100%) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+  transition: all 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail.is-drawer-open .anke-magic-rail-drawer-slot,
+.anke-magic-rail.is-drawer-open .anke-magic-rail-drawer-slot {
+  transform: translateX(0) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-drawer-slot > .anke-left-drawer.is-in-rail,
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-drawer-slot .anke-in-rail-overlay,
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-drawer-slot .anke-db-filter-drawer {
+  position: relative !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  transform: none !important;
+  border: none !important;
+  border-top: 3px solid #800000 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-drawer-slot > .anke-left-drawer.is-in-rail.is-hidden,
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-drawer-slot .anke-db-filter-drawer:not(.is-open) {
+  display: none !important;
+}
+#anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-drawer-slot .anke-in-rail-overlay {
+  padding: 10px !important;
+  overflow-y: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-base,
+  #anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-modifier,
+  #anke-right-shortcut-sidebar.anke-magic-rail .anke-magic-rail-drawer-slot,
+  #anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-btn,
+  #anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-report-btn,
+  #anke-right-shortcut-sidebar.anke-magic-rail button.anke-rail-mod-btn {
+    transition: none !important;
+  }
+}
+`;
+
+/**
+ * Self-injects and updates `<style id="anke-magic-rail-styles">` directly at the end of
+ * `document.head` at runtime so production builds never depend on external CSS load order
+ * or get overridden by utility frameworks.
+ */
+export function ensureAnkeMagicRailStyles(): HTMLStyleElement | null {
+  if (typeof document === 'undefined' || !document.head) return null;
+  let styleEl = document.getElementById(ANKE_MAGIC_RAIL_STYLE_ID) as HTMLStyleElement | null;
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = ANKE_MAGIC_RAIL_STYLE_ID;
+    styleEl.textContent = ANKE_MAGIC_RAIL_CSS;
+    document.head.appendChild(styleEl);
+    return styleEl;
+  }
+  if (styleEl.textContent !== ANKE_MAGIC_RAIL_CSS) {
+    styleEl.textContent = ANKE_MAGIC_RAIL_CSS;
+  }
+  if (document.head.lastElementChild !== styleEl && typeof document.head.appendChild === 'function') {
+    document.head.appendChild(styleEl);
+  }
+  return styleEl;
+}
+
+// Immediately inject runtime Magic Right Rail styles when loaded in a browser document
+if (typeof document !== 'undefined' && document.head) {
+  ensureAnkeMagicRailStyles();
+}
+
 function renderMagicRailModifierDom(): void {
   if (typeof document === 'undefined') return;
+  ensureAnkeMagicRailStyles();
   const rail = document.getElementById('anke-right-shortcut-sidebar');
   if (!rail) return;
 
@@ -2919,6 +3524,7 @@ function renderMagicRailModifierDom(): void {
 
 function renderMagicRailBaseDom(): void {
   if (typeof document === 'undefined') return;
+  ensureAnkeMagicRailStyles();
   const rail = document.getElementById('anke-right-shortcut-sidebar');
   if (!rail) return;
 
@@ -3037,6 +3643,7 @@ export function clearAnkeMagicRailReportActions(): void {
  */
 export function syncAnkeMagicRailDrawerState(): boolean {
   if (typeof document === 'undefined') return false;
+  ensureAnkeMagicRailStyles();
   const rail = document.getElementById('anke-right-shortcut-sidebar');
   const slot = document.getElementById('anke-magic-rail-drawer-slot');
   if (!rail || !slot) return false;
@@ -3100,6 +3707,7 @@ export function mountAnkeMagicRailDrawer(
  * Anke Magic Right Rail DOM state. Safe to call multiple times (idempotent).
  */
 export function initAnkeMagicRailController(): AnkeMagicRailControllerHandle {
+  ensureAnkeMagicRailStyles();
   if (typeof window !== 'undefined' && typeof document !== 'undefined' && !magicRailControllerCleanup) {
     const onKeyDown = (ev: KeyboardEvent): void => {
       if (!ev || typeof ev.key !== 'string') return;

@@ -31,6 +31,8 @@ const {
   setAnkeMagicRailModifier,
   resetRailModifierState,
   initAnkeMagicRailController,
+  ensureAnkeMagicRailStyles,
+  ANKE_MAGIC_RAIL_STYLE_ID,
   mountAnkeMagicRailDrawer,
   syncAnkeMagicRailDrawerState,
 } = uiKit;
@@ -459,6 +461,51 @@ test('Anke Magic Right Rail: auto-resets Alt/Ctrl overlay on blur, visibilitycha
     ctrl.destroy();
     if (prevWin === undefined) delete (globalThis as Record<string, unknown>).window;
     else (globalThis as Record<string, unknown>).window = prevWin;
+    if (prevDoc === undefined) delete (globalThis as Record<string, unknown>).document;
+    else (globalThis as Record<string, unknown>).document = prevDoc;
+  }
+});
+
+test('Anke Magic Right Rail: self-injects <style id="anke-magic-rail-styles"> into document.head with all 4 states', () => {
+  const headChildren: Array<{ id: string; textContent: string }> = [];
+  const head = {
+    get lastElementChild() {
+      return headChildren[headChildren.length - 1] ?? null;
+    },
+    appendChild(el: { id: string; textContent: string }) {
+      const idx = headChildren.indexOf(el);
+      if (idx >= 0) headChildren.splice(idx, 1);
+      headChildren.push(el);
+      return el;
+    },
+  };
+
+  const prevDoc = (globalThis as Record<string, unknown>).document;
+  (globalThis as Record<string, unknown>).document = {
+    head,
+    getElementById: (id: string) => headChildren.find((c) => c.id === id) ?? null,
+    createElement: () => ({ id: '', textContent: '' }),
+  };
+
+  try {
+    const styleEl = ensureAnkeMagicRailStyles();
+    assert.ok(styleEl, 'Should create and inject <style id="anke-magic-rail-styles">');
+    assert.equal(styleEl!.id, ANKE_MAGIC_RAIL_STYLE_ID);
+    assert.equal(headChildren.length, 1);
+    assert.match(styleEl!.textContent || '', /width:\s*calc\(100vw - 260px\)\s*!important/);
+    assert.match(styleEl!.textContent || '', /data-rail-state="gateway"/);
+    assert.match(styleEl!.textContent || '', /data-rail-modifier="alt"/);
+    assert.match(styleEl!.textContent || '', /data-rail-state="voucher"/);
+    assert.match(styleEl!.textContent || '', /filter:\s*blur\(3px\)\s*!important/);
+    assert.match(styleEl!.textContent || '', /opacity:\s*0\.3\s*!important/);
+
+    // Simulate Tailwind CDN appending a style tag after ours -> re-calling keeps ours last
+    head.appendChild({ id: 'tailwind-cdn-runtime', textContent: '' });
+    assert.equal(head.lastElementChild?.id, 'tailwind-cdn-runtime');
+    ensureAnkeMagicRailStyles();
+    assert.equal(head.lastElementChild?.id, ANKE_MAGIC_RAIL_STYLE_ID);
+    assert.equal(headChildren.length, 2);
+  } finally {
     if (prevDoc === undefined) delete (globalThis as Record<string, unknown>).document;
     else (globalThis as Record<string, unknown>).document = prevDoc;
   }

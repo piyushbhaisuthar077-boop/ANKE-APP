@@ -409,6 +409,43 @@ export async function registerAnkeServiceWorker(
   }
 }
 
+/**
+ * Unregisters any previously installed Service Workers and deletes all Cache Storage
+ * entries on startup so production deployments on ankeapp.in immediately serve fresh
+ * HTML/JS/CSS bundles without stale cache mixing.
+ */
+export function purgeStaleServiceWorkersAndCaches(): void {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker?.getRegistrations) {
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then((regs) => {
+          regs.forEach((reg) => {
+            void reg.unregister().catch(() => undefined);
+          });
+        })
+        .catch(() => undefined);
+    }
+  } catch {
+    // Ignore Service Worker cleanup errors in restricted contexts
+  }
+
+  try {
+    if (typeof caches !== 'undefined' && typeof caches.keys === 'function') {
+      void caches
+        .keys()
+        .then((keys) => {
+          keys.forEach((key) => {
+            void caches.delete(key).catch(() => undefined);
+          });
+        })
+        .catch(() => undefined);
+    }
+  } catch {
+    // Ignore Cache Storage cleanup errors in restricted contexts
+  }
+}
+
 // ============================================================================
 // 6. Top Header Action Pills & 1-Step Install Popover UI
 // ============================================================================

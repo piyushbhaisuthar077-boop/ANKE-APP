@@ -1,21 +1,14 @@
 /**
- * Anke Cloud OS — Network-First Standalone Desktop PWA Service Worker
+ * Anke Cloud OS — Self-Cleaning Cache-Busting Service Worker (v4)
  *
- * Strictly caches same-origin application shell assets for offline launch
- * using a Network-First strategy for all HTML, JS, and CSS resources so
- * live deployments on ankeapp.in immediately receive fresh UI bundles without
- * mixing stale cached CSS/JS.
+ * Automatically clears all old Cache Storage entries and unregisters stale
+ * Service Worker registrations when browsers fetch `/sw.js` on ankeapp.in,
+ * guaranteeing zero stale CSS/JS mixing across production deployments.
  * NEVER intercepts Google OAuth, Google APIs, Google Identity Services,
  * or Google Drive endpoints.
  */
 
-const CACHE_NAME = 'anke-cloud-os-shell-v3';
-const SHELL_PRECACHE_URLS = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icon.svg',
-];
+const CACHE_NAME = 'anke-cloud-os-shell-v4-cleanup';
 
 const BYPASS_HOST_PATTERNS = [
   'accounts.google.com',
@@ -30,11 +23,7 @@ const BYPASS_HOST_PATTERNS = [
 function shouldBypassServiceWorker(url) {
   if (!url || !url.protocol) return true;
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return true;
-
-  // Never touch cross-origin Google OAuth / Drive / CDN API traffic
-  if (url.origin !== self.location.origin) {
-    return true;
-  }
+  if (url.origin !== self.location.origin) return true;
 
   const host = url.hostname.toLowerCase();
   for (const pattern of BYPASS_HOST_PATTERNS) {
@@ -43,7 +32,6 @@ function shouldBypassServiceWorker(url) {
     }
   }
 
-  // Never cache OAuth callback URLs or explicit API routes
   const path = url.pathname.toLowerCase();
   if (path.startsWith('/api/') || path.includes('oauth') || path.includes('auth')) {
     return true;
@@ -52,49 +40,18 @@ function shouldBypassServiceWorker(url) {
   return false;
 }
 
-function isNetworkFirstAsset(request, url) {
-  if (request.mode === 'navigate') return true;
-  const dest = (request.destination || '').toLowerCase();
-  if (dest === 'document' || dest === 'script' || dest === 'style') return true;
-
-  const path = (url.pathname || '').toLowerCase();
-  return (
-    path === '/' ||
-    path.endsWith('.html') ||
-    path.endsWith('.htm') ||
-    path.endsWith('.js') ||
-    path.endsWith('.mjs') ||
-    path.endsWith('.css')
-  );
-}
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) =>
-        Promise.allSettled(
-          SHELL_PRECACHE_URLS.map((assetUrl) =>
-            cache.add(new Request(assetUrl, { cache: 'reload' }))
-          )
-        )
-      )
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener('install', () => {
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((cacheKeys) =>
-        Promise.all(
-          cacheKeys
-            .filter((key) => key !== CACHE_NAME)
-            .map((staleKey) => caches.delete(staleKey))
-        )
-      )
+      .then((cacheKeys) => Promise.all(cacheKeys.map((key) => caches.delete(key))))
       .then(() => self.clients.claim())
+      .then(() => self.registration.unregister())
+      .catch(() => undefined)
   );
 });
 
@@ -119,47 +76,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Strict Network-First for all HTML navigations, .html, .js, .mjs, and .css files
-  // so production deployments always serve matched, up-to-date UI and stylesheets.
-  if (isNetworkFirstAsset(request, url)) {
-    event.respondWith(
-      fetch(request, { cache: 'no-cache' })
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.ok && networkResponse.status === 200) {
-            const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
-          }
-          return networkResponse;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          if (cached) return cached;
-          if (request.mode === 'navigate') {
-            return (
-              (await caches.match('/index.html')) ||
-              (await caches.match('/')) ||
-              new Response('Anke Cloud OS is offline.', {
-                status: 503,
-                headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-              })
-            );
-          }
-          return new Response('', { status: 504, statusText: 'Offline' });
-        })
-    );
-    return;
-  }
-
-  // Static non-code assets (icons, manifest, images): network-first with cache fallback
-  event.respondWith(
-    fetch(request)
-      .then((networkResponse) => {
-        if (networkResponse && networkResponse.ok && networkResponse.status === 200) {
-          const copy = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
-        }
-        return networkResponse;
-      })
-      .catch(() => caches.match(request))
-  );
+  // Strict network pass-through (zero stale cache serving)
+  event.respondWith(fetch(request));
 });

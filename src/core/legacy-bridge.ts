@@ -25,6 +25,7 @@ import {
   AnkeMagicRailContext,
   DEFAULT_ANKE_GOTO_ITEMS,
   clearAnkeMagicRailReportActions,
+  ensureAnkeMagicRailStyles,
   escapeAnkeHtml,
   initAnkeMagicRailController,
   openAnkeGoToPalette,
@@ -127,7 +128,10 @@ import {
   openCustomUdfBuilder,
 } from '../modules/custom-udf-and-audit-tags';
 import { openVaultBackupRestoreManager } from '../modules/vault-attachments-and-backup';
-import { initStandaloneAppShell } from './standalone-app-shell';
+import {
+  initStandaloneAppShell,
+  purgeStaleServiceWorkersAndCaches,
+} from './standalone-app-shell';
 
 // ============================================================================
 // Route Definitions & Pure Resolvers
@@ -1596,9 +1600,13 @@ export function initAnkeLegacyBridge(): AnkeBridgeHandle {
   w.AnkeLegacyBridge = bridgeHandle;
   w.AnkeAppRouter = bridgeHandle;
 
+  // Unregister any stale Service Workers & purge old caches immediately on startup
+  purgeStaleServiceWorkersAndCaches();
+  ensureAnkeMagicRailStyles();
   initAnkeMagicRailController();
   setAnkeMagicRailState({ screenKind: 'gateway', screenTitle: 'GATEWAY' });
   initStandaloneAppShell({
+    skipServiceWorker: true,
     onUnhandledShortcut: (shortcutId) => {
       if (!isWorkspaceActive()) return;
       if (shortcutId === 'Ctrl+G') {

@@ -326,3 +326,49 @@ test('lockDesktopFunctionKeys and unlockDesktopFunctionKeys integrate with navig
   const unsupported = await shell.lockDesktopFunctionKeys({} as Navigator);
   assert.equal(unsupported, false);
 });
+
+test('purgeStaleServiceWorkersAndCaches unregisters all Service Workers and deletes all caches', async () => {
+  let unregisteredCount = 0;
+  const deletedCaches: string[] = [];
+
+  const prevNavDesc = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  const prevCachesDesc = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+
+  Object.defineProperty(globalThis, 'navigator', {
+    configurable: true,
+    value: {
+      serviceWorker: {
+        getRegistrations: async () => [
+          { unregister: async () => { unregisteredCount += 1; return true; } },
+          { unregister: async () => { unregisteredCount += 1; return true; } },
+        ],
+      },
+    },
+  });
+  Object.defineProperty(globalThis, 'caches', {
+    configurable: true,
+    value: {
+      keys: async () => ['anke-cloud-os-shell-v1', 'anke-cloud-os-shell-v2', 'anke-cloud-os-shell-v3'],
+      delete: async (k: string) => {
+        deletedCaches.push(k);
+        return true;
+      },
+    },
+  });
+
+  try {
+    shell.purgeStaleServiceWorkersAndCaches();
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(unregisteredCount, 2);
+    assert.deepEqual(deletedCaches, [
+      'anke-cloud-os-shell-v1',
+      'anke-cloud-os-shell-v2',
+      'anke-cloud-os-shell-v3',
+    ]);
+  } finally {
+    if (prevNavDesc) Object.defineProperty(globalThis, 'navigator', prevNavDesc);
+    else delete (globalThis as Record<string, unknown>).navigator;
+    if (prevCachesDesc) Object.defineProperty(globalThis, 'caches', prevCachesDesc);
+    else delete (globalThis as Record<string, unknown>).caches;
+  }
+});
