@@ -511,4 +511,207 @@ test('Anke Magic Right Rail: self-injects <style id="anke-magic-rail-styles"> in
   }
 });
 
+test('Anke Magic Right Rail: applies direct inline styles across all 4 states without relying on utility classes', () => {
+  type StyleMockEl = {
+    id: string;
+    style: Record<string, string>;
+    attrs: Map<string, string>;
+    classes: Set<string>;
+    children: StyleMockEl[];
+    parentElement: StyleMockEl | null;
+    listeners: Map<string, Array<(ev?: unknown) => void>>;
+    innerHTML: string;
+    textContent: string;
+    classList: {
+      add: (...cls: string[]) => void;
+      remove: (...cls: string[]) => void;
+      contains: (cls: string) => boolean;
+      toggle: (cls: string, force?: boolean) => boolean;
+    };
+    setAttribute: (k: string, v: string) => void;
+    getAttribute: (k: string) => string | null;
+    appendChild: (child: StyleMockEl) => StyleMockEl;
+    remove: () => void;
+    querySelector: () => null;
+    querySelectorAll: (sel: string) => StyleMockEl[];
+    addEventListener: (type: string, fn: (ev?: unknown) => void) => void;
+    emit: (type: string) => void;
+  };
+
+  const makeStyledEl = (id = '', initialClasses: string[] = []): StyleMockEl => {
+    const classes = new Set(initialClasses);
+    const attrs = new Map<string, string>();
+    const listeners = new Map<string, Array<(ev?: unknown) => void>>();
+    const el: StyleMockEl = {
+      id,
+      style: {},
+      attrs,
+      classes,
+      children: [],
+      parentElement: null,
+      listeners,
+      innerHTML: '',
+      textContent: '',
+      classList: {
+        add: (...cls) => cls.forEach((c) => classes.add(c)),
+        remove: (...cls) => cls.forEach((c) => classes.delete(c)),
+        contains: (cls) => classes.has(cls),
+        toggle: (cls, force) => {
+          const next = force !== undefined ? force : !classes.has(cls);
+          if (next) classes.add(cls);
+          else classes.delete(cls);
+          return next;
+        },
+      },
+      setAttribute: (k, v) => { attrs.set(k, v); },
+      getAttribute: (k) => attrs.get(k) ?? null,
+      appendChild: (child) => {
+        child.parentElement = el;
+        el.children.push(child);
+        return child;
+      },
+      remove: () => {
+        if (el.parentElement) {
+          el.parentElement.children = el.parentElement.children.filter((c) => c !== el);
+          el.parentElement = null;
+        }
+      },
+      querySelector: () => null,
+      querySelectorAll: (sel: string) => {
+        const cls = sel.startsWith('.') ? sel.slice(1) : sel;
+        return el.children.filter((c) => c.classes.has(cls));
+      },
+      addEventListener: (type, fn) => {
+        const list = listeners.get(type) ?? [];
+        list.push(fn);
+        listeners.set(type, list);
+      },
+      emit: (type) => {
+        for (const fn of listeners.get(type) ?? []) fn();
+      },
+    };
+    return el;
+  };
+
+  const split = makeStyledEl('anke-workspace-split');
+  const stage = makeStyledEl('anke-main-stage');
+  const rail = makeStyledEl('anke-right-shortcut-sidebar', ['anke-magic-rail']);
+  const basePanel = makeStyledEl('anke-magic-rail-base');
+  const modPanel = makeStyledEl('anke-magic-rail-modifier');
+  const modBadge = makeStyledEl('anke-magic-rail-mod-badge');
+  const modContext = makeStyledEl('anke-magic-rail-mod-context');
+  const modList = makeStyledEl('anke-magic-rail-mod-list');
+  const slot = makeStyledEl('anke-magic-rail-drawer-slot');
+  const titleEl = makeStyledEl('anke-magic-rail-title');
+  const reportBanner = makeStyledEl('anke-magic-rail-report-banner', ['is-hidden']);
+  const reportName = makeStyledEl('anke-magic-rail-report-name');
+  const reportActionsEl = makeStyledEl('anke-magic-rail-report-actions', ['is-hidden']);
+
+  const btnF3 = makeStyledEl('btn-f3', ['anke-rail-btn']);
+  btnF3.setAttribute('data-rail-role', 'gateway-primary');
+  btnF3.setAttribute('data-rail-key', 'F3');
+  const btnF5 = makeStyledEl('btn-f5', ['anke-rail-btn']);
+  btnF5.setAttribute('data-rail-role', 'voucher');
+  btnF5.setAttribute('data-rail-key', 'F5');
+  const btnF8 = makeStyledEl('btn-f8', ['anke-rail-btn']);
+  btnF8.setAttribute('data-rail-role', 'voucher');
+  btnF8.setAttribute('data-rail-key', 'F8');
+  const btnF12 = makeStyledEl('btn-f12', ['anke-rail-btn']);
+  btnF12.setAttribute('data-rail-role', 'gateway-peek');
+  btnF12.setAttribute('data-rail-key', 'F12');
+  const divider = makeStyledEl('div-1', ['anke-rail-divider']);
+  const footer = makeStyledEl('foot-1', ['anke-magic-rail-footer']);
+
+  rail.appendChild(btnF3);
+  rail.appendChild(btnF5);
+  rail.appendChild(btnF8);
+  rail.appendChild(btnF12);
+  rail.appendChild(divider);
+  rail.appendChild(footer);
+
+  const byId = new Map<string, StyleMockEl>([
+    ['anke-workspace-split', split],
+    ['anke-main-stage', stage],
+    ['anke-right-shortcut-sidebar', rail],
+    ['anke-magic-rail-base', basePanel],
+    ['anke-magic-rail-modifier', modPanel],
+    ['anke-magic-rail-mod-badge', modBadge],
+    ['anke-magic-rail-mod-context', modContext],
+    ['anke-magic-rail-mod-list', modList],
+    ['anke-magic-rail-drawer-slot', slot],
+    ['anke-magic-rail-title', titleEl],
+    ['anke-magic-rail-report-banner', reportBanner],
+    ['anke-magic-rail-report-name', reportName],
+    ['anke-magic-rail-report-actions', reportActionsEl],
+  ]);
+
+  const prevDoc = (globalThis as Record<string, unknown>).document;
+  (globalThis as Record<string, unknown>).document = {
+    getElementById: (id: string) => byId.get(id) ?? null,
+    createElement: () => makeStyledEl(),
+  };
+
+  try {
+    // State A: Gateway -> ONLY F3 full-width & F12 fixed right-edge peek; rest display:none
+    setAnkeMagicRailState({ screenKind: 'gateway', screenTitle: 'GATEWAY' });
+    assert.equal(rail.style.width, '260px');
+    assert.equal(stage.style.width, 'calc(100vw - 260px)');
+    assert.equal(btnF3.style.display, 'flex');
+    assert.equal(btnF12.style.display, 'flex');
+    assert.equal(btnF12.style.position, 'fixed');
+    assert.equal(btnF12.style.right, '0');
+    assert.equal(btnF5.style.display, 'none');
+    assert.equal(btnF8.style.display, 'none');
+    assert.equal(divider.style.display, 'none');
+    assert.equal(footer.style.display, 'none');
+    assert.equal(modPanel.style.display, 'none');
+
+    // Hover F12 expands smoothly from 64px to 176px
+    btnF12.emit('mouseenter');
+    assert.equal(btnF12.style.width, '176px');
+    btnF12.emit('mouseleave');
+    assert.equal(btnF12.style.width, '64px');
+
+    // State C: Active Voucher F5 stands out (#800000 / #FDFBF7 / 4px solid #D4AF37); F8 peeks
+    setAnkeMagicRailState({ screenKind: 'voucher', activeKey: 'F5', screenTitle: 'F5 : Payment' });
+    assert.equal(btnF5.style.display, 'flex');
+    assert.equal(btnF5.style.background, '#800000');
+    assert.equal(btnF5.style.color, '#FDFBF7');
+    assert.equal(btnF5.style.borderLeft, '4px solid #D4AF37');
+    assert.equal(btnF8.style.display, 'flex');
+    assert.equal(btnF8.style.transform, 'translateX(calc(100% - 68px))');
+    btnF8.emit('mouseenter');
+    assert.equal(btnF8.style.transform, 'translateX(0)');
+    assert.equal(btnF8.style.background, '#800000');
+    btnF8.emit('mouseleave');
+    assert.equal(btnF8.style.transform, 'translateX(calc(100% - 68px))');
+
+    // State B: Modifier hold -> display:flex while held, display:none on release
+    setAnkeMagicRailModifier('alt');
+    assert.equal(modPanel.style.display, 'flex');
+    assert.equal(basePanel.style.opacity, '0');
+    resetRailModifierState();
+    assert.equal(modPanel.style.display, 'none');
+    assert.equal(basePanel.style.opacity, '1');
+
+    // State D: In-Rail Frosted Blur Drawer -> blur(3px), opacity:0.3, pointerEvents:none
+    const drawer = makeStyledEl('list-of-ledgers');
+    const unmount = mountAnkeMagicRailDrawer(drawer as unknown as HTMLElement);
+    assert.equal(slot.style.display, 'flex');
+    assert.equal(basePanel.style.filter, 'blur(3px)');
+    assert.equal(basePanel.style.opacity, '0.3');
+    assert.equal(basePanel.style.pointerEvents, 'none');
+
+    unmount();
+    assert.equal(slot.style.display, 'none');
+    assert.equal(basePanel.style.filter, 'none');
+    assert.equal(basePanel.style.opacity, '1');
+    assert.equal(basePanel.style.pointerEvents, 'auto');
+  } finally {
+    if (prevDoc === undefined) delete (globalThis as Record<string, unknown>).document;
+    else (globalThis as Record<string, unknown>).document = prevDoc;
+  }
+});
+
+
 

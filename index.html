@@ -42,6 +42,26 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Anke OS" />
+    <script>
+      (function () {
+        try {
+          if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+            navigator.serviceWorker.getRegistrations().then(function (regs) {
+              for (var i = 0; i < regs.length; i++) {
+                regs[i].unregister();
+              }
+            }).catch(function () {});
+          }
+          if ('caches' in window && window.caches && window.caches.keys) {
+            window.caches.keys().then(function (keys) {
+              for (var j = 0; j < keys.length; j++) {
+                window.caches.delete(keys[j]);
+              }
+            }).catch(function () {});
+          }
+        } catch (_err) {}
+      })();
+    </script>
 
     <!-- Google Identity Services (Client-Side OAuth 2.0 for Personal Google Drive Sync) -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -1478,10 +1498,18 @@
         </header>
 
         <!-- 2. WORKSPACE SPLIT AREA: FULL-WIDTH MAIN STAGE + 260px ANKE MAGIC RIGHT RAIL -->
-        <div id="anke-workspace-split" class="flex-1 flex min-h-0 overflow-hidden">
+        <div
+          id="anke-workspace-split"
+          class="flex-1 flex min-h-0 overflow-hidden"
+          style="display:flex; flex:1 1 auto; min-height:0; width:100%; overflow:hidden;"
+        >
 
           <!-- Main Stage (Warm Ivory #FDFBF7 — calc(100vw - 260px)) -->
-          <div id="anke-main-stage" class="flex-1 lg:w-[calc(100vw-260px)] flex flex-col min-w-0 bg-[#FDFBF7] overflow-y-auto">
+          <div
+            id="anke-main-stage"
+            class="flex-1 lg:w-[calc(100vw-260px)] flex flex-col min-w-0 bg-[#FDFBF7] overflow-y-auto"
+            style="display:flex; flex-direction:column; flex:1 1 auto; min-width:0; width:calc(100vw - 260px); background:#FDFBF7; overflow-y:auto;"
+          >
 
             <!-- GATEWAY OF ANKE — SERENE, PRIVACY-FIRST CENTERED 3x2 MODULE WORKSPACE -->
             <div id="anke-modules-slot" class="flex-1 px-6 sm:px-10 py-8 sm:py-10 flex flex-col justify-center">
@@ -11350,123 +11378,178 @@
             data-rail-state="gateway"
             data-rail-modifier="none"
             class="anke-magic-rail hidden lg:flex w-[260px] shrink-0 bg-[#333333] text-[#FDFBF7] border-l border-[#262626] flex-col relative overflow-hidden"
+            style="display:flex; flex-direction:column; position:relative; width:260px; min-width:260px; max-width:260px; flex:0 0 260px; background:#333333; color:#FDFBF7; border-left:1px solid #262626; overflow:hidden; box-sizing:border-box; transition:all 0.24s cubic-bezier(0.22, 1, 0.36, 1);"
           >
             <!-- LAYER 1: BASE CONTEXT-AWARE SHORTCUT RAIL (State A Gateway / State C Voucher & Report) -->
-            <div id="anke-magic-rail-base" class="anke-magic-rail-base">
-              <div id="anke-magic-rail-header" class="anke-magic-rail-header">
-                <span id="anke-magic-rail-title" class="anke-magic-rail-title">GATEWAY</span>
-                <span class="anke-magic-rail-hint" title="Hold Alt or Ctrl to preview context shortcuts">Alt / Ctrl</span>
+            <div
+              id="anke-magic-rail-base"
+              class="anke-magic-rail-base"
+              style="position:relative; z-index:10; display:flex; flex-direction:column; width:100%; height:100%; padding:10px 0 10px 10px; overflow-y:auto; overflow-x:hidden; box-sizing:border-box; transition:all 0.24s cubic-bezier(0.22, 1, 0.36, 1);"
+            >
+              <div
+                id="anke-magic-rail-header"
+                class="anke-magic-rail-header"
+                style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 12px 8px 2px; margin:0 10px 8px 0; border-bottom:1px solid #4A4A4A; flex-shrink:0;"
+              >
+                <span
+                  id="anke-magic-rail-title"
+                  class="anke-magic-rail-title"
+                  style="font-size:10px; font-weight:800; letter-spacing:0.14em; text-transform:uppercase; color:#D4AF37; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"
+                >GATEWAY</span>
+                <span
+                  class="anke-magic-rail-hint"
+                  title="Hold Alt or Ctrl to preview context shortcuts"
+                  style="font-size:9.5px; font-weight:600; color:#C8C2B8; background:#262626; border:1px solid #4A4A4A; border-radius:3px; padding:1px 5px; flex-shrink:0;"
+                >Alt / Ctrl</span>
               </div>
 
-              <!-- Active Report Standout Pill & Context Actions (Visible only on Report screens) -->
-              <div id="anke-magic-rail-report-banner" class="anke-magic-rail-report-banner is-hidden">
-                <span class="anke-rail-active-dot" aria-hidden="true"></span>
-                <span id="anke-magic-rail-report-name" class="anke-magic-rail-report-name">Financial Report</span>
+              <!-- Active Report Standout Banner & Context Actions (Visible only on Report screens) -->
+              <div
+                id="anke-magic-rail-report-banner"
+                class="anke-magic-rail-report-banner is-hidden"
+                style="display:none; align-items:center; gap:8px; margin:0 10px 8px 0; padding:9px 11px; border-radius:5px; background:#800000; border:1px solid #D4AF37; border-left:4px solid #D4AF37; color:#FDFBF7; flex-shrink:0; transition:all 0.24s cubic-bezier(0.22, 1, 0.36, 1);"
+              >
+                <span class="anke-rail-active-dot" aria-hidden="true" style="width:7px; height:7px; border-radius:9999px; background:#D4AF37; flex-shrink:0;"></span>
+                <span id="anke-magic-rail-report-name" class="anke-magic-rail-report-name" style="font-size:12px; font-weight:700; color:#FDFBF7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Financial Report</span>
               </div>
-              <div id="anke-magic-rail-report-actions" class="anke-magic-rail-report-actions is-hidden" aria-label="Report Actions"></div>
+              <div
+                id="anke-magic-rail-report-actions"
+                class="anke-magic-rail-report-actions is-hidden"
+                aria-label="Report Actions"
+                style="display:none; flex-direction:column; gap:5px; margin:0 10px 10px 0; padding-bottom:10px; border-bottom:1px solid #4A4A4A; flex-shrink:0;"
+              ></div>
 
               <!-- Regular F-Series & Workspace Shortcut Buttons -->
-              <div id="anke-magic-rail-list" class="anke-magic-rail-list font-mono text-xs flex-1">
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F3" data-rail-role="gateway-primary" data-rail-key="F3">
-                  <span class="shortcut-key-token anke-rail-key">F3</span>
-                  <span id="sidebar-label-company" class="anke-rail-label font-sans">Company</span>
+              <div
+                id="anke-magic-rail-list"
+                class="anke-magic-rail-list font-mono text-xs flex-1"
+                style="display:flex; flex-direction:column; flex:1 1 auto; gap:5px; min-height:0; overflow-y:auto; overflow-x:hidden;"
+              >
+                <button
+                  type="button"
+                  class="sidebar-shortcut-btn anke-rail-btn"
+                  data-key="F3"
+                  data-rail-role="gateway-primary"
+                  data-rail-key="F3"
+                  style="display:flex; align-items:center; justify-content:space-between; gap:8px; width:calc(100% - 10px); margin-right:10px; padding:10px 12px; border-radius:5px; background:#262626; color:#FDFBF7; border:1px solid #D4AF37; text-align:left; cursor:pointer; flex-shrink:0; transition:all 0.24s cubic-bezier(0.22, 1, 0.36, 1);"
+                >
+                  <span class="shortcut-key-token anke-rail-key" style="font-size:11px; font-weight:800; color:#D4AF37; min-width:44px; flex-shrink:0;">F3</span>
+                  <span id="sidebar-label-company" class="anke-rail-label font-sans" style="font-size:12px; font-weight:600; color:#FDFBF7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Company</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F2" data-rail-role="aux" data-rail-key="F2">
-                  <span class="shortcut-key-token anke-rail-key">F2</span>
-                  <span id="sidebar-label-date" class="anke-rail-label font-sans">Date</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F2" data-rail-role="aux" data-rail-key="F2" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">F2</span>
+                  <span id="sidebar-label-date" class="anke-rail-label font-sans" style="color:#FDFBF7;">Date</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-action="change-period" data-rail-role="aux" data-rail-key="Alt+F2">
-                  <span class="shortcut-key-token anke-rail-key">Alt+F2</span>
-                  <span class="anke-rail-label font-sans">Period</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-action="change-period" data-rail-role="aux" data-rail-key="Alt+F2" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">Alt+F2</span>
+                  <span class="anke-rail-label font-sans" style="color:#FDFBF7;">Period</span>
                 </button>
 
-                <div class="anke-rail-divider" data-rail-role="voucher-divider"></div>
+                <div class="anke-rail-divider" data-rail-role="voucher-divider" style="display:none; height:1px; background:#4A4A4A; margin:4px 0; flex-shrink:0;"></div>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F4" data-rail-role="voucher" data-rail-key="F4">
-                  <span class="shortcut-key-token anke-rail-key">F4</span>
-                  <span id="sidebar-label-contra" class="anke-rail-label font-sans">Contra</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F4" data-rail-role="voucher" data-rail-key="F4" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">F4</span>
+                  <span id="sidebar-label-contra" class="anke-rail-label font-sans" style="color:#FDFBF7;">Contra</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F5" data-rail-role="voucher" data-rail-key="F5">
-                  <span class="shortcut-key-token anke-rail-key">F5</span>
-                  <span id="sidebar-label-payment" class="anke-rail-label font-sans">Payment</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F5" data-rail-role="voucher" data-rail-key="F5" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">F5</span>
+                  <span id="sidebar-label-payment" class="anke-rail-label font-sans" style="color:#FDFBF7;">Payment</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F6" data-rail-role="voucher" data-rail-key="F6">
-                  <span class="shortcut-key-token anke-rail-key">F6</span>
-                  <span id="sidebar-label-receipt" class="anke-rail-label font-sans">Receipt</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F6" data-rail-role="voucher" data-rail-key="F6" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">F6</span>
+                  <span id="sidebar-label-receipt" class="anke-rail-label font-sans" style="color:#FDFBF7;">Receipt</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F7" data-rail-role="voucher" data-rail-key="F7">
-                  <span class="shortcut-key-token anke-rail-key">F7</span>
-                  <span id="sidebar-label-journal" class="anke-rail-label font-sans">Journal</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F7" data-rail-role="voucher" data-rail-key="F7" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">F7</span>
+                  <span id="sidebar-label-journal" class="anke-rail-label font-sans" style="color:#FDFBF7;">Journal</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F8" data-rail-role="voucher" data-rail-key="F8">
-                  <span class="shortcut-key-token anke-rail-key">F8</span>
-                  <span id="sidebar-label-sales" class="anke-rail-label font-sans">Sales</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F8" data-rail-role="voucher" data-rail-key="F8" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">F8</span>
+                  <span id="sidebar-label-sales" class="anke-rail-label font-sans" style="color:#FDFBF7;">Sales</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F9" data-rail-role="voucher" data-rail-key="F9">
-                  <span class="shortcut-key-token anke-rail-key">F9</span>
-                  <span id="sidebar-label-purchase" class="anke-rail-label font-sans">Purchase</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F9" data-rail-role="voucher" data-rail-key="F9" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">F9</span>
+                  <span id="sidebar-label-purchase" class="anke-rail-label font-sans" style="color:#FDFBF7;">Purchase</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F10" data-action="other-vouchers" data-rail-role="voucher" data-rail-key="F10">
-                  <span class="shortcut-key-token anke-rail-key">F10</span>
-                  <span class="anke-rail-label font-sans">Other</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F10" data-action="other-vouchers" data-rail-role="voucher" data-rail-key="F10" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">F10</span>
+                  <span class="anke-rail-label font-sans" style="color:#FDFBF7;">Other</span>
                 </button>
 
-                <div class="anke-rail-divider" data-rail-role="aux-divider"></div>
+                <div class="anke-rail-divider" data-rail-role="aux-divider" style="display:none; height:1px; background:#4A4A4A; margin:4px 0; flex-shrink:0;"></div>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F11" data-action="f11-features" data-rail-role="aux" data-rail-key="F11">
-                  <span class="shortcut-key-token anke-rail-key">F11</span>
-                  <span class="anke-rail-label font-sans">Features</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F11" data-action="f11-features" data-rail-role="aux" data-rail-key="F11" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">F11</span>
+                  <span class="anke-rail-label font-sans" style="color:#FDFBF7;">Features</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-bridge-route="GOTO_PALETTE" data-rail-role="aux" data-rail-key="Alt+G">
-                  <span class="shortcut-key-token anke-rail-key">Alt+G</span>
-                  <span class="anke-rail-label font-sans">Go To</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-bridge-route="GOTO_PALETTE" data-rail-role="aux" data-rail-key="Alt+G" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">Alt+G</span>
+                  <span class="anke-rail-label font-sans" style="color:#FDFBF7;">Go To</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-action="quick-master" data-rail-role="aux" data-rail-key="Alt+C">
-                  <span class="shortcut-key-token anke-rail-key">Alt+C</span>
-                  <span id="sidebar-label-quickMaster" class="anke-rail-label font-sans">Quick Master</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-action="quick-master" data-rail-role="aux" data-rail-key="Alt+C" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">Alt+C</span>
+                  <span id="sidebar-label-quickMaster" class="anke-rail-label font-sans" style="color:#FDFBF7;">Quick Master</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-action="print-styles" data-rail-role="aux" data-rail-key="Alt+P">
-                  <span class="shortcut-key-token anke-rail-key">Alt+P</span>
-                  <span id="sidebar-label-print" class="anke-rail-label font-sans">Print</span>
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-action="print-styles" data-rail-role="aux" data-rail-key="Alt+P" style="display:none;">
+                  <span class="shortcut-key-token anke-rail-key" style="color:#D4AF37; font-weight:800;">Alt+P</span>
+                  <span id="sidebar-label-print" class="anke-rail-label font-sans" style="color:#FDFBF7;">Print</span>
                 </button>
 
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F12" data-action="configure-workspace" data-rail-role="gateway-peek" data-rail-key="F12">
-                  <span class="shortcut-key-token anke-rail-key">F12</span>
-                  <span class="anke-rail-label font-sans">Configure</span>
+                <button
+                  type="button"
+                  class="sidebar-shortcut-btn anke-rail-btn"
+                  data-key="F12"
+                  data-action="configure-workspace"
+                  data-rail-role="gateway-peek"
+                  data-rail-key="F12"
+                  style="display:flex; align-items:center; justify-content:space-between; gap:8px; position:fixed; right:0; bottom:52px; z-index:35; width:64px; padding:8px 10px; border-radius:6px 0 0 6px; background:#262626; color:#FDFBF7; border:1px solid #5A5A5A; border-right:none; text-align:left; cursor:pointer; overflow:hidden; white-space:nowrap; transition:all 0.24s cubic-bezier(0.22, 1, 0.36, 1);"
+                >
+                  <span class="shortcut-key-token anke-rail-key" style="font-size:11px; font-weight:800; color:#D4AF37; min-width:44px; flex-shrink:0;">F12</span>
+                  <span class="anke-rail-label font-sans" style="font-size:12px; font-weight:600; color:#FDFBF7; white-space:nowrap;">Configure</span>
                 </button>
               </div>
 
-              <div class="anke-magic-rail-footer" data-rail-role="back-wrap">
-                <button type="button" class="sidebar-shortcut-btn anke-rail-btn anke-rail-back-btn" data-action="esc-back-shut" data-rail-role="back" data-rail-key="Esc">
-                  <span class="anke-rail-key">Esc</span>
-                  <span id="sidebar-label-back" class="anke-rail-label font-sans">Back / Gateway</span>
+              <div class="anke-magic-rail-footer" data-rail-role="back-wrap" style="display:none; padding:8px 10px 0 0; margin-top:8px; border-top:1px solid #4A4A4A; flex-shrink:0;">
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn anke-rail-back-btn" data-action="esc-back-shut" data-rail-role="back" data-rail-key="Esc" style="display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; padding:8px 11px; border-radius:5px; background:#262626; color:#FDFBF7; border:1px solid #5A5A5A; text-align:left; cursor:pointer; transition:all 0.24s cubic-bezier(0.22, 1, 0.36, 1);">
+                  <span class="anke-rail-key" style="font-size:11px; font-weight:800; color:#D4AF37; min-width:44px; flex-shrink:0;">Esc</span>
+                  <span id="sidebar-label-back" class="anke-rail-label font-sans" style="font-size:12px; font-weight:600; color:#FDFBF7;">Back / Gateway</span>
                 </button>
               </div>
             </div>
 
             <!-- LAYER 2: STATE B — ALT / CTRL HOLD CONTEXT SHORTCUT OVERLAY -->
-            <div id="anke-magic-rail-modifier" class="anke-magic-rail-modifier" aria-hidden="true">
-              <div class="anke-magic-rail-mod-header">
-                <span id="anke-magic-rail-mod-badge" class="anke-magic-rail-mod-badge">ALT SHORTCUTS</span>
-                <span id="anke-magic-rail-mod-context" class="anke-magic-rail-mod-context">Gateway</span>
+            <div
+              id="anke-magic-rail-modifier"
+              class="anke-magic-rail-modifier"
+              aria-hidden="true"
+              style="display:none; position:absolute; inset:0; z-index:25; flex-direction:column; padding:10px; background:#2B2B2B; color:#FDFBF7; opacity:0; visibility:hidden; pointer-events:none; box-sizing:border-box; transition:all 0.24s cubic-bezier(0.22, 1, 0.36, 1);"
+            >
+              <div class="anke-magic-rail-mod-header" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:8px; margin-bottom:8px; border-bottom:1px solid #D4AF37; flex-shrink:0;">
+                <span id="anke-magic-rail-mod-badge" class="anke-magic-rail-mod-badge" style="font-size:10px; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:#FDFBF7; background:#800000; border:1px solid #D4AF37; border-radius:3px; padding:2px 6px;">ALT SHORTCUTS</span>
+                <span id="anke-magic-rail-mod-context" class="anke-magic-rail-mod-context" style="font-size:11px; font-weight:600; color:#D4AF37; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Gateway</span>
               </div>
-              <div id="anke-magic-rail-mod-list" class="anke-magic-rail-mod-list"></div>
-              <div class="anke-magic-rail-mod-foot">Release key to restore rail</div>
+              <div id="anke-magic-rail-mod-list" class="anke-magic-rail-mod-list" style="flex:1 1 auto; display:flex; flex-direction:column; gap:6px; overflow-y:auto;"></div>
+              <div class="anke-magic-rail-mod-foot" style="margin-top:8px; padding-top:8px; border-top:1px solid #444444; font-size:10px; color:#C8C2B8; text-align:center; flex-shrink:0;">Release key to restore rail</div>
             </div>
 
             <!-- LAYER 3: STATE D — IN-RAIL FROSTED BLUR SELECTION & FILTER DRAWER SLOT -->
-            <div id="anke-magic-rail-drawer-slot" class="anke-magic-rail-drawer-slot" aria-hidden="true"></div>
+            <div
+              id="anke-magic-rail-drawer-slot"
+              class="anke-magic-rail-drawer-slot"
+              aria-hidden="true"
+              style="display:none; position:absolute; inset:0; z-index:40; width:100%; height:100%; flex-direction:column; background:rgba(253,251,247,0.95); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); color:#333333; border-left:2px solid #D4AF37; opacity:0; visibility:hidden; pointer-events:none; overflow:hidden; box-sizing:border-box; transition:all 0.24s cubic-bezier(0.22, 1, 0.36, 1);"
+            ></div>
           </aside>
 
         </div> <!-- End #anke-workspace-split -->

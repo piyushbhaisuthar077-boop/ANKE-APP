@@ -3463,6 +3463,302 @@ if (typeof document !== 'undefined' && document.head) {
   ensureAnkeMagicRailStyles();
 }
 
+const ANKE_RAIL_TRANSITION = 'all 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+
+function applyInlineStyles(
+  el: HTMLElement | null | undefined,
+  styles: Record<string, string>
+): void {
+  if (!el || !el.style) return;
+  const styleObj = el.style as unknown as Record<string, string>;
+  for (const [prop, value] of Object.entries(styles)) {
+    styleObj[prop] = value;
+  }
+}
+
+function applyRailWorkspaceLayoutStyles(): void {
+  if (typeof document === 'undefined') return;
+  const split = document.getElementById('anke-workspace-split');
+  const stage = document.getElementById('anke-main-stage');
+  const rail = document.getElementById('anke-right-shortcut-sidebar');
+  const base = document.getElementById('anke-magic-rail-base');
+  const header = document.getElementById('anke-magic-rail-header');
+  const list = document.getElementById('anke-magic-rail-list');
+
+  applyInlineStyles(split, {
+    display: 'flex',
+    flex: '1 1 auto',
+    minHeight: '0',
+    width: '100%',
+    overflow: 'hidden',
+  });
+  applyInlineStyles(stage, {
+    display: 'flex',
+    flexDirection: 'column',
+    flex: '1 1 auto',
+    minWidth: '0',
+    width: 'calc(100vw - 260px)',
+    background: '#FDFBF7',
+    overflowY: 'auto',
+  });
+  applyInlineStyles(rail, {
+    display: 'flex',
+    flexDirection: 'column',
+    position: 'relative',
+    width: '260px',
+    minWidth: '260px',
+    maxWidth: '260px',
+    flex: '0 0 260px',
+    background: '#333333',
+    color: '#FDFBF7',
+    borderLeft: '1px solid #262626',
+    overflow: 'hidden',
+    boxSizing: 'border-box',
+    transition: ANKE_RAIL_TRANSITION,
+  });
+  applyInlineStyles(base, {
+    position: 'relative',
+    zIndex: '10',
+    display: 'flex',
+    flexDirection: 'column',
+    width: '100%',
+    height: '100%',
+    padding: '10px 0 10px 10px',
+    overflowY: 'auto',
+    overflowX: 'hidden',
+    boxSizing: 'border-box',
+    transition: ANKE_RAIL_TRANSITION,
+  });
+  applyInlineStyles(header, {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '8px',
+    padding: '0 12px 8px 2px',
+    margin: '0 10px 8px 0',
+    borderBottom: '1px solid #4A4A4A',
+    flexShrink: '0',
+  });
+  applyInlineStyles(list, {
+    display: 'flex',
+    flexDirection: 'column',
+    flex: '1 1 auto',
+    gap: '5px',
+    minHeight: '0',
+    overflowY: 'auto',
+    overflowX: 'hidden',
+  });
+}
+
+function applyRailButtonInlineStyle(
+  btn: HTMLElement,
+  mode: 'gateway-primary' | 'gateway-peek' | 'active' | 'peek-chip' | 'back' | 'hidden',
+  hovered = false
+): void {
+  if (mode === 'hidden') {
+    applyInlineStyles(btn, {
+      display: 'none',
+      position: 'relative',
+      right: 'auto',
+      bottom: 'auto',
+      zIndex: 'auto',
+      transform: 'translateX(0)',
+      order: '0',
+    });
+    return;
+  }
+
+  if (mode === 'gateway-primary') {
+    applyInlineStyles(btn, {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: '8px',
+      position: 'relative',
+      right: 'auto',
+      bottom: 'auto',
+      zIndex: 'auto',
+      width: 'calc(100% - 10px)',
+      marginRight: '10px',
+      padding: '10px 12px',
+      borderRadius: '5px',
+      background: hovered ? '#800000' : '#262626',
+      color: '#FDFBF7',
+      border: '1px solid #D4AF37',
+      borderLeft: hovered ? '4px solid #D4AF37' : '1px solid #D4AF37',
+      textAlign: 'left',
+      cursor: 'pointer',
+      transform: 'translateX(0)',
+      order: '0',
+      flexShrink: '0',
+      overflow: 'hidden',
+      whiteSpace: 'nowrap',
+      transition: ANKE_RAIL_TRANSITION,
+    });
+    return;
+  }
+
+  if (mode === 'gateway-peek') {
+    applyInlineStyles(btn, {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: '8px',
+      position: 'fixed',
+      right: '0',
+      bottom: '52px',
+      zIndex: '35',
+      width: hovered ? '176px' : '64px',
+      marginRight: '0',
+      padding: '8px 10px',
+      borderRadius: '6px 0 0 6px',
+      background: hovered ? '#800000' : '#262626',
+      color: '#FDFBF7',
+      border: hovered ? '1px solid #D4AF37' : '1px solid #5A5A5A',
+      borderRight: 'none',
+      borderLeft: hovered ? '4px solid #D4AF37' : '1px solid #5A5A5A',
+      textAlign: 'left',
+      cursor: 'pointer',
+      transform: 'translateX(0)',
+      order: '0',
+      flexShrink: '0',
+      overflow: 'hidden',
+      whiteSpace: 'nowrap',
+      transition: ANKE_RAIL_TRANSITION,
+    });
+    return;
+  }
+
+  if (mode === 'active') {
+    applyInlineStyles(btn, {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: '8px',
+      position: 'relative',
+      right: 'auto',
+      bottom: 'auto',
+      zIndex: 'auto',
+      width: 'calc(100% - 10px)',
+      marginRight: '10px',
+      padding: '10px 12px',
+      borderRadius: '5px',
+      background: '#800000',
+      color: '#FDFBF7',
+      border: '1px solid #D4AF37',
+      borderLeft: '4px solid #D4AF37',
+      textAlign: 'left',
+      cursor: 'pointer',
+      transform: 'translateX(0)',
+      order: '-1',
+      flexShrink: '0',
+      overflow: 'hidden',
+      whiteSpace: 'nowrap',
+      transition: ANKE_RAIL_TRANSITION,
+    });
+    return;
+  }
+
+  if (mode === 'back') {
+    applyInlineStyles(btn, {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: '8px',
+      position: 'relative',
+      right: 'auto',
+      bottom: 'auto',
+      zIndex: 'auto',
+      width: '100%',
+      marginRight: '0',
+      padding: '8px 11px',
+      borderRadius: '5px',
+      background: hovered ? '#800000' : '#262626',
+      color: '#FDFBF7',
+      border: hovered ? '1px solid #D4AF37' : '1px solid #5A5A5A',
+      borderLeft: hovered ? '4px solid #D4AF37' : '1px solid #5A5A5A',
+      textAlign: 'left',
+      cursor: 'pointer',
+      transform: 'translateX(0)',
+      order: '0',
+      flexShrink: '0',
+      overflow: 'hidden',
+      whiteSpace: 'nowrap',
+      transition: ANKE_RAIL_TRANSITION,
+    });
+    return;
+  }
+
+  // mode === 'peek-chip' (State C non-active F-key buttons peeking from right edge)
+  applyInlineStyles(btn, {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    gap: '8px',
+    position: 'relative',
+    right: 'auto',
+    bottom: 'auto',
+    zIndex: 'auto',
+    width: '100%',
+    marginRight: '0',
+    padding: '6px 10px',
+    borderRadius: '6px 0 0 6px',
+    background: hovered ? '#800000' : '#292929',
+    color: '#FDFBF7',
+    border: hovered ? '1px solid #D4AF37' : '1px solid #4A4A4A',
+    borderRight: 'none',
+    borderLeft: hovered ? '4px solid #D4AF37' : '1px solid #4A4A4A',
+    textAlign: 'left',
+    cursor: 'pointer',
+    transform: hovered ? 'translateX(0)' : 'translateX(calc(100% - 68px))',
+    order: '0',
+    flexShrink: '0',
+    overflow: 'hidden',
+    whiteSpace: 'nowrap',
+    transition: ANKE_RAIL_TRANSITION,
+  });
+}
+
+function resolveRailButtonMode(
+  btn: HTMLElement,
+  screenKind: AnkeMagicRailScreenKind,
+  isActive: boolean
+): 'gateway-primary' | 'gateway-peek' | 'active' | 'peek-chip' | 'back' | 'hidden' {
+  const role = btn.getAttribute('data-rail-role') || '';
+  if (role === 'back') {
+    return screenKind === 'gateway' ? 'hidden' : 'back';
+  }
+  if (screenKind === 'gateway') {
+    if (role === 'gateway-primary') return 'gateway-primary';
+    if (role === 'gateway-peek') return 'gateway-peek';
+    return 'hidden';
+  }
+  if (isActive) return 'active';
+  return 'peek-chip';
+}
+
+function bindRailButtonHoverListeners(btn: HTMLElement): void {
+  if (
+    !btn ||
+    typeof btn.addEventListener !== 'function' ||
+    btn.getAttribute('data-anke-rail-hover-bound') === '1'
+  ) {
+    return;
+  }
+  btn.setAttribute('data-anke-rail-hover-bound', '1');
+  const setHover = (hovered: boolean): void => {
+    const isActive = btn.classList.contains('is-rail-active');
+    const mode = resolveRailButtonMode(btn, magicRailContext.screenKind, isActive);
+    if (mode !== 'hidden') {
+      applyRailButtonInlineStyle(btn, mode, hovered);
+    }
+  };
+  btn.addEventListener('mouseenter', () => setHover(true));
+  btn.addEventListener('mouseleave', () => setHover(false));
+  btn.addEventListener('focus', () => setHover(true));
+  btn.addEventListener('blur', () => setHover(false));
+}
+
 function renderMagicRailModifierDom(): void {
   if (typeof document === 'undefined') return;
   ensureAnkeMagicRailStyles();
@@ -3470,21 +3766,70 @@ function renderMagicRailModifierDom(): void {
   if (!rail) return;
 
   rail.setAttribute('data-rail-modifier', magicRailModifier);
+  const basePanel = document.getElementById('anke-magic-rail-base');
   const modPanel = document.getElementById('anke-magic-rail-modifier');
   const modBadge = document.getElementById('anke-magic-rail-mod-badge');
   const modContext = document.getElementById('anke-magic-rail-mod-context');
   const modList = document.getElementById('anke-magic-rail-mod-list');
+  const isDrawerOpen = rail.classList.contains('is-drawer-open');
 
   if (!modPanel || !modList) return;
 
   if (magicRailModifier === 'none') {
     modPanel.setAttribute('aria-hidden', 'true');
+    applyInlineStyles(modPanel, {
+      display: 'none',
+      opacity: '0',
+      visibility: 'hidden',
+      pointerEvents: 'none',
+    });
+    applyInlineStyles(basePanel, {
+      filter: isDrawerOpen ? 'blur(3px)' : 'none',
+      opacity: isDrawerOpen ? '0.3' : '1',
+      pointerEvents: isDrawerOpen ? 'none' : 'auto',
+      transition: ANKE_RAIL_TRANSITION,
+    });
     return;
   }
 
   modPanel.setAttribute('aria-hidden', 'false');
+  applyInlineStyles(modPanel, {
+    display: 'flex',
+    position: 'absolute',
+    inset: '0',
+    zIndex: '25',
+    flexDirection: 'column',
+    padding: '10px',
+    background: '#2B2B2B',
+    color: '#FDFBF7',
+    filter: isDrawerOpen ? 'blur(3px)' : 'none',
+    opacity: isDrawerOpen ? '0.3' : '1',
+    visibility: 'visible',
+    transform: 'translateX(0)',
+    pointerEvents: isDrawerOpen ? 'none' : 'auto',
+    boxSizing: 'border-box',
+    transition: ANKE_RAIL_TRANSITION,
+  });
+  applyInlineStyles(basePanel, {
+    filter: isDrawerOpen ? 'blur(3px)' : 'none',
+    opacity: '0',
+    pointerEvents: 'none',
+    transition: ANKE_RAIL_TRANSITION,
+  });
+
   if (modBadge) {
     modBadge.textContent = magicRailModifier === 'alt' ? 'ALT SHORTCUTS' : 'CTRL SHORTCUTS';
+    applyInlineStyles(modBadge, {
+      fontSize: '10px',
+      fontWeight: '800',
+      letterSpacing: '0.12em',
+      textTransform: 'uppercase',
+      color: '#FDFBF7',
+      background: '#800000',
+      border: '1px solid #D4AF37',
+      borderRadius: '3px',
+      padding: '2px 6px',
+    });
   }
   if (modContext) {
     modContext.textContent =
@@ -3494,6 +3839,14 @@ function renderMagicRailModifierDom(): void {
         : magicRailContext.screenKind === 'voucher'
           ? 'Voucher'
           : 'Report');
+    applyInlineStyles(modContext, {
+      fontSize: '11px',
+      fontWeight: '600',
+      color: '#D4AF37',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    });
   }
 
   const actions = getAnkeMagicRailModifierShortcuts(
@@ -3508,16 +3861,40 @@ function renderMagicRailModifierDom(): void {
     btn.type = 'button';
     btn.className = 'anke-rail-mod-btn';
     btn.setAttribute('data-rail-mod-shortcut', act.shortcut);
-    btn.innerHTML = `<span class="anke-rail-mod-key">${escapeAnkeHtml(act.shortcut)}</span><span>${escapeAnkeHtml(act.label)}</span>`;
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      setAnkeMagicRailModifier('none');
-      if (act.onClick) {
-        act.onClick();
-      } else {
-        dispatchSyntheticShortcut(act.shortcut);
-      }
+    applyInlineStyles(btn, {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      width: '100%',
+      padding: '7px 10px',
+      borderRadius: '4px',
+      background: '#383838',
+      color: '#FDFBF7',
+      border: '1px solid #525252',
+      fontSize: '11.5px',
+      fontWeight: '600',
+      textAlign: 'left',
+      cursor: 'pointer',
+      transition: ANKE_RAIL_TRANSITION,
     });
+    btn.innerHTML = `<span class="anke-rail-mod-key" style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:10.5px;font-weight:800;color:#D4AF37;min-width:58px;flex-shrink:0;">${escapeAnkeHtml(act.shortcut)}</span><span style="color:#FDFBF7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeAnkeHtml(act.label)}</span>`;
+    if (typeof btn.addEventListener === 'function') {
+      btn.addEventListener('mouseenter', () => {
+        applyInlineStyles(btn, { background: '#800000', borderColor: '#D4AF37' });
+      });
+      btn.addEventListener('mouseleave', () => {
+        applyInlineStyles(btn, { background: '#383838', borderColor: '#525252' });
+      });
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        setAnkeMagicRailModifier('none');
+        if (act.onClick) {
+          act.onClick();
+        } else {
+          dispatchSyntheticShortcut(act.shortcut);
+        }
+      });
+    }
     modList.appendChild(btn);
   }
 }
@@ -3525,62 +3902,166 @@ function renderMagicRailModifierDom(): void {
 function renderMagicRailBaseDom(): void {
   if (typeof document === 'undefined') return;
   ensureAnkeMagicRailStyles();
+  applyRailWorkspaceLayoutStyles();
   const rail = document.getElementById('anke-right-shortcut-sidebar');
   if (!rail) return;
 
-  rail.setAttribute('data-rail-state', magicRailContext.screenKind);
+  const screenKind = magicRailContext.screenKind;
+  rail.setAttribute('data-rail-state', screenKind);
 
   const titleEl = document.getElementById('anke-magic-rail-title');
   if (titleEl) {
-    if (magicRailContext.screenKind === 'gateway') {
+    if (screenKind === 'gateway') {
       titleEl.textContent = 'GATEWAY';
-    } else if (magicRailContext.screenKind === 'voucher') {
+    } else if (screenKind === 'voucher') {
       titleEl.textContent = (magicRailContext.screenTitle || 'VOUCHER').toUpperCase();
     } else {
       titleEl.textContent = 'REPORT RAIL';
     }
+    applyInlineStyles(titleEl, {
+      fontSize: '10px',
+      fontWeight: '800',
+      letterSpacing: '0.14em',
+      textTransform: 'uppercase',
+      color: '#D4AF37',
+      whiteSpace: 'nowrap',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+    });
   }
 
-  // Active voucher standout button
-  const activeKeyNorm = normalizeShortcutToken(magicRailContext.activeKey || '');
-  rail.querySelectorAll<HTMLElement>('.anke-rail-btn').forEach((btn) => {
-    const keyAttr = normalizeShortcutToken(
-      btn.getAttribute('data-rail-key') || btn.getAttribute('data-key') || ''
-    );
-    const isActive =
-      magicRailContext.screenKind === 'voucher' &&
-      Boolean(activeKeyNorm) &&
-      keyAttr === activeKeyNorm;
-    btn.classList.toggle('is-rail-active', isActive);
-    btn.setAttribute('aria-current', isActive ? 'page' : 'false');
-  });
+  // Dividers & Back footer visibility (hidden on Gateway State A, visible on State C)
+  if (typeof rail.querySelectorAll === 'function') {
+    rail.querySelectorAll<HTMLElement>('.anke-rail-divider').forEach((div) => {
+      applyInlineStyles(div, {
+        display: screenKind === 'gateway' ? 'none' : 'block',
+        height: '1px',
+        background: '#4A4A4A',
+        margin: '4px 10px 4px 0',
+        flexShrink: '0',
+      });
+    });
+
+    rail.querySelectorAll<HTMLElement>('.anke-magic-rail-footer').forEach((footer) => {
+      applyInlineStyles(footer, {
+        display: screenKind === 'gateway' ? 'none' : 'block',
+        padding: '8px 10px 0 0',
+        marginTop: '8px',
+        borderTop: '1px solid #4A4A4A',
+        flexShrink: '0',
+      });
+    });
+
+    // Active voucher standout button + State A / State C inline styles
+    const activeKeyNorm = normalizeShortcutToken(magicRailContext.activeKey || '');
+    rail.querySelectorAll<HTMLElement>('.anke-rail-btn').forEach((btn) => {
+      const keyAttr = normalizeShortcutToken(
+        btn.getAttribute('data-rail-key') || btn.getAttribute('data-key') || ''
+      );
+      const isActive =
+        screenKind === 'voucher' &&
+        Boolean(activeKeyNorm) &&
+        keyAttr === activeKeyNorm;
+      btn.classList.toggle('is-rail-active', isActive);
+      btn.setAttribute('aria-current', isActive ? 'page' : 'false');
+
+      const mode = resolveRailButtonMode(btn, screenKind, isActive);
+      applyRailButtonInlineStyle(btn, mode, false);
+      bindRailButtonHoverListeners(btn);
+    });
+  }
 
   // Report standout banner + report-specific actions
   const reportBanner = document.getElementById('anke-magic-rail-report-banner');
   const reportName = document.getElementById('anke-magic-rail-report-name');
   const reportActionsEl = document.getElementById('anke-magic-rail-report-actions');
 
-  const isReport = magicRailContext.screenKind === 'report';
+  const isReport = screenKind === 'report';
   if (reportBanner) {
     reportBanner.classList.toggle('is-hidden', !isReport);
+    applyInlineStyles(reportBanner, isReport
+      ? {
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          margin: '0 10px 8px 0',
+          padding: '9px 11px',
+          borderRadius: '5px',
+          background: '#800000',
+          color: '#FDFBF7',
+          border: '1px solid #D4AF37',
+          borderLeft: '4px solid #D4AF37',
+          flexShrink: '0',
+          transition: ANKE_RAIL_TRANSITION,
+        }
+      : { display: 'none' });
   }
   if (reportName && isReport) {
     reportName.textContent = magicRailContext.screenTitle || 'Financial Report';
   }
   if (reportActionsEl) {
     const actions = isReport ? magicRailContext.reportActions || [] : [];
-    reportActionsEl.classList.toggle('is-hidden', !isReport || actions.length === 0);
+    const showActions = isReport && actions.length > 0;
+    reportActionsEl.classList.toggle('is-hidden', !showActions);
+    applyInlineStyles(reportActionsEl, showActions
+      ? {
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '5px',
+          margin: '0 10px 10px 0',
+          paddingBottom: '10px',
+          borderBottom: '1px solid #4A4A4A',
+          flexShrink: '0',
+        }
+      : { display: 'none' });
     reportActionsEl.innerHTML = '';
     for (const act of actions) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `anke-rail-report-btn${act.active ? ' is-active' : ''}`;
       btn.setAttribute('data-rail-report-action', act.id);
-      btn.innerHTML = `<span class="anke-rail-key">${escapeAnkeHtml(act.shortcut)}</span><span class="anke-rail-label">${escapeAnkeHtml(act.label)}</span>`;
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        act.onClick?.();
+      const baseBg = act.active ? '#800000' : '#262626';
+      const baseBorder = act.active ? '1px solid #D4AF37' : '1px solid #4E4E4E';
+      const baseBorderLeft = act.active ? '4px solid #D4AF37' : '1px solid #4E4E4E';
+      applyInlineStyles(btn, {
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '8px',
+        width: '100%',
+        padding: '7px 10px',
+        borderRadius: '4px',
+        background: baseBg,
+        color: '#FDFBF7',
+        border: baseBorder,
+        borderLeft: baseBorderLeft,
+        fontSize: '11.5px',
+        fontWeight: '600',
+        textAlign: 'left',
+        cursor: 'pointer',
+        transition: ANKE_RAIL_TRANSITION,
       });
+      btn.innerHTML = `<span class="anke-rail-key" style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:10.5px;font-weight:800;color:#D4AF37;min-width:44px;flex-shrink:0;">${escapeAnkeHtml(act.shortcut)}</span><span class="anke-rail-label" style="color:#FDFBF7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeAnkeHtml(act.label)}</span>`;
+      if (typeof btn.addEventListener === 'function') {
+        btn.addEventListener('mouseenter', () => {
+          applyInlineStyles(btn, {
+            background: '#800000',
+            border: '1px solid #D4AF37',
+            borderLeft: '4px solid #D4AF37',
+          });
+        });
+        btn.addEventListener('mouseleave', () => {
+          applyInlineStyles(btn, {
+            background: baseBg,
+            border: baseBorder,
+            borderLeft: baseBorderLeft,
+          });
+        });
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          act.onClick?.();
+        });
+      }
       reportActionsEl.appendChild(btn);
     }
   }
@@ -3609,9 +4090,7 @@ export function setAnkeMagicRailState(context: AnkeMagicRailContext): void {
     reportActions: context.reportActions ?? (context.screenKind === 'report' ? magicRailContext.reportActions : []),
   };
   renderMagicRailBaseDom();
-  if (magicRailModifier !== 'none') {
-    renderMagicRailModifierDom();
-  }
+  renderMagicRailModifierDom();
 }
 
 export function setAnkeMagicRailReportActions(
@@ -3624,9 +4103,7 @@ export function setAnkeMagicRailReportActions(
     reportActions: actions,
   };
   renderMagicRailBaseDom();
-  if (magicRailModifier !== 'none') {
-    renderMagicRailModifierDom();
-  }
+  renderMagicRailModifierDom();
 }
 
 export function clearAnkeMagicRailReportActions(): void {
@@ -3653,7 +4130,9 @@ export function syncAnkeMagicRailDrawerState(): boolean {
     const el = child as HTMLElement;
     if (el.classList.contains('is-hidden')) continue;
     // Daybook filter host wraps an inner <aside class="anke-db-filter-drawer">
-    const dbDrawer = el.querySelector<HTMLElement>('.anke-db-filter-drawer');
+    const dbDrawer = typeof el.querySelector === 'function'
+      ? el.querySelector<HTMLElement>('.anke-db-filter-drawer')
+      : null;
     if (dbDrawer) {
       if (dbDrawer.classList.contains('is-open')) {
         hasOpen = true;
@@ -3668,6 +4147,66 @@ export function syncAnkeMagicRailDrawerState(): boolean {
 
   rail.classList.toggle('is-drawer-open', hasOpen);
   slot.setAttribute('aria-hidden', hasOpen ? 'false' : 'true');
+
+  const basePanel = document.getElementById('anke-magic-rail-base');
+  const modPanel = document.getElementById('anke-magic-rail-modifier');
+
+  if (hasOpen) {
+    applyInlineStyles(basePanel, {
+      filter: 'blur(3px)',
+      opacity: '0.3',
+      pointerEvents: 'none',
+      transition: ANKE_RAIL_TRANSITION,
+    });
+    if (magicRailModifier !== 'none') {
+      applyInlineStyles(modPanel, {
+        filter: 'blur(3px)',
+        opacity: '0.3',
+        pointerEvents: 'none',
+        transition: ANKE_RAIL_TRANSITION,
+      });
+    }
+    applyInlineStyles(slot, {
+      display: 'flex',
+      position: 'absolute',
+      inset: '0',
+      zIndex: '40',
+      width: '100%',
+      height: '100%',
+      flexDirection: 'column',
+      background: 'rgba(253, 251, 247, 0.95)',
+      backdropFilter: 'blur(8px)',
+      color: '#333333',
+      borderLeft: '2px solid #D4AF37',
+      opacity: '1',
+      visibility: 'visible',
+      transform: 'translateX(0)',
+      pointerEvents: 'auto',
+      overflow: 'hidden',
+      boxSizing: 'border-box',
+      transition: ANKE_RAIL_TRANSITION,
+    });
+  } else {
+    applyInlineStyles(slot, {
+      display: 'none',
+      opacity: '0',
+      visibility: 'hidden',
+      pointerEvents: 'none',
+    });
+    applyInlineStyles(basePanel, {
+      filter: 'none',
+      opacity: magicRailModifier === 'none' ? '1' : '0',
+      pointerEvents: magicRailModifier === 'none' ? 'auto' : 'none',
+      transition: ANKE_RAIL_TRANSITION,
+    });
+    applyInlineStyles(modPanel, {
+      filter: 'none',
+      opacity: magicRailModifier === 'none' ? '0' : '1',
+      pointerEvents: magicRailModifier === 'none' ? 'none' : 'auto',
+      transition: ANKE_RAIL_TRANSITION,
+    });
+  }
+
   return hasOpen;
 }
 
