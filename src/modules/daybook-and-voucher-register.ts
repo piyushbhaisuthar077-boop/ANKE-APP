@@ -40,17 +40,21 @@ import {
 import { roundToPaise } from '../core/anke-accounting-engine';
 import {
   AnkeKeyboardController,
+  AnkeMagicRailAction,
   AnkeShellHandles,
   AnkeSidebarSection,
   AnkeVirtualColumn,
   AnkeVirtualTableHandle,
   attachUniversalAnkeKeyboard,
+  clearAnkeMagicRailReportActions,
   createVirtualScrollTable,
   escapeAnkeHtml,
   fuzzyFilterRecords,
   parseSmartDate,
   renderAnkeShell,
+  setAnkeMagicRailReportActions,
   showToast,
+  syncAnkeMagicRailDrawerState,
 } from '../ui/anke-ui-kit';
 import { getEffectiveVoucherDate } from '../ui/anke-workspace-preferences';
 import { getActiveCompanyContext } from './company-manager';
@@ -1902,7 +1906,7 @@ export async function openDaybookRegister(
     screenBadge: 'Daybook',
     screenTitle: 'Daybook / Bill History',
     topbarMetaHtml: `<span>${escapeAnkeHtml(companyName)}</span><span>·</span><span>FY ${escapeAnkeHtml(fyKey)}</span>`,
-    sidebarSections,
+    sidebarSections: [],
     topbarShortcuts: [
       { id: 'f2', label: 'Period', shortcut: 'F2', variant: 'topbar', onClick: () => openFilterDrawer('date') },
       { id: 'ctrlf', label: 'Filter', shortcut: 'Ctrl+F', variant: 'topbar', onClick: () => openFilterDrawer('search') },
@@ -1916,6 +1920,19 @@ export async function openDaybookRegister(
       { id: 'ft-export', label: 'Export CSV', shortcut: 'Alt+E', variant: 'secondary', onClick: () => exportCurrentCsv() },
     ],
   });
+
+  const railActions: AnkeMagicRailAction[] = sidebarSections
+    .filter((sec) => sec.title === 'Register Actions')
+    .flatMap((sec) =>
+      sec.items.map((item) => ({
+        id: item.id,
+        shortcut: item.shortcut || '',
+        label: item.label,
+        active: item.active,
+        onClick: item.onClick,
+      }))
+    );
+  setAnkeMagicRailReportActions('Daybook / Bill History', railActions);
 
   const mainEl = shell.mainEl as HTMLElement;
   const rootEl = shell.rootEl as HTMLElement;
@@ -2110,8 +2127,19 @@ export async function openDaybookRegister(
     batchBarEl.classList.toggle('is-hidden', count === 0);
   };
 
+  const railDrawerSlot =
+    typeof document !== 'undefined'
+      ? document.getElementById('anke-magic-rail-drawer-slot')
+      : null;
+  if (railDrawerSlot) {
+    filterHost.style.width = '100%';
+    filterHost.style.height = '100%';
+    railDrawerSlot.appendChild(filterHost);
+  }
+
   const renderFilterDrawerDom = (): void => {
     filterHost.innerHTML = renderDaybookFilterDrawerHtml(filter, isFilterDrawerOpen);
+    syncAnkeMagicRailDrawerState();
   };
 
   const applyFilterAndRender = (resetActive = false): void => {
@@ -2550,6 +2578,22 @@ export async function openDaybookRegister(
     }
     applyFilterAndRender(true);
   };
+  const onFilterHostClick = (e: MouseEvent) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    if (target.closest('[data-db-close-filter="1"]')) {
+      closeFilterDrawer();
+      return;
+    }
+    if (target.closest('[data-db-reset-filter="1"]')) {
+      resetFilters();
+      return;
+    }
+    if (target.closest('[data-db-apply-filter="1"]')) {
+      closeFilterDrawer();
+    }
+  };
+  filterHost.addEventListener('click', onFilterHostClick);
   filterHost.addEventListener('change', onFilterHostChange);
   filterHost.addEventListener('input', (e: Event) => {
     const el = e.target as HTMLInputElement | null;
@@ -2722,7 +2766,13 @@ export async function openDaybookRegister(
     destroyed = true;
     quickSearchEl.removeEventListener('input', onQuickSearchInput);
     mainEl.removeEventListener('click', onMainClick);
+    filterHost.removeEventListener('click', onFilterHostClick);
     filterHost.removeEventListener('change', onFilterHostChange);
+    if (railDrawerSlot && filterHost.parentElement === railDrawerSlot) {
+      filterHost.remove();
+    }
+    syncAnkeMagicRailDrawerState();
+    clearAnkeMagicRailReportActions();
     rootEl.removeEventListener('keydown', onKeyDown);
     table.destroy();
     keyboard.destroy();

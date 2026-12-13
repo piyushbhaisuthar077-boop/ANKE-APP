@@ -3621,6 +3621,7 @@ export async function openCreditOrDebitNoteScreen(
   });
 
   const onSpecialShortcuts = (e: KeyboardEvent) => {
+    if (!e || typeof e.key !== 'string') return;
     const keyLower = e.key.toLowerCase();
     if (e.key === 'F12' && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();

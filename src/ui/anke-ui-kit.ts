@@ -750,6 +750,7 @@ export function openInlineSaveConfirmPrompt(options: AnkeSavePromptOptions): { c
   };
 
   const onKey = (ev: KeyboardEvent) => {
+    if (!ev || typeof ev.key !== 'string') return;
     const k = ev.key.toLowerCase();
     if (ev.key === 'Enter' || k === 'y') {
       ev.preventDefault();
@@ -1036,6 +1037,23 @@ export function renderAnkeShell(config: AnkeShellConfig): AnkeShellHandles {
       cleanups.push(() => privacyBtn.removeEventListener('click', listener));
     }
 
+    // Portal selection drawer into the 260px Anke Magic Right Rail (State D: Zero Workspace Overlap)
+    const railSlot =
+      typeof document !== 'undefined'
+        ? document.getElementById('anke-magic-rail-drawer-slot')
+        : null;
+    if (leftDrawerEl && railSlot) {
+      leftDrawerEl.classList.add('is-in-rail');
+      railSlot.appendChild(leftDrawerEl);
+      syncAnkeMagicRailDrawerState();
+      cleanups.push(() => {
+        if (leftDrawerEl && leftDrawerEl.parentElement === railSlot) {
+          leftDrawerEl.remove();
+        }
+        syncAnkeMagicRailDrawerState();
+      });
+    }
+
     // Attach Adaptive Desktop + Tablet/Mobile Viewport Guard (Rule 89)
     if (rootEl) {
       const viewportHandle = attachAdaptiveViewportGuard(rootEl);
@@ -1046,6 +1064,7 @@ export function renderAnkeShell(config: AnkeShellConfig): AnkeShellHandles {
   const setLeftDrawerOpen = (open: boolean): void => {
     if (!leftDrawerEl) return;
     leftDrawerEl.classList.toggle('is-hidden', !open);
+    syncAnkeMagicRailDrawerState();
   };
 
   const updateLeftDrawer = (update: Partial<AnkeLeftDrawerConfig>): void => {
@@ -1324,6 +1343,7 @@ export function attachUniversalAnkeKeyboard(
   };
 
   const onKeydown = (e: KeyboardEvent): void => {
+    if (!e || typeof e.key !== 'string') return;
     const key = e.key;
     const isMod = e.ctrlKey || e.metaKey;
     const activeEl = document.activeElement as HTMLElement | null;
@@ -1952,6 +1972,38 @@ export const DEFAULT_ANKE_GOTO_ITEMS: readonly AnkeGoToItem[] = [
     description: 'Liquidity, profitability, solvency, turnover ratios, and Cash Conversion Cycle',
     keywords: 'ratio analysis current quick roe debt equity working capital ccc health',
     route: 'ratio-analysis',
+  },
+  {
+    id: 'bills-receivable',
+    label: 'Bills Receivable (Aging)',
+    category: 'Financial Reports',
+    description: 'Unsettled customer receivables register with multi-bucket aging and settlement trail',
+    keywords: 'bills receivable outstanding debtors aging overdue interest trail',
+    route: 'bills-receivable',
+  },
+  {
+    id: 'bills-payable',
+    label: 'Bills Payable (Aging)',
+    category: 'Financial Reports',
+    description: 'Unsettled supplier payables register with multi-bucket aging and MSME 43B(h) alerts',
+    keywords: 'bills payable outstanding creditors aging overdue msme 43bh trail',
+    route: 'bills-payable',
+  },
+  {
+    id: 'msme-43bh-compliance',
+    label: 'MSME Section 43B(h) Compliance',
+    category: 'Statutory',
+    description: 'MSME Udyam 15/45-day payment deadline tracker and 31st March disallowance calculator',
+    keywords: 'msme udyam section 43bh 43b(h) 15 45 day micro small disallowance statutory compliance',
+    route: 'msme-43bh-compliance',
+  },
+  {
+    id: 'credit-interest-reminders',
+    label: 'Credit Limits, Interest & Reminders',
+    category: 'Financial Reports',
+    description: 'Party credit limit guard, overdue interest calculation register, 1-click Debit Note, and A4 payment reminders / year-end balance confirmation',
+    keywords: 'credit limit interest overdue reminder balance confirmation statement debit note receivables',
+    route: 'credit-interest-reminders',
   },
   {
     id: 'gst-reports',
@@ -2615,6 +2667,479 @@ export type {
   FormatMaskedCurrencyOptions,
   PrivacyMaskToggleOptions,
 } from './anke-security-and-layout';
+
+// ============================================================================
+// 12. Anke Magic Right Rail Controller (260px, 4 Animated States — Clean UI v3)
+// ============================================================================
+
+export type AnkeMagicRailScreenKind = 'gateway' | 'voucher' | 'report';
+export type AnkeMagicRailModifier = 'none' | 'alt' | 'ctrl';
+
+export interface AnkeMagicRailAction {
+  id: string;
+  shortcut: string;
+  label: string;
+  active?: boolean;
+  onClick?: () => void;
+}
+
+export interface AnkeMagicRailContext {
+  screenKind: AnkeMagicRailScreenKind;
+  activeKey?: string;
+  screenTitle?: string;
+  reportActions?: AnkeMagicRailAction[];
+}
+
+export interface AnkeMagicRailControllerHandle {
+  setContext: (ctx: AnkeMagicRailContext) => void;
+  setModifier: (mod: AnkeMagicRailModifier) => void;
+  getState: () => {
+    context: AnkeMagicRailContext;
+    modifier: AnkeMagicRailModifier;
+    drawerOpen: boolean;
+  };
+  destroy: () => void;
+}
+
+let magicRailContext: AnkeMagicRailContext = {
+  screenKind: 'gateway',
+  screenTitle: 'GATEWAY',
+  reportActions: [],
+};
+let magicRailModifier: AnkeMagicRailModifier = 'none';
+let magicRailControllerCleanup: (() => void) | null = null;
+
+function normalizeShortcutToken(token: string): string {
+  return String(token || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '');
+}
+
+/**
+ * Pure resolver returning page-specific Alt+ or Ctrl+ shortcut sheets (State B)
+ * for the currently active screen (Gateway, Voucher, or Financial Report).
+ */
+export function getAnkeMagicRailModifierShortcuts(
+  screenKind: AnkeMagicRailScreenKind,
+  modifier: 'alt' | 'ctrl',
+  reportActions: AnkeMagicRailAction[] = []
+): AnkeMagicRailAction[] {
+  const reportByShortcut = new Map<string, AnkeMagicRailAction>();
+  for (const act of reportActions) {
+    if (act.shortcut) {
+      reportByShortcut.set(normalizeShortcutToken(act.shortcut), act);
+    }
+  }
+
+  const withReportHandler = (
+    id: string,
+    shortcut: string,
+    fallbackLabel: string
+  ): AnkeMagicRailAction => {
+    const matched = reportByShortcut.get(normalizeShortcutToken(shortcut));
+    return {
+      id,
+      shortcut,
+      label: matched?.label || fallbackLabel,
+      active: matched?.active,
+      onClick: matched?.onClick,
+    };
+  };
+
+  if (screenKind === 'gateway') {
+    if (modifier === 'alt') {
+      return [
+        { id: 'gw-alt-g', shortcut: 'Alt+G', label: 'Go-To' },
+        { id: 'gw-alt-f2', shortcut: 'Alt+F2', label: 'Period' },
+        { id: 'gw-alt-f3', shortcut: 'Alt+F3', label: 'Company' },
+        { id: 'gw-alt-m', shortcut: 'Alt+M', label: 'Privacy Mask' },
+        { id: 'gw-alt-p', shortcut: 'Alt+P', label: 'Print Styles' },
+      ];
+    }
+    return [
+      { id: 'gw-ctrl-l', shortcut: 'Ctrl+L', label: 'Lock Screen' },
+      { id: 'gw-ctrl-f3', shortcut: 'Ctrl+F3', label: 'Shut Company' },
+      { id: 'gw-ctrl-p', shortcut: 'Ctrl+P', label: 'Print' },
+    ];
+  }
+
+  if (screenKind === 'voucher') {
+    if (modifier === 'alt') {
+      return [
+        { id: 'vch-alt-c', shortcut: 'Alt+C', label: 'New Master' },
+        { id: 'vch-alt-2', shortcut: 'Alt+2', label: 'Duplicate' },
+        { id: 'vch-alt-r', shortcut: 'Alt+R', label: 'Party Narr' },
+        { id: 'vch-alt-f6', shortcut: 'Alt+F6', label: 'Credit Note' },
+        { id: 'vch-alt-f5', shortcut: 'Alt+F5', label: 'Debit Note' },
+        { id: 'vch-alt-g', shortcut: 'Alt+G', label: 'Go-To' },
+      ];
+    }
+    return [
+      { id: 'vch-ctrl-h', shortcut: 'Ctrl+H', label: 'Mode' },
+      { id: 'vch-ctrl-a', shortcut: 'Ctrl+A', label: 'Save' },
+      { id: 'vch-ctrl-p', shortcut: 'Ctrl+P', label: 'Print' },
+      { id: 'vch-ctrl-l', shortcut: 'Ctrl+L', label: 'Lock Screen' },
+    ];
+  }
+
+  // Financial Report screen
+  if (modifier === 'alt') {
+    return [
+      withReportHandler('rep-alt-f1', 'Alt+F1', 'Detailed'),
+      withReportHandler('rep-alt-c', 'Alt+C', 'Compare'),
+      withReportHandler('rep-alt-e', 'Alt+E', 'Export CSV'),
+      withReportHandler('rep-alt-f2', 'Alt+F2', 'Period'),
+      { id: 'rep-alt-g', shortcut: 'Alt+G', label: 'Go-To' },
+    ];
+  }
+  return [
+    withReportHandler('rep-ctrl-f', 'Ctrl+F', 'Filter'),
+    withReportHandler('rep-ctrl-h', 'Ctrl+H', 'Schedule III'),
+    withReportHandler('rep-ctrl-p', 'Ctrl+P', 'Print'),
+    { id: 'rep-ctrl-l', shortcut: 'Ctrl+L', label: 'Lock Screen' },
+  ];
+}
+
+function dispatchSyntheticShortcut(shortcut: string): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const parts = String(shortcut || '')
+    .split('+')
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length === 0) return;
+
+  let altKey = false;
+  let ctrlKey = false;
+  let shiftKey = false;
+  let key = parts[parts.length - 1];
+
+  for (let i = 0; i < parts.length - 1; i++) {
+    const mod = parts[i].toLowerCase();
+    if (mod === 'alt') altKey = true;
+    else if (mod === 'ctrl' || mod === 'control') ctrlKey = true;
+    else if (mod === 'shift') shiftKey = true;
+  }
+
+  // Map Alt+F3 on Gateway to F3 company switch
+  if (altKey && key.toUpperCase() === 'F3') {
+    altKey = false;
+    key = 'F3';
+  }
+
+  const target = (document.activeElement as HTMLElement | null) || document.body || window;
+  try {
+    const ev = new KeyboardEvent('keydown', {
+      key,
+      altKey,
+      ctrlKey,
+      shiftKey,
+      bubbles: true,
+      cancelable: true,
+    });
+    target.dispatchEvent(ev);
+  } catch {
+    // Ignore environments without KeyboardEvent constructor
+  }
+}
+
+function renderMagicRailModifierDom(): void {
+  if (typeof document === 'undefined') return;
+  const rail = document.getElementById('anke-right-shortcut-sidebar');
+  if (!rail) return;
+
+  rail.setAttribute('data-rail-modifier', magicRailModifier);
+  const modPanel = document.getElementById('anke-magic-rail-modifier');
+  const modBadge = document.getElementById('anke-magic-rail-mod-badge');
+  const modContext = document.getElementById('anke-magic-rail-mod-context');
+  const modList = document.getElementById('anke-magic-rail-mod-list');
+
+  if (!modPanel || !modList) return;
+
+  if (magicRailModifier === 'none') {
+    modPanel.setAttribute('aria-hidden', 'true');
+    return;
+  }
+
+  modPanel.setAttribute('aria-hidden', 'false');
+  if (modBadge) {
+    modBadge.textContent = magicRailModifier === 'alt' ? 'ALT SHORTCUTS' : 'CTRL SHORTCUTS';
+  }
+  if (modContext) {
+    modContext.textContent =
+      magicRailContext.screenTitle ||
+      (magicRailContext.screenKind === 'gateway'
+        ? 'Gateway'
+        : magicRailContext.screenKind === 'voucher'
+          ? 'Voucher'
+          : 'Report');
+  }
+
+  const actions = getAnkeMagicRailModifierShortcuts(
+    magicRailContext.screenKind,
+    magicRailModifier,
+    magicRailContext.reportActions || []
+  );
+
+  modList.innerHTML = '';
+  for (const act of actions) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'anke-rail-mod-btn';
+    btn.setAttribute('data-rail-mod-shortcut', act.shortcut);
+    btn.innerHTML = `<span class="anke-rail-mod-key">${escapeAnkeHtml(act.shortcut)}</span><span>${escapeAnkeHtml(act.label)}</span>`;
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      setAnkeMagicRailModifier('none');
+      if (act.onClick) {
+        act.onClick();
+      } else {
+        dispatchSyntheticShortcut(act.shortcut);
+      }
+    });
+    modList.appendChild(btn);
+  }
+}
+
+function renderMagicRailBaseDom(): void {
+  if (typeof document === 'undefined') return;
+  const rail = document.getElementById('anke-right-shortcut-sidebar');
+  if (!rail) return;
+
+  rail.setAttribute('data-rail-state', magicRailContext.screenKind);
+
+  const titleEl = document.getElementById('anke-magic-rail-title');
+  if (titleEl) {
+    if (magicRailContext.screenKind === 'gateway') {
+      titleEl.textContent = 'GATEWAY';
+    } else if (magicRailContext.screenKind === 'voucher') {
+      titleEl.textContent = (magicRailContext.screenTitle || 'VOUCHER').toUpperCase();
+    } else {
+      titleEl.textContent = 'REPORT RAIL';
+    }
+  }
+
+  // Active voucher standout button
+  const activeKeyNorm = normalizeShortcutToken(magicRailContext.activeKey || '');
+  rail.querySelectorAll<HTMLElement>('.anke-rail-btn').forEach((btn) => {
+    const keyAttr = normalizeShortcutToken(
+      btn.getAttribute('data-rail-key') || btn.getAttribute('data-key') || ''
+    );
+    const isActive =
+      magicRailContext.screenKind === 'voucher' &&
+      Boolean(activeKeyNorm) &&
+      keyAttr === activeKeyNorm;
+    btn.classList.toggle('is-rail-active', isActive);
+    btn.setAttribute('aria-current', isActive ? 'page' : 'false');
+  });
+
+  // Report standout banner + report-specific actions
+  const reportBanner = document.getElementById('anke-magic-rail-report-banner');
+  const reportName = document.getElementById('anke-magic-rail-report-name');
+  const reportActionsEl = document.getElementById('anke-magic-rail-report-actions');
+
+  const isReport = magicRailContext.screenKind === 'report';
+  if (reportBanner) {
+    reportBanner.classList.toggle('is-hidden', !isReport);
+  }
+  if (reportName && isReport) {
+    reportName.textContent = magicRailContext.screenTitle || 'Financial Report';
+  }
+  if (reportActionsEl) {
+    const actions = isReport ? magicRailContext.reportActions || [] : [];
+    reportActionsEl.classList.toggle('is-hidden', !isReport || actions.length === 0);
+    reportActionsEl.innerHTML = '';
+    for (const act of actions) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `anke-rail-report-btn${act.active ? ' is-active' : ''}`;
+      btn.setAttribute('data-rail-report-action', act.id);
+      btn.innerHTML = `<span class="anke-rail-key">${escapeAnkeHtml(act.shortcut)}</span><span class="anke-rail-label">${escapeAnkeHtml(act.label)}</span>`;
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        act.onClick?.();
+      });
+      reportActionsEl.appendChild(btn);
+    }
+  }
+}
+
+export function setAnkeMagicRailModifier(modifier: AnkeMagicRailModifier): void {
+  if (magicRailModifier === modifier) return;
+  magicRailModifier = modifier;
+  renderMagicRailModifierDom();
+}
+
+export function setAnkeMagicRailState(context: AnkeMagicRailContext): void {
+  magicRailContext = {
+    screenKind: context.screenKind,
+    activeKey: context.activeKey,
+    screenTitle: context.screenTitle,
+    reportActions: context.reportActions ?? (context.screenKind === 'report' ? magicRailContext.reportActions : []),
+  };
+  renderMagicRailBaseDom();
+  if (magicRailModifier !== 'none') {
+    renderMagicRailModifierDom();
+  }
+}
+
+export function setAnkeMagicRailReportActions(
+  screenTitle: string,
+  actions: AnkeMagicRailAction[]
+): void {
+  magicRailContext = {
+    screenKind: 'report',
+    screenTitle,
+    reportActions: actions,
+  };
+  renderMagicRailBaseDom();
+  if (magicRailModifier !== 'none') {
+    renderMagicRailModifierDom();
+  }
+}
+
+export function clearAnkeMagicRailReportActions(): void {
+  magicRailContext = {
+    ...magicRailContext,
+    reportActions: [],
+  };
+  renderMagicRailBaseDom();
+}
+
+/**
+ * Syncs State D (.is-drawer-open) on `#anke-right-shortcut-sidebar` based on whether
+ * any visible selection/filter/compare drawer is currently open inside the 260px rail slot.
+ */
+export function syncAnkeMagicRailDrawerState(): boolean {
+  if (typeof document === 'undefined') return false;
+  const rail = document.getElementById('anke-right-shortcut-sidebar');
+  const slot = document.getElementById('anke-magic-rail-drawer-slot');
+  if (!rail || !slot) return false;
+
+  let hasOpen = false;
+  for (const child of Array.from(slot.children)) {
+    const el = child as HTMLElement;
+    if (el.classList.contains('is-hidden')) continue;
+    // Daybook filter host wraps an inner <aside class="anke-db-filter-drawer">
+    const dbDrawer = el.querySelector<HTMLElement>('.anke-db-filter-drawer');
+    if (dbDrawer) {
+      if (dbDrawer.classList.contains('is-open')) {
+        hasOpen = true;
+        break;
+      }
+      continue;
+    }
+    if (el.getAttribute('aria-hidden') === 'true') continue;
+    hasOpen = true;
+    break;
+  }
+
+  rail.classList.toggle('is-drawer-open', hasOpen);
+  slot.setAttribute('aria-hidden', hasOpen ? 'false' : 'true');
+  return hasOpen;
+}
+
+/**
+ * Mounts any custom selection/filter/compare drawer strictly inside the 260px
+ * Anke Magic Right Rail slot (State D frosted blur, zero workspace overlap),
+ * falling back cleanly to `fallbackParent` in headless/standalone test setups.
+ */
+export function mountAnkeMagicRailDrawer(
+  drawerEl: HTMLElement,
+  fallbackParent?: HTMLElement | null
+): () => void {
+  if (typeof document === 'undefined') return () => {};
+  const slot = document.getElementById('anke-magic-rail-drawer-slot');
+  if (slot) {
+    drawerEl.classList.add('anke-in-rail-overlay');
+    slot.appendChild(drawerEl);
+    syncAnkeMagicRailDrawerState();
+    return () => {
+      if (drawerEl.parentElement === slot) {
+        drawerEl.remove();
+      }
+      syncAnkeMagicRailDrawerState();
+    };
+  }
+  const host = fallbackParent || document.body;
+  if (host) {
+    host.appendChild(drawerEl);
+  }
+  return () => {
+    drawerEl.remove();
+  };
+}
+
+/**
+ * Initializes the global Alt / Ctrl hold listener (State B) and syncs the
+ * Anke Magic Right Rail DOM state. Safe to call multiple times (idempotent).
+ */
+export function initAnkeMagicRailController(): AnkeMagicRailControllerHandle {
+  if (typeof window !== 'undefined' && typeof document !== 'undefined' && !magicRailControllerCleanup) {
+    const onKeyDown = (ev: KeyboardEvent): void => {
+      if (!ev || typeof ev.key !== 'string') return;
+      const rail = document.getElementById('anke-right-shortcut-sidebar');
+      if (!rail || rail.classList.contains('is-drawer-open')) return;
+
+      if (ev.key === 'Alt') {
+        setAnkeMagicRailModifier('alt');
+      } else if (ev.key === 'Control' || ev.key === 'Meta') {
+        setAnkeMagicRailModifier('ctrl');
+      } else if (magicRailModifier !== 'none') {
+        // User pressed a shortcut combo (e.g. Alt+C or Ctrl+A) — release overlay cleanly
+        setAnkeMagicRailModifier('none');
+      }
+    };
+
+    const onKeyUp = (ev: KeyboardEvent): void => {
+      if (!ev || typeof ev.key !== 'string') return;
+      if (
+        (ev.key === 'Alt' && magicRailModifier === 'alt') ||
+        ((ev.key === 'Control' || ev.key === 'Meta') && magicRailModifier === 'ctrl') ||
+        (!ev.altKey && !ev.ctrlKey && !ev.metaKey && magicRailModifier !== 'none')
+      ) {
+        setAnkeMagicRailModifier('none');
+      }
+    };
+
+    const onReset = (): void => {
+      setAnkeMagicRailModifier('none');
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', onReset);
+    document.addEventListener('visibilitychange', onReset);
+
+    magicRailControllerCleanup = () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', onReset);
+      document.removeEventListener('visibilitychange', onReset);
+      magicRailControllerCleanup = null;
+    };
+
+    renderMagicRailBaseDom();
+    renderMagicRailModifierDom();
+    syncAnkeMagicRailDrawerState();
+  }
+
+  return {
+    setContext: (ctx) => setAnkeMagicRailState(ctx),
+    setModifier: (mod) => setAnkeMagicRailModifier(mod),
+    getState: () => ({
+      context: { ...magicRailContext },
+      modifier: magicRailModifier,
+      drawerOpen: syncAnkeMagicRailDrawerState(),
+    }),
+    destroy: () => {
+      magicRailControllerCleanup?.();
+      magicRailModifier = 'none';
+      magicRailContext = { screenKind: 'gateway', screenTitle: 'GATEWAY', reportActions: [] };
+    },
+  };
+}
+
 
 
 

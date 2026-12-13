@@ -47,11 +47,15 @@ import {
 } from '../core/anke-accounting-engine';
 import {
   AnkeKeyboardController,
+  AnkeMagicRailAction,
   AnkeShellHandles,
   AnkeSidebarSection,
   attachUniversalAnkeKeyboard,
+  clearAnkeMagicRailReportActions,
   escapeAnkeHtml,
+  mountAnkeMagicRailDrawer,
   renderAnkeShell,
+  setAnkeMagicRailReportActions,
   showToast,
 } from '../ui/anke-ui-kit';
 import {
@@ -1687,8 +1691,12 @@ export function openRatioAnalysisScreen(
       drawerOverlayEl.remove();
       drawerOverlayEl = null;
     }
+    drawerUnmount?.();
+    drawerUnmount = null;
     isDrawerOpen = false;
   };
+
+  let drawerUnmount: (() => void) | null = null;
 
   const openCategoryDrawer = () => {
     if (destroyed) return;
@@ -1712,7 +1720,7 @@ export function openRatioAnalysisScreen(
     host.style.flexDirection = 'column';
     host.setAttribute('role', 'dialog');
     host.setAttribute('aria-label', 'Ratio Category Filter Drawer');
-    document.body.appendChild(host);
+    drawerUnmount = mountAnkeMagicRailDrawer(host, document.body);
     drawerOverlayEl = host;
 
     const items = buildDrawerItems();
@@ -1945,6 +1953,52 @@ export function openRatioAnalysisScreen(
       },
     ];
 
+    const railActions: AnkeMagicRailAction[] = [
+      {
+        id: 'ra-rail-filter',
+        shortcut: 'Ctrl+F',
+        label: 'Filter Category',
+        onClick: () => openCategoryDrawer(),
+      },
+      {
+        id: 'ra-rail-period',
+        shortcut: 'F2',
+        label: 'Period',
+        onClick: () => {
+          showDateEditor = !showDateEditor;
+          renderView();
+        },
+      },
+      {
+        id: 'ra-rail-csv',
+        shortcut: 'Alt+E',
+        label: 'Export CSV',
+        onClick: () => {
+          triggerExportCsv();
+        },
+      },
+      {
+        id: 'ra-rail-print',
+        shortcut: 'Ctrl+P',
+        label: 'Print Report',
+        onClick: () => {
+          if (typeof window !== 'undefined' && typeof window.print === 'function') window.print();
+        },
+      },
+      ...sidebarSections.flatMap((sec) =>
+        sec.items
+          .filter((item) => item.id !== 'nav-ra')
+          .map((item) => ({
+            id: item.id,
+            shortcut: item.shortcut || '•',
+            label: item.label,
+            active: item.active,
+            onClick: item.onClick,
+          }))
+      ),
+    ];
+    setAnkeMagicRailReportActions('Ratio Analysis', railActions);
+
     shell = renderAnkeShell({
       container,
       screenBadge: 'RATIO ANALYSIS',
@@ -1956,7 +2010,7 @@ export function openRatioAnalysisScreen(
         <span aria-hidden="true">·</span>
         <span>Live Balance Sheet &amp; P&amp;L Linkage</span>
       `,
-      sidebarSections,
+      sidebarSections: [],
       topbarShortcuts: [
         {
           id: 'ra-filter',
@@ -2346,6 +2400,7 @@ export function openRatioAnalysisScreen(
     destroy: () => {
       destroyed = true;
       closeCategoryDrawer();
+      clearAnkeMagicRailReportActions();
       tableHandle?.destroy();
       tableHandle = null;
       kbController?.destroy();

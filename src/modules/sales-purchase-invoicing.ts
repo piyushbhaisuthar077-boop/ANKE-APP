@@ -155,6 +155,12 @@ import {
   normalizeStateCode,
   normalizeStockUnit,
 } from '../utils/sales-voucher';
+import {
+  AnkeCreditLimitOverrideRequest,
+  AnkePartyCreditExposureResult,
+  evaluatePartyCreditExposure,
+  verifyAndLogCreditLimitOverride,
+} from './credit-limit-interest-and-reminders';
 
 // ============================================================================
 // 1. Types & Constants (Rules 8, 12, 13, 52, 53, 73, 74, 99)
@@ -423,6 +429,8 @@ export interface AnkeInvoiceVaultOptions {
   enableInventoryColumn?: boolean;
   udfDefinitions?: readonly AnkeCustomUdfDefinition[];
   silentToast?: boolean;
+  /** Audited Admin/Owner override to bypass HARD_BLOCK credit limit or overdue bill blocks */
+  creditLimitOverride?: AnkeCreditLimitOverrideRequest;
 }
 
 export interface SaveInvoiceResult {
@@ -433,6 +441,9 @@ export interface SaveInvoiceResult {
   alerts?: AnkeInvoiceAlert[];
   lockBlocked?: boolean;
   requiresOwnerPinOverride?: boolean;
+  creditBlocked?: boolean;
+  requiresAdminOverride?: boolean;
+  creditExposure?: AnkePartyCreditExposureResult;
 }
 
 export interface OpenSalesOrPurchaseInvoiceScreenOptions extends AnkeInvoiceVaultOptions {
@@ -1848,9 +1859,73 @@ export async function saveSalesOrPurchaseInvoice(
     voucherNo = String(prev?.voucherNo || prev?.voucherNumber || '');
   }
 
-  // 7. Automatic Bill-by-Bill New Ref & Credit Limit Guard (Rules 10 & 30)
+  // 7. Real-Time Credit Limit & Overdue Exposure Guard + Bill-by-Bill (Rules 10, 28, 30, 62, 67)
   const isSales = draft.voucherType === 'F8_SALES';
   const partySide: AnkeEntrySide = isSales ? 'Dr' : 'Cr';
+  let creditExposure: AnkePartyCreditExposureResult | undefined;
+  let creditOverrideApproved = false;
+
+  if (isSales && draft.voucherStatusTag === 'REGULAR') {
+    creditExposure = await evaluatePartyCreditExposure(
+      safeId,
+      partyLedger.id,
+      calc.partyPayableOrReceivable,
+      {
+        vault,
+        passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+        fyKey,
+        asOfDate: isoDate,
+        partyLedger,
+        vouchers: existingVouchers,
+        openingBillReferences: existingOpeningBillRefs,
+        excludeVoucherId: draft.id,
+        excludeOrderId: draft.sourceOrderId,
+      }
+    );
+
+    if (creditExposure.decision === 'HARD_BLOCK') {
+      if (options.creditLimitOverride) {
+        const overrideAudit = await verifyAndLogCreditLimitOverride(
+          safeId,
+          {
+            override: options.creditLimitOverride,
+            exposure: creditExposure,
+            documentType: 'F8_SALES',
+            documentRef: voucherNo || draft.id || 'NEW_SALES',
+          },
+          {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+            skipCloudSync: options.skipCloudSync,
+          }
+        );
+        if (!overrideAudit.approved) {
+          return {
+            success: false,
+            error: overrideAudit.error || creditExposure.summaryMessage,
+            creditBlocked: true,
+            requiresAdminOverride: true,
+            creditExposure,
+          };
+        }
+        creditOverrideApproved = true;
+      } else {
+        if (!options.silentToast && typeof document !== 'undefined') {
+          showToast(creditExposure.summaryMessage, 'error', 2000);
+        }
+        return {
+          success: false,
+          error: creditExposure.summaryMessage,
+          creditBlocked: true,
+          requiresAdminOverride: true,
+          creditExposure,
+        };
+      }
+    } else if (creditExposure.decision === 'WARN' && !options.silentToast && typeof document !== 'undefined') {
+      showToast(creditExposure.summaryMessage, 'warning', 2000);
+    }
+  }
+
   let billAllocations: AnkeBillAllocationItem[] = Array.isArray(draft.billAllocations)
     ? draft.billAllocations.map((b) => ({ ...b }))
     : [];
@@ -1892,8 +1967,17 @@ export async function saveSalesOrPurchaseInvoice(
       asOfIsoDate: isoDate,
       excludeVoucherId: draft.id,
     });
+    const effectiveBbLedger: AnkeLedgerMasterRecord =
+      creditOverrideApproved || partyLedger.creditLimitMode === 'OFF'
+        ? {
+            ...partyLedger,
+            creditLimitAmount: 0,
+            creditLimitAction: 'Warn',
+            creditLimitMode: 'OFF',
+          }
+        : partyLedger;
     const bbCheck = validateBillAllocations(calc.partyPayableOrReceivable, billAllocations, {
-      ledger: partyLedger,
+      ledger: effectiveBbLedger,
       pendingBills,
       currentPartyNetDr: partyBal.signedNetDr,
       lineSide: partySide,
@@ -1904,6 +1988,7 @@ export async function saveSalesOrPurchaseInvoice(
         success: false,
         error: bbCheck.errors[0] || 'Bill-by-Bill allocation validation failed.',
         errors: bbCheck.errors,
+        creditExposure,
       };
     }
   }
@@ -2221,6 +2306,7 @@ export async function saveSalesOrPurchaseInvoice(
     success: true,
     voucher: persisted,
     alerts,
+    creditExposure,
   };
 }
 
@@ -4095,6 +4181,7 @@ export async function openSalesOrPurchaseInvoiceScreen(
 
   // Universal 4-way keyboard engine (Rules 3, 21, 22, 23, 25, 27, 100)
   const onSpecialShortcuts = (e: KeyboardEvent) => {
+    if (!e || typeof e.key !== 'string') return;
     const keyLower = e.key.toLowerCase();
     if (e.key === 'F12' && !e.altKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();

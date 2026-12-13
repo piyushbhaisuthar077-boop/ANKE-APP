@@ -110,11 +110,34 @@ export const ANKE_MSME_CATEGORIES: readonly AnkeMsmeCategory[] = [
   'Medium',
 ];
 
+export type AnkeMsmeActivity = 'MANUFACTURING' | 'SERVICES' | 'TRADING_ONLY';
+
+export const ANKE_MSME_ACTIVITIES: readonly AnkeMsmeActivity[] = [
+  'MANUFACTURING',
+  'SERVICES',
+  'TRADING_ONLY',
+];
+
 export type AnkeCreditLimitAction = 'Warn' | 'Block';
 
 export const ANKE_CREDIT_LIMIT_ACTIONS: readonly AnkeCreditLimitAction[] = [
   'Warn',
   'Block',
+];
+
+export type AnkeCreditLimitMode = 'OFF' | 'WARN_ONLY' | 'HARD_BLOCK';
+
+export const ANKE_CREDIT_LIMIT_MODES: readonly AnkeCreditLimitMode[] = [
+  'OFF',
+  'WARN_ONLY',
+  'HARD_BLOCK',
+];
+
+export type AnkeInterestCalculationBasis = 'SIMPLE' | 'COMPOUND_MONTHLY';
+
+export const ANKE_INTEREST_CALCULATION_BASES: readonly AnkeInterestCalculationBasis[] = [
+  'SIMPLE',
+  'COMPOUND_MONTHLY',
 ];
 
 export type AnkeTaxLedgerType = 'GST' | 'Gujarat VAT' | 'TDS' | 'TCS';
@@ -167,12 +190,21 @@ export interface AnkeLedgerMasterRecord extends AnkeLedgerRecord {
   gstin?: string;
   pan?: string;
   msmeUdyamNo?: string;
+  udyamNumber?: string;
   msmeCategory?: AnkeMsmeCategory;
+  msmeActivity?: AnkeMsmeActivity;
   msmeHasWrittenAgreement?: boolean;
+  hasWrittenAgreement?: boolean;
+  agreedCreditDays?: number;
   maintainBillByBill?: boolean;
   creditPeriodDays?: number;
   creditLimitAmount?: number;
   creditLimitAction?: AnkeCreditLimitAction;
+  creditLimitMode?: AnkeCreditLimitMode;
+  blockOnOverdueBills?: boolean;
+  interestRatePercent?: number;
+  interestCalculationBasis?: AnkeInterestCalculationBasis;
+  interestGraceDays?: number;
   defaultVoucherLedgerId?: string;
   defaultTaxRate?: number | null;
 
@@ -218,12 +250,21 @@ export interface LedgerMasterDraft {
   gstin?: string;
   pan?: string;
   msmeUdyamNo?: string;
+  udyamNumber?: string;
   msmeCategory?: AnkeMsmeCategory;
+  msmeActivity?: AnkeMsmeActivity;
   msmeHasWrittenAgreement?: boolean;
+  hasWrittenAgreement?: boolean;
+  agreedCreditDays?: number;
   maintainBillByBill?: boolean;
   creditPeriodDays?: number;
   creditLimitAmount?: number;
   creditLimitAction?: AnkeCreditLimitAction;
+  creditLimitMode?: AnkeCreditLimitMode;
+  blockOnOverdueBills?: boolean;
+  interestRatePercent?: number;
+  interestCalculationBasis?: AnkeInterestCalculationBasis;
+  interestGraceDays?: number;
   defaultVoucherLedgerId?: string;
   defaultTaxRate?: number | null;
 
@@ -553,15 +594,69 @@ export function normalizeLedgerMasterRecord(
     : 'Unregistered';
 
   const msmeCatRaw = String(src.msmeCategory ?? '').trim();
-  const msmeCategory: AnkeMsmeCategory = ANKE_MSME_CATEGORIES.includes(
-    msmeCatRaw as AnkeMsmeCategory
-  )
-    ? (msmeCatRaw as AnkeMsmeCategory)
-    : '';
+  const msmeCatLower = msmeCatRaw.toLowerCase();
+  const msmeCategory: AnkeMsmeCategory =
+    msmeCatLower === 'micro'
+      ? 'Micro'
+      : msmeCatLower === 'small'
+      ? 'Small'
+      : msmeCatLower === 'medium'
+      ? 'Medium'
+      : ANKE_MSME_CATEGORIES.includes(msmeCatRaw as AnkeMsmeCategory)
+      ? (msmeCatRaw as AnkeMsmeCategory)
+      : '';
 
+  const msmeActRaw = String(src.msmeActivity ?? '').trim().toUpperCase();
+  const msmeActivity: AnkeMsmeActivity | undefined = ANKE_MSME_ACTIVITIES.includes(
+    msmeActRaw as AnkeMsmeActivity
+  )
+    ? (msmeActRaw as AnkeMsmeActivity)
+    : undefined;
+
+  const normalizedUdyam =
+    typeof src.udyamNumber === 'string' && src.udyamNumber.trim()
+      ? src.udyamNumber.trim().toUpperCase()
+      : typeof src.msmeUdyamNo === 'string' && src.msmeUdyamNo.trim()
+      ? src.msmeUdyamNo.trim().toUpperCase()
+      : undefined;
+
+  const resolvedWrittenAgreement = Boolean(
+    src.hasWrittenAgreement ?? src.msmeHasWrittenAgreement
+  );
+
+  const rawAgreedDays = Number(src.agreedCreditDays);
+  const resolvedAgreedCreditDays =
+    Number.isFinite(rawAgreedDays) && rawAgreedDays > 0
+      ? resolvedWrittenAgreement
+        ? Math.min(45, Math.max(1, Math.round(rawAgreedDays)))
+        : 15
+      : undefined;
+
+  const creditLimitAmount = Number.isFinite(Number(src.creditLimitAmount))
+    ? roundToPaise(Math.max(0, Number(src.creditLimitAmount)))
+    : 0;
+  const creditModeRaw = String(src.creditLimitMode ?? '').trim().toUpperCase();
   const creditActionRaw = String(src.creditLimitAction ?? '').trim();
+  const creditLimitMode: AnkeCreditLimitMode =
+    creditModeRaw === 'OFF' || creditModeRaw === 'WARN_ONLY' || creditModeRaw === 'HARD_BLOCK'
+      ? (creditModeRaw as AnkeCreditLimitMode)
+      : creditLimitAmount > 0
+      ? creditActionRaw === 'Block'
+        ? 'HARD_BLOCK'
+        : 'WARN_ONLY'
+      : 'OFF';
   const creditLimitAction: AnkeCreditLimitAction =
-    creditActionRaw === 'Block' ? 'Block' : 'Warn';
+    creditLimitMode === 'HARD_BLOCK' || creditActionRaw === 'Block' ? 'Block' : 'Warn';
+  const blockOnOverdueBills = Boolean(src.blockOnOverdueBills);
+  const interestRatePercent = Number.isFinite(Number(src.interestRatePercent))
+    ? roundToPaise(Math.max(0, Math.min(100, Number(src.interestRatePercent))))
+    : 0;
+  const basisRaw = String(src.interestCalculationBasis ?? '').trim().toUpperCase();
+  const interestCalculationBasis: AnkeInterestCalculationBasis =
+    basisRaw === 'COMPOUND_MONTHLY' ? 'COMPOUND_MONTHLY' : 'SIMPLE';
+  const interestGraceDays = Number.isFinite(Number(src.interestGraceDays))
+    ? Math.max(0, Math.round(Number(src.interestGraceDays)))
+    : 0;
 
   const taxTypeRaw = String(src.taxType ?? '').trim();
   const taxType: AnkeTaxLedgerType | undefined = ANKE_TAX_LEDGER_TYPES.includes(
@@ -598,13 +693,22 @@ export function normalizeLedgerMasterRecord(
     gstRegistrationType,
     gstin: typeof src.gstin === 'string' && src.gstin.trim() ? src.gstin.trim().toUpperCase() : undefined,
     pan: typeof src.pan === 'string' && src.pan.trim() ? src.pan.trim().toUpperCase() : undefined,
-    msmeUdyamNo: typeof src.msmeUdyamNo === 'string' && src.msmeUdyamNo.trim() ? src.msmeUdyamNo.trim().toUpperCase() : undefined,
+    msmeUdyamNo: normalizedUdyam,
+    udyamNumber: normalizedUdyam,
     msmeCategory,
-    msmeHasWrittenAgreement: Boolean(src.msmeHasWrittenAgreement),
+    msmeActivity,
+    msmeHasWrittenAgreement: resolvedWrittenAgreement,
+    hasWrittenAgreement: resolvedWrittenAgreement,
+    agreedCreditDays: resolvedAgreedCreditDays,
     maintainBillByBill: src.maintainBillByBill === undefined ? true : Boolean(src.maintainBillByBill),
     creditPeriodDays: Number.isFinite(Number(src.creditPeriodDays)) ? Math.max(0, Math.round(Number(src.creditPeriodDays))) : 0,
-    creditLimitAmount: Number.isFinite(Number(src.creditLimitAmount)) ? roundToPaise(Math.max(0, Number(src.creditLimitAmount))) : 0,
+    creditLimitAmount,
     creditLimitAction,
+    creditLimitMode,
+    blockOnOverdueBills,
+    interestRatePercent,
+    interestCalculationBasis,
+    interestGraceDays,
     defaultVoucherLedgerId: typeof src.defaultVoucherLedgerId === 'string' && src.defaultVoucherLedgerId.trim() ? src.defaultVoucherLedgerId.trim() : undefined,
     defaultTaxRate:
       src.defaultTaxRate !== null && src.defaultTaxRate !== undefined && src.defaultTaxRate !== '' && Number.isFinite(Number(src.defaultTaxRate))
@@ -916,15 +1020,52 @@ export async function saveLedgerMaster(
           gstRegistrationType: draft.gstRegistrationType ?? 'Unregistered',
           gstin: gstCheck?.normalized || undefined,
           pan: effectivePan,
-          msmeUdyamNo: draft.msmeUdyamNo?.trim().toUpperCase() || undefined,
+          msmeUdyamNo:
+            (draft.udyamNumber ?? draft.msmeUdyamNo)?.trim().toUpperCase() || undefined,
+          udyamNumber:
+            (draft.udyamNumber ?? draft.msmeUdyamNo)?.trim().toUpperCase() || undefined,
           msmeCategory: draft.msmeCategory ?? '',
-          msmeHasWrittenAgreement: Boolean(draft.msmeHasWrittenAgreement),
+          msmeActivity: draft.msmeActivity,
+          msmeHasWrittenAgreement: Boolean(
+            draft.hasWrittenAgreement ?? draft.msmeHasWrittenAgreement
+          ),
+          hasWrittenAgreement: Boolean(
+            draft.hasWrittenAgreement ?? draft.msmeHasWrittenAgreement
+          ),
+          agreedCreditDays:
+            draft.agreedCreditDays !== undefined && Number.isFinite(Number(draft.agreedCreditDays))
+              ? Boolean(draft.hasWrittenAgreement ?? draft.msmeHasWrittenAgreement)
+                ? Math.min(45, Math.max(1, Math.round(Number(draft.agreedCreditDays))))
+                : 15
+              : undefined,
           maintainBillByBill: vis.showBillByBillField
             ? draft.maintainBillByBill !== false
             : false,
           creditPeriodDays: Math.max(0, Math.round(Number(draft.creditPeriodDays ?? 0) || 0)),
           creditLimitAmount: roundToPaise(Math.max(0, Number(draft.creditLimitAmount ?? 0) || 0)),
-          creditLimitAction: draft.creditLimitAction === 'Block' ? 'Block' : 'Warn',
+          creditLimitAction:
+            draft.creditLimitMode === 'HARD_BLOCK' || draft.creditLimitAction === 'Block'
+              ? 'Block'
+              : 'Warn',
+          creditLimitMode:
+            draft.creditLimitMode === 'OFF' ||
+            draft.creditLimitMode === 'WARN_ONLY' ||
+            draft.creditLimitMode === 'HARD_BLOCK'
+              ? draft.creditLimitMode
+              : roundToPaise(Math.max(0, Number(draft.creditLimitAmount ?? 0) || 0)) > 0
+              ? draft.creditLimitAction === 'Block'
+                ? 'HARD_BLOCK'
+                : 'WARN_ONLY'
+              : 'OFF',
+          blockOnOverdueBills: Boolean(draft.blockOnOverdueBills),
+          interestRatePercent: roundToPaise(
+            Math.max(0, Math.min(100, Number(draft.interestRatePercent ?? 0) || 0))
+          ),
+          interestCalculationBasis:
+            draft.interestCalculationBasis === 'COMPOUND_MONTHLY'
+              ? 'COMPOUND_MONTHLY'
+              : 'SIMPLE',
+          interestGraceDays: Math.max(0, Math.round(Number(draft.interestGraceDays ?? 0) || 0)),
           defaultVoucherLedgerId: draft.defaultVoucherLedgerId?.trim() || undefined,
           defaultTaxRate:
             draft.defaultTaxRate !== null &&
@@ -1445,7 +1586,7 @@ export function renderLedgerMasterFormHtml(params: {
                   </select>
                 </div>
                 <div class="anke-sec-field anke-lm-span-2">
-                  <label class="anke-sec-label" for="anke-lm-gstin">15-Char GSTIN (Rule 73 Checksum)</label>
+                  <label class="anke-sec-label" for="anke-lm-gstin">15-Char GSTIN</label>
                   <input id="anke-lm-gstin" type="text" maxlength="15" class="anke-sec-input" data-lm-field="gstin" data-anke-nav="1" value="${escapeAnkeHtml(draft.gstin ?? '')}" placeholder="24ABCDE1234F1Z5" autocomplete="off" />
                   <div class="anke-lm-status-line${gstStatusCls}" data-lm-gstin-status="1">${escapeAnkeHtml(gstStatusText)}</div>
                 </div>
@@ -1507,7 +1648,7 @@ export function renderLedgerMasterFormHtml(params: {
 
           <div class="anke-sec-field anke-lm-span-2">
             <label class="anke-sec-label" for="anke-lm-default-ledger">${
-              vis.isDebtor ? 'Default Sales Ledger Hint (Rule 23)' : 'Default Purchase Ledger Hint (Rule 23)'
+              vis.isDebtor ? 'Default Sales Ledger Hint' : 'Default Purchase Ledger Hint'
             }</label>
             <select id="anke-lm-default-ledger" class="anke-sec-select" data-lm-field="defaultVoucherLedgerId" data-anke-nav="1">
               <option value="">— None (Choose during voucher entry) —</option>
@@ -1537,7 +1678,7 @@ export function renderLedgerMasterFormHtml(params: {
     ? `
       <section class="anke-lm-section" data-lm-section="BANK">
         <div class="anke-lm-section-head">
-          <h2 class="anke-lm-section-title">Bank Account & Cheque Book Configuration (Rule 56)</h2>
+          <h2 class="anke-lm-section-title">Bank Account &amp; Cheque Book Configuration</h2>
           <span class="anke-lm-section-note">NEFT/RTGS Export, BRS & Calibrated Cheque Range</span>
         </div>
         <div class="anke-lm-grid">
@@ -1796,6 +1937,11 @@ function buildInitialDraft(
     creditPeriodDays: initialDraft?.creditPeriodDays ?? 0,
     creditLimitAmount: initialDraft?.creditLimitAmount ?? 0,
     creditLimitAction: initialDraft?.creditLimitAction ?? 'Warn',
+    creditLimitMode: initialDraft?.creditLimitMode ?? 'OFF',
+    blockOnOverdueBills: initialDraft?.blockOnOverdueBills ?? false,
+    interestRatePercent: initialDraft?.interestRatePercent ?? 0,
+    interestCalculationBasis: initialDraft?.interestCalculationBasis ?? 'SIMPLE',
+    interestGraceDays: initialDraft?.interestGraceDays ?? 0,
     defaultVoucherLedgerId: initialDraft?.defaultVoucherLedgerId ?? '',
     defaultTaxRate: initialDraft?.defaultTaxRate ?? null,
     bankName: initialDraft?.bankName ?? '',

@@ -3398,7 +3398,7 @@ async function mountCashBankWorkspace(
               <input type="checkbox" data-cbf-check="negCash" ${
                 onlyNegativeCashDays ? 'checked' : ''
               } />
-              <span>Only Negative Cash Days (Rule 15)</span>
+              <span>Only Negative Cash Days</span>
             </label>
             <label class="anke-cbf-check-row">
               <input type="checkbox" data-cbf-check="thresholds" ${

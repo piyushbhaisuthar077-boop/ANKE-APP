@@ -25,6 +25,12 @@ const {
   renderGoToPaletteHtml,
   DEFAULT_ANKE_SHORTCUT_GROUPS,
   renderShortcutGuideHtml,
+  getAnkeMagicRailModifierShortcuts,
+  setAnkeMagicRailState,
+  setAnkeMagicRailReportActions,
+  setAnkeMagicRailModifier,
+  mountAnkeMagicRailDrawer,
+  syncAnkeMagicRailDrawerState,
 } = uiKit;
 
 test('evaluateMathInput: computes standard inline arithmetic safely without eval', () => {
@@ -145,4 +151,212 @@ test('F1 Shortcut Pocket-Guide: renders all required shortcuts and escapes scree
   assert.ok(html.includes(escapeAnkeHtml('F8: Sales <Invoice>')));
   assert.ok(!html.includes('F8: Sales <Invoice>'));
 });
+
+test('Anke Magic Right Rail (State B): resolves page-specific Alt & Ctrl shortcut sheets for Gateway, Voucher, and Report', () => {
+  const gwAlt = getAnkeMagicRailModifierShortcuts('gateway', 'alt').map((a) => a.shortcut);
+  assert.ok(gwAlt.includes('Alt+G'));
+  assert.ok(gwAlt.includes('Alt+F2'));
+  assert.ok(gwAlt.includes('Alt+F3'));
+
+  const vchAlt = getAnkeMagicRailModifierShortcuts('voucher', 'alt').map((a) => a.shortcut);
+  assert.ok(vchAlt.includes('Alt+C'));
+  assert.ok(vchAlt.includes('Alt+2'));
+  assert.ok(vchAlt.includes('Alt+R'));
+
+  const vchCtrl = getAnkeMagicRailModifierShortcuts('voucher', 'ctrl').map((a) => a.shortcut);
+  assert.ok(vchCtrl.includes('Ctrl+H'));
+  assert.ok(vchCtrl.includes('Ctrl+A'));
+  assert.ok(vchCtrl.includes('Ctrl+P'));
+
+  let compareCalled = false;
+  const repAlt = getAnkeMagicRailModifierShortcuts('report', 'alt', [
+    { id: 'cmp', shortcut: 'Alt+C', label: 'Compare Periods', onClick: () => { compareCalled = true; } },
+  ]);
+  const cmpItem = repAlt.find((a) => a.shortcut === 'Alt+C');
+  assert.ok(cmpItem);
+  assert.equal(cmpItem?.label, 'Compare Periods');
+  cmpItem?.onClick?.();
+  assert.equal(compareCalled, true);
+
+  const repCtrl = getAnkeMagicRailModifierShortcuts('report', 'ctrl').map((a) => a.shortcut);
+  assert.ok(repCtrl.includes('Ctrl+F'));
+  assert.ok(repCtrl.includes('Ctrl+H'));
+  assert.ok(repCtrl.includes('Ctrl+P'));
+});
+
+test('Anke Magic Right Rail (States A, C, D): portals selection & report drawers strictly inside 260px rail and toggles blur state cleanly', () => {
+  // Minimal mock DOM environment for rail slot & classList/attribute verification
+  type MockEl = {
+    id: string;
+    tagName: string;
+    className: string;
+    textContent: string;
+    innerHTML: string;
+    parentElement: MockEl | null;
+    children: MockEl[];
+    attrs: Map<string, string>;
+    classes: Set<string>;
+    classList: {
+      add: (...c: string[]) => void;
+      remove: (...c: string[]) => void;
+      toggle: (c: string, force?: boolean) => boolean;
+      contains: (c: string) => boolean;
+    };
+    setAttribute: (k: string, v: string) => void;
+    getAttribute: (k: string) => string | null;
+    appendChild: (child: MockEl) => MockEl;
+    remove: () => void;
+    querySelector: (sel: string) => MockEl | null;
+    querySelectorAll: (sel: string) => MockEl[];
+    addEventListener: () => void;
+    removeEventListener: () => void;
+  };
+
+  const makeEl = (tagName: string, id = '', initialClasses: string[] = []): MockEl => {
+    const classes = new Set<string>(initialClasses);
+    const attrs = new Map<string, string>();
+    const el: MockEl = {
+      id,
+      tagName,
+      className: initialClasses.join(' '),
+      textContent: '',
+      innerHTML: '',
+      parentElement: null,
+      children: [],
+      attrs,
+      classes,
+      classList: {
+        add: (...cs: string[]) => {
+          for (const c of cs) classes.add(c);
+          el.className = Array.from(classes).join(' ');
+        },
+        remove: (...cs: string[]) => {
+          for (const c of cs) classes.delete(c);
+          el.className = Array.from(classes).join(' ');
+        },
+        toggle: (c: string, force?: boolean) => {
+          const next = force === undefined ? !classes.has(c) : force;
+          if (next) classes.add(c);
+          else classes.delete(c);
+          el.className = Array.from(classes).join(' ');
+          return next;
+        },
+        contains: (c: string) => classes.has(c),
+      },
+      setAttribute: (k, v) => {
+        attrs.set(k, v);
+      },
+      getAttribute: (k) => attrs.get(k) ?? null,
+      appendChild: (child) => {
+        if (child.parentElement) {
+          child.parentElement.children = child.parentElement.children.filter((x) => x !== child);
+        }
+        child.parentElement = el;
+        el.children.push(child);
+        return child;
+      },
+      remove: () => {
+        if (el.parentElement) {
+          el.parentElement.children = el.parentElement.children.filter((x) => x !== el);
+          el.parentElement = null;
+        }
+      },
+      querySelector: () => null,
+      querySelectorAll: (sel: string) => {
+        if (sel === '.anke-rail-btn') return el.children.filter((c) => c.classes.has('anke-rail-btn'));
+        return [];
+      },
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+    return el;
+  };
+
+  const rail = makeEl('ASIDE', 'anke-right-shortcut-sidebar', ['anke-magic-rail']);
+  const slot = makeEl('DIV', 'anke-magic-rail-drawer-slot');
+  const modPanel = makeEl('DIV', 'anke-magic-rail-modifier');
+  const modBadge = makeEl('SPAN', 'anke-magic-rail-mod-badge');
+  const modContext = makeEl('SPAN', 'anke-magic-rail-mod-context');
+  const modList = makeEl('DIV', 'anke-magic-rail-mod-list');
+  const titleEl = makeEl('SPAN', 'anke-magic-rail-title');
+  const reportBanner = makeEl('DIV', 'anke-magic-rail-report-banner', ['is-hidden']);
+  const reportName = makeEl('SPAN', 'anke-magic-rail-report-name');
+  const reportActionsEl = makeEl('DIV', 'anke-magic-rail-report-actions', ['is-hidden']);
+  const btnF5 = makeEl('BUTTON', 'btn-f5', ['anke-rail-btn']);
+  btnF5.setAttribute('data-rail-key', 'F5');
+  const btnF8 = makeEl('BUTTON', 'btn-f8', ['anke-rail-btn']);
+  btnF8.setAttribute('data-rail-key', 'F8');
+  rail.appendChild(btnF5);
+  rail.appendChild(btnF8);
+
+  const byId = new Map<string, MockEl>([
+    ['anke-right-shortcut-sidebar', rail],
+    ['anke-magic-rail-drawer-slot', slot],
+    ['anke-magic-rail-modifier', modPanel],
+    ['anke-magic-rail-mod-badge', modBadge],
+    ['anke-magic-rail-mod-context', modContext],
+    ['anke-magic-rail-mod-list', modList],
+    ['anke-magic-rail-title', titleEl],
+    ['anke-magic-rail-report-banner', reportBanner],
+    ['anke-magic-rail-report-name', reportName],
+    ['anke-magic-rail-report-actions', reportActionsEl],
+  ]);
+
+  const prevDoc = (globalThis as Record<string, unknown>).document;
+  (globalThis as Record<string, unknown>).document = {
+    getElementById: (id: string) => byId.get(id) ?? null,
+    createElement: (tag: string) => makeEl(tag.toUpperCase()),
+  };
+
+  try {
+    // State A: Gateway minimal
+    setAnkeMagicRailState({ screenKind: 'gateway', screenTitle: 'GATEWAY' });
+    assert.equal(rail.getAttribute('data-rail-state'), 'gateway');
+    assert.equal(titleEl.textContent, 'GATEWAY');
+    assert.equal(reportBanner.classList.contains('is-hidden'), true);
+
+    // State C: Active Voucher F5 standout
+    setAnkeMagicRailState({ screenKind: 'voucher', activeKey: 'F5', screenTitle: 'F5 : Payment' });
+    assert.equal(rail.getAttribute('data-rail-state'), 'voucher');
+    assert.equal(btnF5.classList.contains('is-rail-active'), true);
+    assert.equal(btnF8.classList.contains('is-rail-active'), false);
+
+    // State C: Active Report + report actions in rail
+    setAnkeMagicRailReportActions('Balance Sheet', [
+      { id: 'bs-cmp', shortcut: 'Alt+C', label: 'Compare' },
+    ]);
+    assert.equal(rail.getAttribute('data-rail-state'), 'report');
+    assert.equal(reportBanner.classList.contains('is-hidden'), false);
+    assert.equal(reportName.textContent, 'Balance Sheet');
+    assert.equal(reportActionsEl.children.length, 1);
+
+    // State B: Modifier hold overlay
+    setAnkeMagicRailModifier('alt');
+    assert.equal(rail.getAttribute('data-rail-modifier'), 'alt');
+    assert.equal(modBadge.textContent, 'ALT SHORTCUTS');
+    assert.ok(modList.children.length >= 4);
+    setAnkeMagicRailModifier('none');
+    assert.equal(rail.getAttribute('data-rail-modifier'), 'none');
+
+    // State D: In-rail frosted blur drawer
+    const overlay = makeEl('DIV');
+    const unmount = mountAnkeMagicRailDrawer(overlay as unknown as HTMLElement);
+    assert.equal(slot.children.length, 1);
+    assert.equal(overlay.classList.contains('anke-in-rail-overlay'), true);
+    assert.equal(rail.classList.contains('is-drawer-open'), true);
+    assert.equal(syncAnkeMagicRailDrawerState(), true);
+
+    unmount();
+    assert.equal(slot.children.length, 0);
+    assert.equal(rail.classList.contains('is-drawer-open'), false);
+    assert.equal(syncAnkeMagicRailDrawerState(), false);
+  } finally {
+    if (prevDoc === undefined) {
+      delete (globalThis as Record<string, unknown>).document;
+    } else {
+      (globalThis as Record<string, unknown>).document = prevDoc;
+    }
+  }
+});
+
 

@@ -50,12 +50,15 @@ import {
 } from '../core/anke-accounting-engine';
 import {
   AnkeKeyboardController,
+  AnkeMagicRailAction,
   AnkeShellHandles,
   AnkeSidebarSection,
   attachUniversalAnkeKeyboard,
+  clearAnkeMagicRailReportActions,
   escapeAnkeHtml,
   parseSmartDate,
   renderAnkeShell,
+  setAnkeMagicRailReportActions,
   showToast,
 } from '../ui/anke-ui-kit';
 import {
@@ -3141,7 +3144,7 @@ export async function openBankReconciliationScreen(
           },
         },
       ],
-      sidebarSections: buildSidebarSections(),
+      sidebarSections: [],
       mainHtml,
       footerLeftHtml:
         '<span>↑/↓: Navigate · Enter: Next/Open · Bank Date: 5, 5-12, +/- · Ctrl+A: Save BRS · F2/Alt+F2: Period · Alt+E: CSV · Esc: Back</span>',
@@ -3165,6 +3168,17 @@ export async function openBankReconciliationScreen(
         },
       ],
     });
+
+    const railActions: AnkeMagicRailAction[] = buildSidebarSections().flatMap((sec) =>
+      sec.items.map((item) => ({
+        id: item.id,
+        shortcut: item.shortcut || '•',
+        label: item.label,
+        active: item.active,
+        onClick: item.onClick,
+      }))
+    );
+    setAnkeMagicRailReportActions('Bank Reconciliation', railActions);
 
     const mainEl = shell.mainEl;
     if (mainEl) {
@@ -3374,6 +3388,7 @@ export async function openBankReconciliationScreen(
     destroy: () => {
       destroyed = true;
       closeBankSelectorDrawer();
+      clearAnkeMagicRailReportActions();
       stmtDrawerHandle?.destroy();
       vTable?.destroy();
       kbController?.destroy();

@@ -48,11 +48,15 @@ import {
 } from '../core/anke-accounting-engine';
 import {
   AnkeKeyboardController,
+  AnkeMagicRailAction,
   AnkeShellHandles,
   AnkeSidebarSection,
   attachUniversalAnkeKeyboard,
+  clearAnkeMagicRailReportActions,
   escapeAnkeHtml,
+  mountAnkeMagicRailDrawer,
   renderAnkeShell,
+  setAnkeMagicRailReportActions,
   showToast,
 } from '../ui/anke-ui-kit';
 import {
@@ -1974,11 +1978,15 @@ export async function openTrialBalanceScreen(
     });
   };
 
+  let drawerUnmountCleanup: (() => void) | null = null;
+
   const closeDrawer = (): void => {
     if (!isDrawerOpen) return;
     isDrawerOpen = false;
     fuzzyHandle?.destroy();
     fuzzyHandle = null;
+    drawerUnmountCleanup?.();
+    drawerUnmountCleanup = null;
     const host = container.querySelector('.anke-tb-drawer-overlay') as HTMLElement | null;
     if (host) host.remove();
   };
@@ -2011,7 +2019,7 @@ export async function openTrialBalanceScreen(
     listHost.style.flex = '1';
     listHost.style.minHeight = '0';
     drawer.appendChild(listHost);
-    container.appendChild(drawer);
+    drawerUnmountCleanup = mountAnkeMagicRailDrawer(drawer, container);
 
     const jumpItems: QuickJumpItem[] = [
       {
@@ -2456,7 +2464,7 @@ export async function openTrialBalanceScreen(
         { id: 'tb-top-alte', shortcut: 'Alt+E', label: 'CSV', variant: 'topbar' },
         { id: 'tb-top-ctrlp', shortcut: 'Ctrl+P', label: 'Print', variant: 'topbar' },
       ],
-      sidebarSections: buildSidebarSections(),
+      sidebarSections: [],
       footerActions: [
         {
           id: 'tb-footer-f5',
@@ -2494,6 +2502,17 @@ export async function openTrialBalanceScreen(
         },
       ],
     });
+
+    const railActions: AnkeMagicRailAction[] = buildSidebarSections().flatMap((sec) =>
+      sec.items.map((item) => ({
+        id: item.id,
+        shortcut: item.shortcut || '',
+        label: item.label,
+        active: item.active,
+        onClick: item.onClick,
+      }))
+    );
+    setAnkeMagicRailReportActions('Trial Balance', railActions);
 
     const host = shellHandles.mainEl ?? container;
 
@@ -3214,6 +3233,7 @@ export async function openTrialBalanceScreen(
       if (destroyed) return;
       destroyed = true;
       closeDrawer();
+      clearAnkeMagicRailReportActions();
       activeTableHandle?.destroy();
       keyboardController?.destroy();
       if (typeof document !== 'undefined') {

@@ -627,7 +627,7 @@ export async function saveCompanyFeatureConfig(
 
 function renderBranchRowsHtml(branches: readonly AnkeMultiStateGstinBranch[]): string {
   if (branches.length === 0) {
-    return `<div class="anke-f11-branch-empty">No additional Multi-State GSTIN branches configured. Click "+ Add Branch GSTIN" to isolate another state registration (Rule 75).</div>`;
+    return `<div class="anke-f11-branch-empty">No additional Multi-State GSTIN branches configured. Click "+ Add Branch GSTIN" to isolate another state registration.</div>`;
   }
 
   return branches
@@ -716,7 +716,7 @@ export function renderF11CompanyFeaturesHtml(
           </div>
         </div>
         <div class="anke-cm-hint">
-          Disabled features hide their operational, inventory, statutory, and governance fields cleanly across all screens (Rule 8).
+          Disabled features hide their operational, inventory, statutory, and governance fields cleanly across all screens.
         </div>
       </div>
 
@@ -732,7 +732,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableBillWiseDetails">Enable Bill-Wise Details</label>
-              <div class="anke-f11-row-desc">Track invoice references (New Ref, Agst Ref, Advance, On Account) on party ledgers and vouchers (Rule 31).</div>
+              <div class="anke-f11-row-desc">Track invoice references (New Ref, Agst Ref, Advance, On Account) on party ledgers and vouchers.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableBillWiseDetails" class="anke-select" data-f11-toggle="enableBillWiseDetails" data-anke-row="1">
@@ -748,7 +748,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableCostCenters">Enable Cost Centers &amp; Cost Categories</label>
-              <div class="anke-f11-row-desc">Allocate income and expense vouchers across projects, departments, or branch cost centers (Rule 41).</div>
+              <div class="anke-f11-row-desc">Allocate income and expense vouchers across projects, departments, or branch cost centers.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableCostCenters" class="anke-select" data-f11-toggle="enableCostCenters" data-anke-row="2">
@@ -772,7 +772,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableMultiGodown">Enable Multi-Godown / Multi-Warehouse Tracking</label>
-              <div class="anke-f11-row-desc">Track stock balances across multiple warehouses, sites, or depots with stock journal transfers (Rule 40).</div>
+              <div class="anke-f11-row-desc">Track stock balances across multiple warehouses, sites, or depots with stock journal transfers.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableMultiGodown" class="anke-select" data-f11-toggle="enableMultiGodown" data-anke-row="3">
@@ -788,7 +788,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableBatchExpiry">Enable Batch-Wise &amp; Expiry Date Tracking</label>
-              <div class="anke-f11-row-desc">Capture lot/batch numbers, manufacturing dates, and near-expiry alerts for pharma, FMCG, and chemicals (Rule 40).</div>
+              <div class="anke-f11-row-desc">Capture lot/batch numbers, manufacturing dates, and near-expiry alerts for pharma, FMCG, and chemicals.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableBatchExpiry" class="anke-select" data-f11-toggle="enableBatchExpiry" data-anke-row="4">
@@ -804,7 +804,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-stockValuationMethod">Default Stock Valuation Method</label>
-              <div class="anke-f11-row-desc">Company-wide default closing stock valuation formula for Trading &amp; Profit &amp; Loss reports (Rule 10).</div>
+              <div class="anke-f11-row-desc">Company-wide default closing stock valuation formula for Trading &amp; Profit &amp; Loss reports.</div>
             </div>
             <div class="anke-f11-toggle-wrap anke-f11-toggle-wrap--wide">
               <select id="anke-f11-stockValuationMethod" class="anke-select" data-f11-field="stockValuationMethod" data-anke-row="5">
@@ -827,7 +827,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableGST">Enable Goods and Services Tax (GST)</label>
-              <div class="anke-f11-row-desc">Enable CGST, SGST, IGST auto-detection, HSN/SAC tax summaries, and GST return exports (Rules 13, 73, 75).</div>
+              <div class="anke-f11-row-desc">Enable CGST, SGST, IGST auto-detection, HSN/SAC tax summaries, and GST return exports.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableGST" class="anke-select" data-f11-toggle="enableGST" data-anke-row="6">
@@ -863,7 +863,7 @@ export function renderF11CompanyFeaturesHtml(
 
             <div class="anke-f11-branch-box">
               <div class="anke-f11-branch-head">
-                <span>Multi-State GSTIN Branches (Rule 75)</span>
+                <span>Multi-State GSTIN Branches</span>
                 <button type="button" class="anke-btn anke-btn-sm" data-f11-add-branch="1">+ Add Branch GSTIN</button>
               </div>
               <div class="anke-f11-branch-list" data-f11-branch-list="1">
@@ -894,7 +894,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableTDS">Enable Tax Deducted at Source (TDS)</label>
-              <div class="anke-f11-row-desc">Enable section-wise TDS deduction checks and ITNS 281 challan tracking on qualifying vendor bills (Rule 54).</div>
+              <div class="anke-f11-row-desc">Enable section-wise TDS deduction checks and ITNS 281 challan tracking on qualifying vendor bills.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableTDS" class="anke-select" data-f11-toggle="enableTDS" data-anke-row="9">
@@ -935,7 +935,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableTCS">Enable Tax Collected at Source (TCS — Section 206C)</label>
-              <div class="anke-f11-row-desc">Enable Section 206C TCS collection fields on qualifying sales invoices and receipts (Rule 54).</div>
+              <div class="anke-f11-row-desc">Enable Section 206C TCS collection fields on qualifying sales invoices and receipts.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableTCS" class="anke-select" data-f11-toggle="enableTCS" data-anke-row="11">
@@ -951,7 +951,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableEWayBill">Enable E-Way Bill Compliance</label>
-              <div class="anke-f11-row-desc">Trigger Part-A &amp; Part-B transporter/vehicle checks and NIC JSON export above threshold (Rule 53).</div>
+              <div class="anke-f11-row-desc">Trigger Part-A &amp; Part-B transporter/vehicle checks and NIC JSON export above threshold.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableEWayBill" class="anke-select" data-f11-toggle="enableEWayBill" data-anke-row="12">
@@ -987,7 +987,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableEInvoice">Enable E-Invoice (IRN &amp; Signed QR Readiness)</label>
-              <div class="anke-f11-row-desc">Enable NIC E-Invoice JSON schema, IRN, Ack No., and signed QR code readiness checks on B2B invoices (Rule 53).</div>
+              <div class="anke-f11-row-desc">Enable NIC E-Invoice JSON schema, IRN, Ack No., and signed QR code readiness checks on B2B invoices.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableEInvoice" class="anke-select" data-f11-toggle="enableEInvoice" data-anke-row="14">
@@ -1011,7 +1011,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableMakerChecker">Enable Maker-Checker Approval Workflow</label>
-              <div class="anke-f11-row-desc">Require owner or supervisor sign-off before vouchers entered by junior staff finalize into books (Rule 62).</div>
+              <div class="anke-f11-row-desc">Require owner or supervisor sign-off before vouchers entered by junior staff finalize into books.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableMakerChecker" class="anke-select" data-f11-toggle="enableMakerChecker" data-anke-row="15">
@@ -1027,7 +1027,7 @@ export function renderF11CompanyFeaturesHtml(
           <div class="anke-f11-row-main">
             <div class="anke-f11-row-info">
               <label class="anke-f11-row-label" for="anke-f11-enableEditLog">Enable Tamper-Proof Audit Trail &amp; Edit Log</label>
-              <div class="anke-f11-row-desc">Record immutable before/after diffs with timestamp and user stamp inside encrypted <code>edit_log.anke</code> (Rule 48).</div>
+              <div class="anke-f11-row-desc">Record immutable before/after diffs with timestamp and user stamp inside encrypted <code>edit_log.anke</code>.</div>
             </div>
             <div class="anke-f11-toggle-wrap">
               <select id="anke-f11-enableEditLog" class="anke-select" data-f11-toggle="enableEditLog" data-anke-row="16">

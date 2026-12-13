@@ -54,11 +54,15 @@ import {
 } from '../core/anke-accounting-engine';
 import {
   AnkeKeyboardController,
+  AnkeMagicRailAction,
   AnkeShellHandles,
   AnkeSidebarSection,
   attachUniversalAnkeKeyboard,
+  clearAnkeMagicRailReportActions,
   escapeAnkeHtml,
+  mountAnkeMagicRailDrawer,
   renderAnkeShell,
+  setAnkeMagicRailReportActions,
   showToast,
 } from '../ui/anke-ui-kit';
 import {
@@ -1808,9 +1812,13 @@ export async function openBalanceSheetScreen(
     isComparisonDrawerOpen = false;
     compareDrawerHandle?.destroy();
     compareDrawerHandle = null;
+    compareDrawerUnmount?.();
+    compareDrawerUnmount = null;
     const el = container.querySelector('.anke-bs-cmp-drawer') as HTMLElement | null;
     if (el) el.remove();
   };
+
+  let compareDrawerUnmount: (() => void) | null = null;
 
   const openComparisonDrawer = (): void => {
     closeComparisonDrawer();
@@ -1838,7 +1846,7 @@ export async function openBalanceSheetScreen(
     listHost.style.flex = '1';
     listHost.style.minHeight = '0';
     drawer.appendChild(listHost);
-    container.appendChild(drawer);
+    compareDrawerUnmount = mountAnkeMagicRailDrawer(drawer, container);
 
     const items: BsCompareDrawerItem[] = [
       {
@@ -2266,7 +2274,7 @@ export async function openBalanceSheetScreen(
         { id: 'bs-top-alte', shortcut: 'Alt+E', label: 'CSV', variant: 'topbar' },
         { id: 'bs-top-ctrlp', shortcut: 'Ctrl+P', label: 'Print', variant: 'topbar' },
       ],
-      sidebarSections: buildSidebarSections(),
+      sidebarSections: [],
       footerActions: [
         {
           id: 'bs-foot-ctrlh',
@@ -2302,6 +2310,17 @@ export async function openBalanceSheetScreen(
         },
       ],
     });
+
+    const railActions: AnkeMagicRailAction[] = buildSidebarSections().flatMap((sec) =>
+      sec.items.map((item) => ({
+        id: item.id,
+        shortcut: item.shortcut || '',
+        label: item.label,
+        active: item.active,
+        onClick: item.onClick,
+      }))
+    );
+    setAnkeMagicRailReportActions('Balance Sheet', railActions);
 
     const host = shellHandles.mainEl ?? container;
     const wrap = document.createElement('div');
@@ -3275,6 +3294,7 @@ export async function openBalanceSheetScreen(
       if (destroyed) return;
       destroyed = true;
       closeComparisonDrawer();
+      clearAnkeMagicRailReportActions();
       activeTableHandle?.destroy();
       keyboardController?.destroy();
       if (typeof document !== 'undefined') {

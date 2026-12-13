@@ -1166,7 +1166,7 @@
       <!-- ======================================================================= -->
       <div id="anke-workspace-shell" class="hidden flex-1 flex flex-col min-h-0">
 
-        <!-- 1. TOP CHARCOAL BAR (#333333): Brand + Company/Period Pill + Tally Dropdown Menu Bar -->
+        <!-- 1. TOP CHARCOAL BAR (#333333): Brand + Clean UI v3 + Company/Period Pill + Anke Dropdown Menu Bar -->
         <header id="anke-top-menubar" class="bg-[#333333] text-[#FDFBF7] border-b border-[#4A4A4A] px-4 sm:px-5 min-h-[52px] py-1.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 gap-y-1.5 shrink-0 z-30">
           <!-- Left: <KarmaCircleLogo size={32} /> + ANKE CLOUD OS + Active Company Name & Period Pill -->
           <div class="flex items-center gap-3 min-w-0 shrink-0">
@@ -1183,6 +1183,13 @@
 
             <span class="font-bold text-xs sm:text-sm tracking-[0.08em] text-[#FDFBF7] whitespace-nowrap">
               ANKE CLOUD OS
+            </span>
+
+            <span
+              id="anke-ui-version-pill"
+              class="inline-flex items-center px-2 py-0.5 rounded bg-[#262626] border border-[#D4AF37]/60 text-[10px] font-mono font-bold tracking-wider text-[#D4AF37] whitespace-nowrap"
+            >
+              Clean UI v3
             </span>
 
             <span class="text-[#5C5C5C] hidden sm:inline" aria-hidden="true">|</span>
@@ -1210,7 +1217,7 @@
             </button>
           </div>
 
-          <!-- Right: Clean Tally-Style Horizontal Dropdown Menu Bar -->
+          <!-- Right: Clean Anke Cloud OS Horizontal Dropdown Menu Bar -->
           <nav aria-label="Anke Workspace Menu Bar" class="w-full md:w-auto flex flex-wrap md:flex-nowrap items-center gap-0.5 sm:gap-1 text-xs font-medium border-t border-[#444444] md:border-t-0 pt-1 md:pt-0">
             <!-- 1. Company Menu -->
             <div class="relative anke-menubar-dropdown shrink-0">
@@ -1446,11 +1453,11 @@
           </nav>
         </header>
 
-        <!-- 2. WORKSPACE SPLIT AREA: FULL-WIDTH MAIN STAGE + 190px RIGHT SHORTCUT BAR -->
+        <!-- 2. WORKSPACE SPLIT AREA: FULL-WIDTH MAIN STAGE + 260px ANKE MAGIC RIGHT RAIL -->
         <div id="anke-workspace-split" class="flex-1 flex min-h-0 overflow-hidden">
 
-          <!-- Main Stage (Warm Ivory #FDFBF7 — calc(100vw - 190px)) -->
-          <div id="anke-main-stage" class="flex-1 lg:w-[calc(100vw-190px)] flex flex-col min-w-0 bg-[#FDFBF7] overflow-y-auto">
+          <!-- Main Stage (Warm Ivory #FDFBF7 — calc(100vw - 260px)) -->
+          <div id="anke-main-stage" class="flex-1 lg:w-[calc(100vw-260px)] flex flex-col min-w-0 bg-[#FDFBF7] overflow-y-auto">
 
             <!-- GATEWAY OF ANKE — SERENE, PRIVACY-FIRST CENTERED 3x2 MODULE WORKSPACE -->
             <div id="anke-modules-slot" class="flex-1 px-6 sm:px-10 py-8 sm:py-10 flex flex-col justify-center">
@@ -11365,104 +11372,130 @@
       </div> <!-- End #anke-submodules-host -->
           </div> <!-- End #anke-main-stage -->
 
-          <!-- SINGLE VERTICAL RIGHT-HAND ANKE SHORTCUT SIDEBAR (190px, #333333 Charcoal) -->
+          <!-- UNIFIED ANIMATED CONTEXT-AWARE ANKE MAGIC RIGHT RAIL (260px, #333333 Charcoal) -->
           <aside
             id="anke-right-shortcut-sidebar"
-            aria-label="Anke Cloud OS Keyboard Shortcut Sidebar"
-            class="hidden lg:flex w-[190px] shrink-0 bg-[#333333] text-[#FDFBF7] border-l border-[#262626] flex-col p-2.5 overflow-y-auto"
+            aria-label="Anke Magic Right Rail"
+            data-rail-state="gateway"
+            data-rail-modifier="none"
+            class="anke-magic-rail hidden lg:flex w-[260px] shrink-0 bg-[#333333] text-[#FDFBF7] border-l border-[#262626] flex-col relative overflow-hidden"
           >
-            <div class="text-[10px] font-mono font-bold uppercase tracking-widest text-[#D4AF37] pb-2 mb-2 border-b border-[#4A4A4A] flex items-center justify-between">
-              <span>SHORTCUTS</span>
-              <span class="text-[#C8C2B8]">KEYS</span>
+            <!-- LAYER 1: BASE CONTEXT-AWARE SHORTCUT RAIL (State A Gateway / State C Voucher & Report) -->
+            <div id="anke-magic-rail-base" class="anke-magic-rail-base">
+              <div id="anke-magic-rail-header" class="anke-magic-rail-header">
+                <span id="anke-magic-rail-title" class="anke-magic-rail-title">GATEWAY</span>
+                <span class="anke-magic-rail-hint" title="Hold Alt or Ctrl to preview context shortcuts">Alt / Ctrl</span>
+              </div>
+
+              <!-- Active Report Standout Pill & Context Actions (Visible only on Report screens) -->
+              <div id="anke-magic-rail-report-banner" class="anke-magic-rail-report-banner is-hidden">
+                <span class="anke-rail-active-dot" aria-hidden="true"></span>
+                <span id="anke-magic-rail-report-name" class="anke-magic-rail-report-name">Financial Report</span>
+              </div>
+              <div id="anke-magic-rail-report-actions" class="anke-magic-rail-report-actions is-hidden" aria-label="Report Actions"></div>
+
+              <!-- Regular F-Series & Workspace Shortcut Buttons -->
+              <div id="anke-magic-rail-list" class="anke-magic-rail-list font-mono text-xs flex-1">
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F3" data-rail-role="gateway-primary" data-rail-key="F3">
+                  <span class="shortcut-key-token anke-rail-key">F3</span>
+                  <span id="sidebar-label-company" class="anke-rail-label font-sans">Company</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F2" data-rail-role="aux" data-rail-key="F2">
+                  <span class="shortcut-key-token anke-rail-key">F2</span>
+                  <span id="sidebar-label-date" class="anke-rail-label font-sans">Date</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-action="change-period" data-rail-role="aux" data-rail-key="Alt+F2">
+                  <span class="shortcut-key-token anke-rail-key">Alt+F2</span>
+                  <span class="anke-rail-label font-sans">Period</span>
+                </button>
+
+                <div class="anke-rail-divider" data-rail-role="voucher-divider"></div>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F4" data-rail-role="voucher" data-rail-key="F4">
+                  <span class="shortcut-key-token anke-rail-key">F4</span>
+                  <span id="sidebar-label-contra" class="anke-rail-label font-sans">Contra</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F5" data-rail-role="voucher" data-rail-key="F5">
+                  <span class="shortcut-key-token anke-rail-key">F5</span>
+                  <span id="sidebar-label-payment" class="anke-rail-label font-sans">Payment</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F6" data-rail-role="voucher" data-rail-key="F6">
+                  <span class="shortcut-key-token anke-rail-key">F6</span>
+                  <span id="sidebar-label-receipt" class="anke-rail-label font-sans">Receipt</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F7" data-rail-role="voucher" data-rail-key="F7">
+                  <span class="shortcut-key-token anke-rail-key">F7</span>
+                  <span id="sidebar-label-journal" class="anke-rail-label font-sans">Journal</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F8" data-rail-role="voucher" data-rail-key="F8">
+                  <span class="shortcut-key-token anke-rail-key">F8</span>
+                  <span id="sidebar-label-sales" class="anke-rail-label font-sans">Sales</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F9" data-rail-role="voucher" data-rail-key="F9">
+                  <span class="shortcut-key-token anke-rail-key">F9</span>
+                  <span id="sidebar-label-purchase" class="anke-rail-label font-sans">Purchase</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F10" data-action="other-vouchers" data-rail-role="voucher" data-rail-key="F10">
+                  <span class="shortcut-key-token anke-rail-key">F10</span>
+                  <span class="anke-rail-label font-sans">Other</span>
+                </button>
+
+                <div class="anke-rail-divider" data-rail-role="aux-divider"></div>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F11" data-action="f11-features" data-rail-role="aux" data-rail-key="F11">
+                  <span class="shortcut-key-token anke-rail-key">F11</span>
+                  <span class="anke-rail-label font-sans">Features</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-bridge-route="GOTO_PALETTE" data-rail-role="aux" data-rail-key="Alt+G">
+                  <span class="shortcut-key-token anke-rail-key">Alt+G</span>
+                  <span class="anke-rail-label font-sans">Go To</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-action="quick-master" data-rail-role="aux" data-rail-key="Alt+C">
+                  <span class="shortcut-key-token anke-rail-key">Alt+C</span>
+                  <span id="sidebar-label-quickMaster" class="anke-rail-label font-sans">Quick Master</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-action="print-styles" data-rail-role="aux" data-rail-key="Alt+P">
+                  <span class="shortcut-key-token anke-rail-key">Alt+P</span>
+                  <span id="sidebar-label-print" class="anke-rail-label font-sans">Print</span>
+                </button>
+
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn" data-key="F12" data-action="configure-workspace" data-rail-role="gateway-peek" data-rail-key="F12">
+                  <span class="shortcut-key-token anke-rail-key">F12</span>
+                  <span class="anke-rail-label font-sans">Configure</span>
+                </button>
+              </div>
+
+              <div class="anke-magic-rail-footer" data-rail-role="back-wrap">
+                <button type="button" class="sidebar-shortcut-btn anke-rail-btn anke-rail-back-btn" data-action="esc-back-shut" data-rail-role="back" data-rail-key="Esc">
+                  <span class="anke-rail-key">Esc</span>
+                  <span id="sidebar-label-back" class="anke-rail-label font-sans">Back / Gateway</span>
+                </button>
+              </div>
             </div>
 
-            <div class="space-y-1 font-mono text-xs flex-1">
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F2">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F2</span>
-                <span id="sidebar-label-date" class="font-sans text-xs">Date</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-action="change-period">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">Alt+F2</span>
-                <span class="font-sans text-xs">Period</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F3">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F3</span>
-                <span id="sidebar-label-company" class="font-sans text-xs">Company</span>
-              </button>
-
-              <div class="h-px bg-[#4A4A4A] my-2"></div>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F4">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F4</span>
-                <span id="sidebar-label-contra" class="font-sans text-xs">Contra</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F5">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F5</span>
-                <span id="sidebar-label-payment" class="font-sans text-xs">Payment</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F6">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F6</span>
-                <span id="sidebar-label-receipt" class="font-sans text-xs">Receipt</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F7">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F7</span>
-                <span id="sidebar-label-journal" class="font-sans text-xs">Journal</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F8">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F8</span>
-                <span id="sidebar-label-sales" class="font-sans text-xs">Sales</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F9">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F9</span>
-                <span id="sidebar-label-purchase" class="font-sans text-xs">Purchase</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F10" data-action="other-vouchers">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F10</span>
-                <span class="font-sans text-xs">Other</span>
-              </button>
-
-              <div class="h-px bg-[#4A4A4A] my-2"></div>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F11" data-action="f11-features">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F11</span>
-                <span class="font-sans text-xs">Features</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-bridge-route="GOTO_PALETTE">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">Alt+G</span>
-                <span class="font-sans text-xs">Go To</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-action="quick-master">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">Alt+C</span>
-                <span id="sidebar-label-quickMaster" class="font-sans text-xs">Quick Master</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-action="print-styles">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">Alt+P</span>
-                <span id="sidebar-label-print" class="font-sans text-xs">Print</span>
-              </button>
-
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#2B2B2B] hover:bg-[#800000] text-[#FDFBF7] border border-[#444444] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between" data-key="F12" data-action="configure-workspace">
-                <span class="shortcut-key-token text-[#D4AF37] font-bold">F12</span>
-                <span class="font-sans text-xs">Configure</span>
-              </button>
+            <!-- LAYER 2: STATE B — ALT / CTRL HOLD CONTEXT SHORTCUT OVERLAY -->
+            <div id="anke-magic-rail-modifier" class="anke-magic-rail-modifier" aria-hidden="true">
+              <div class="anke-magic-rail-mod-header">
+                <span id="anke-magic-rail-mod-badge" class="anke-magic-rail-mod-badge">ALT SHORTCUTS</span>
+                <span id="anke-magic-rail-mod-context" class="anke-magic-rail-mod-context">Gateway</span>
+              </div>
+              <div id="anke-magic-rail-mod-list" class="anke-magic-rail-mod-list"></div>
+              <div class="anke-magic-rail-mod-foot">Release key to restore rail</div>
             </div>
 
-            <div class="pt-3 mt-3 border-t border-[#4A4A4A]">
-              <button type="button" class="sidebar-shortcut-btn w-full px-2.5 py-2 rounded bg-[#262626] hover:bg-[#800000] text-[#FDFBF7] border border-[#5A5A5A] hover:border-[#D4AF37] text-left transition-colors cursor-pointer flex items-center justify-between font-mono text-xs" data-action="esc-back-shut">
-                <span class="text-[#D4AF37] font-bold">Esc</span>
-                <span id="sidebar-label-back" class="font-sans text-xs">Shut / Back</span>
-              </button>
-            </div>
+            <!-- LAYER 3: STATE D — IN-RAIL FROSTED BLUR SELECTION & FILTER DRAWER SLOT -->
+            <div id="anke-magic-rail-drawer-slot" class="anke-magic-rail-drawer-slot" aria-hidden="true"></div>
           </aside>
 
         </div> <!-- End #anke-workspace-split -->

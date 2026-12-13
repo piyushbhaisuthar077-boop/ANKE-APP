@@ -510,7 +510,7 @@ export function renderF12ConfigDrawerHtml(
 
       <div class="anke-f12-body">
         <div class="anke-f12-section">
-          <div class="anke-f12-section-title">Optional Screen Fields (Rule 27)</div>
+          <div class="anke-f12-section-title">Optional Screen Fields</div>
           ${optionalRowsHtml}
         </div>
 

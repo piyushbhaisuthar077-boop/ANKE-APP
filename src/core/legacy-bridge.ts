@@ -22,11 +22,16 @@ import '../ui/anke-theme.css';
 
 import {
   AnkeGoToItem,
+  AnkeMagicRailContext,
   DEFAULT_ANKE_GOTO_ITEMS,
+  clearAnkeMagicRailReportActions,
   escapeAnkeHtml,
+  initAnkeMagicRailController,
   openAnkeGoToPalette,
   openAnkeShortcutGuide,
+  setAnkeMagicRailState,
   showToast,
+  syncAnkeMagicRailDrawerState,
 } from '../ui/anke-ui-kit';
 import {
   loadCompanyWorkspacePreferences,
@@ -105,6 +110,9 @@ import { openTrialBalanceScreen } from '../modules/trial-balance-report';
 import { openProfitAndLossScreen } from '../modules/profit-and-loss-report';
 import { openBalanceSheetScreen } from '../modules/balance-sheet-report';
 import { openRatioAnalysisScreen } from '../modules/ratio-analysis-report';
+import { openBillsOutstandingScreen } from '../modules/receivables-payables-aging';
+import { openSection43BhComplianceScreen } from '../modules/msme-section-43bh-compliance';
+import { openInterestAndReminderScreen } from '../modules/credit-limit-interest-and-reminders';
 import { openSecurityRolesAndLockScreen } from '../modules/security-roles-and-lock';
 import {
   openEditLogViewer,
@@ -164,6 +172,10 @@ export type AnkeBridgeRouteId =
   | 'profit-loss'
   | 'balance-sheet'
   | 'ratio-analysis'
+  | 'bills-receivable'
+  | 'bills-payable'
+  | 'msme-43bh-compliance'
+  | 'credit-interest-reminders'
   // Configuration, Company & Period
   | 'f11-features'
   | 'company-switch'
@@ -248,6 +260,7 @@ interface AnkeLegacyWindow extends Window {
 export function resolveShortcutToBridgeRoute(
   ev: AnkeShortcutLikeEvent
 ): AnkeBridgeRouteId | 'GOTO_PALETTE' | 'SHORTCUT_GUIDE' | null {
+  if (!ev || typeof ev.key !== 'string' || !ev.key) return null;
   const key = ev.key;
   const keyLower = key.toLowerCase();
   const hasCtrlOrMeta = Boolean(ev.ctrlKey || ev.metaKey);
@@ -404,6 +417,18 @@ const MENU_ACTION_ROUTE_MAP: Readonly<Record<string, AnkeBridgeRouteId>> = {
   'profit-loss': 'profit-loss',
   'balance-sheet': 'balance-sheet',
   'ratio-analysis': 'ratio-analysis',
+  'bills-receivable': 'bills-receivable',
+  'bills-outstanding': 'bills-receivable',
+  'receivables-aging': 'bills-receivable',
+  'bills-payable': 'bills-payable',
+  'payables-aging': 'bills-payable',
+  'msme-43bh-compliance': 'msme-43bh-compliance',
+  'msme-43bh': 'msme-43bh-compliance',
+  'section-43bh': 'msme-43bh-compliance',
+  'credit-interest-reminders': 'credit-interest-reminders',
+  'interest-calculation': 'credit-interest-reminders',
+  'payment-reminders': 'credit-interest-reminders',
+  'balance-confirmation': 'credit-interest-reminders',
 
   // Company, Period & Features
   'f11-features': 'f11-features',
@@ -604,6 +629,9 @@ export function closeActiveBridgeModule(): boolean {
   clearStrayOverlays();
   activeRouteId = null;
   setGatewayVisibility(true);
+  clearAnkeMagicRailReportActions();
+  setAnkeMagicRailState({ screenKind: 'gateway', screenTitle: 'GATEWAY' });
+  syncAnkeMagicRailDrawerState();
 
   // Focus first Gateway card cleanly on return
   if (closed && typeof document !== 'undefined') {
@@ -614,6 +642,87 @@ export function closeActiveBridgeModule(): boolean {
   }
 
   return closed;
+}
+
+export function resolveMagicRailContextForRoute(routeId: AnkeBridgeRouteId): AnkeMagicRailContext {
+  switch (routeId) {
+    case 'contra':
+      return { screenKind: 'voucher', activeKey: 'F4', screenTitle: 'F4 : Contra' };
+    case 'payment':
+      return { screenKind: 'voucher', activeKey: 'F5', screenTitle: 'F5 : Payment' };
+    case 'receipt':
+      return { screenKind: 'voucher', activeKey: 'F6', screenTitle: 'F6 : Receipt' };
+    case 'journal':
+      return { screenKind: 'voucher', activeKey: 'F7', screenTitle: 'F7 : Journal' };
+    case 'sales':
+      return { screenKind: 'voucher', activeKey: 'F8', screenTitle: 'F8 : Sales' };
+    case 'purchase':
+      return { screenKind: 'voucher', activeKey: 'F9', screenTitle: 'F9 : Purchase' };
+    case 'credit-note':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Alt+F6 : Credit Note' };
+    case 'debit-note':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Alt+F5 : Debit Note' };
+    case 'stock-journal':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Alt+F7 : Stock Journal' };
+    case 'physical-stock':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Alt+F10 : Physical Stock' };
+    case 'sales-order':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Ctrl+F8 : Sales Order' };
+    case 'purchase-order':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Ctrl+F9 : Purchase Order' };
+    case 'delivery-note':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Alt+F8 : Delivery Note' };
+    case 'receipt-note':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Alt+F9 : Receipt Note' };
+    case 'rejection-in':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Rejection In' };
+    case 'rejection-out':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Rejection Out' };
+    case 'quotation-entry':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Quotation / Proforma' };
+    case 'manufacturing-journal':
+      return { screenKind: 'voucher', activeKey: 'F10', screenTitle: 'Manufacturing Journal' };
+    case 'f11-features':
+      return { screenKind: 'voucher', activeKey: 'F11', screenTitle: 'F11 : Features' };
+    case 'daybook':
+      return { screenKind: 'report', screenTitle: 'Daybook / Register' };
+    case 'trial-balance':
+      return { screenKind: 'report', screenTitle: 'Trial Balance' };
+    case 'profit-loss':
+      return { screenKind: 'report', screenTitle: 'Profit & Loss A/c' };
+    case 'balance-sheet':
+      return { screenKind: 'report', screenTitle: 'Balance Sheet' };
+    case 'ratio-analysis':
+      return { screenKind: 'report', screenTitle: 'Ratio Analysis' };
+    case 'bills-receivable':
+      return { screenKind: 'report', screenTitle: 'Bills Receivable' };
+    case 'bills-payable':
+      return { screenKind: 'report', screenTitle: 'Bills Payable' };
+    case 'msme-43bh-compliance':
+      return { screenKind: 'report', screenTitle: 'MSME 43B(h)' };
+    case 'credit-interest-reminders':
+      return { screenKind: 'report', screenTitle: 'Interest & Reminders' };
+    case 'bank-reconciliation':
+      return { screenKind: 'report', screenTitle: 'Bank Reconciliation' };
+    case 'cheque-register':
+      return { screenKind: 'report', screenTitle: 'Cheque Register' };
+    case 'cash-bank-book':
+      return { screenKind: 'report', screenTitle: 'Cash & Bank Book' };
+    case 'cash-flow':
+      return { screenKind: 'report', screenTitle: 'Cash Flow Projection' };
+    case 'pending-orders':
+      return { screenKind: 'report', screenTitle: 'Pending Orders' };
+    case 'pending-challans':
+      return { screenKind: 'report', screenTitle: 'Pending Challans' };
+    case 'quotations':
+      return { screenKind: 'report', screenTitle: 'Quotations Register' };
+    case 'audit-review':
+      return { screenKind: 'report', screenTitle: 'Audit Review' };
+    case 'edit-log':
+      return { screenKind: 'report', screenTitle: 'Audit Edit Log' };
+    default:
+      return { screenKind: 'report', screenTitle: routeId.replace(/-/g, ' ') };
+  }
 }
 
 function renderModuleErrorBoundary(
@@ -778,11 +887,13 @@ export async function openAnkeBridgeRoute(
     Boolean(accountingTypeMap[activeRouteId])
   ) {
     activeRouteId = routeId;
+    setAnkeMagicRailState(resolveMagicRailContextForRoute(routeId));
     await activeHandle.switchVoucherType(inPlaceAccountingType);
     return true;
   }
 
   const reqId = ++routeRequestSeq;
+  clearAnkeMagicRailReportActions();
 
   const onReturnGateway = () => {
     closeActiveBridgeModule();
@@ -835,6 +946,8 @@ export async function openAnkeBridgeRoute(
     host.style.display = 'block';
     activeHandle = nextHandle;
     activeRouteId = routeId;
+    setAnkeMagicRailState(resolveMagicRailContextForRoute(routeId));
+    syncAnkeMagicRailDrawerState();
 
     // Focus first editable input AFTER attaching to live DOM
     if (nextHandle?.focusFirst) {
@@ -1256,6 +1369,44 @@ export async function openAnkeBridgeRoute(
         });
         return commitMountedModule(nextHandle);
       }
+      case 'bills-receivable':
+      case 'bills-payable': {
+        nextHandle = await openBillsOutstandingScreen(staging, {
+          companyId: ctx.companyId,
+          companyName: ctx.companyName,
+          fyKey: ctx.fyKey,
+          initialMode: routeId === 'bills-payable' ? 'PAYABLE' : 'RECEIVABLE',
+          onOpenVoucher: (voucherId, voucherType) => {
+            void openAnkeBridgeRoute(mapVoucherCodeToRoute(voucherType), { voucherId });
+          },
+          onEscape: onReturnGateway,
+        });
+        return commitMountedModule(nextHandle);
+      }
+      case 'msme-43bh-compliance': {
+        nextHandle = await openSection43BhComplianceScreen(staging, {
+          companyId: ctx.companyId,
+          companyName: ctx.companyName,
+          fyKey: ctx.fyKey,
+          onOpenVoucher: (voucherId, voucherType) => {
+            void openAnkeBridgeRoute(mapVoucherCodeToRoute(voucherType), { voucherId });
+          },
+          onEscape: onReturnGateway,
+        });
+        return commitMountedModule(nextHandle);
+      }
+      case 'credit-interest-reminders': {
+        nextHandle = await openInterestAndReminderScreen(staging, {
+          companyId: ctx.companyId,
+          companyName: ctx.companyName,
+          fyKey: ctx.fyKey,
+          onOpenVoucher: (voucherId, voucherType) => {
+            void openAnkeBridgeRoute(mapVoucherCodeToRoute(voucherType || 'F8_SALES'), { voucherId });
+          },
+          onExit: onReturnGateway,
+        });
+        return commitMountedModule(nextHandle);
+      }
 
       // --- Security, Audit & Utilities ---
       case 'security-roles-lock': {
@@ -1387,6 +1538,9 @@ export function initAnkeLegacyBridge(): AnkeBridgeHandle {
   w.AnkeLegacyBridge = bridgeHandle;
   w.AnkeAppRouter = bridgeHandle;
 
+  initAnkeMagicRailController();
+  setAnkeMagicRailState({ screenKind: 'gateway', screenTitle: 'GATEWAY' });
+
   // Provide clean compatibility hooks for legacy index.html callers
   w.AnkeAccountingVouchers = {
     open: (voucherType: string) => {
@@ -1418,6 +1572,7 @@ export function initAnkeLegacyBridge(): AnkeBridgeHandle {
     'keydown',
     (ev: KeyboardEvent) => {
       if (!isWorkspaceActive()) return;
+      if (!ev || typeof ev.key !== 'string') return;
 
       const resolved = resolveShortcutToBridgeRoute(ev);
       if (resolved === 'GOTO_PALETTE') {

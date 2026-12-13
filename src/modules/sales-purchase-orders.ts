@@ -146,6 +146,12 @@ import {
   normalizeStateCode,
   normalizeStockUnit,
 } from '../utils/sales-voucher';
+import {
+  AnkeCreditLimitOverrideRequest,
+  AnkePartyCreditExposureResult,
+  evaluatePartyCreditExposure,
+  verifyAndLogCreditLimitOverride,
+} from './credit-limit-interest-and-reminders';
 
 // ============================================================================
 // 1. Constants & Types (Rules 12, 13, 18, 28, 32, 33, 39, 46, 62, 100)
@@ -400,6 +406,8 @@ export interface AnkeOrderVaultOptions {
   companyStateCode?: string;
   f11Override?: Partial<AnkeF11FeatureConfig>;
   silentToast?: boolean;
+  /** Audited Admin/Owner override to bypass HARD_BLOCK credit limit or overdue bill blocks */
+  creditLimitOverride?: AnkeCreditLimitOverrideRequest;
 }
 
 export interface SaveOrderResult {
@@ -409,6 +417,9 @@ export interface SaveOrderResult {
   errors?: string[];
   lockBlocked?: boolean;
   requiresOwnerPinOverride?: boolean;
+  creditBlocked?: boolean;
+  requiresAdminOverride?: boolean;
+  creditExposure?: AnkePartyCreditExposureResult;
 }
 
 export interface PreCloseOrderInput {
@@ -1467,6 +1478,78 @@ export async function saveOrderVoucher(
   const previousRecord =
     existingIndex >= 0 ? normalizePersistedOrderRecord(vouchersList[existingIndex]) : undefined;
 
+  const preNormalizedDraft: AnkeOrderDraft = {
+    ...draft,
+    date: isoDate,
+    expectedDeliveryDate: deliveryIso,
+    lines: meaningfulLines,
+  };
+  const preCalc = calculateOrderTotals(preNormalizedDraft, { companyStateCode, f11 });
+
+  // Real-Time Party Credit Limit & Overdue Exposure Guard for Sales Orders (Ctrl+F8)
+  let creditExposure: AnkePartyCreditExposureResult | undefined;
+  if (draft.orderType === 'SALES_ORDER') {
+    creditExposure = await evaluatePartyCreditExposure(
+      safeId,
+      draft.partyLedgerId,
+      preCalc.grandTotal,
+      {
+        vault,
+        passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+        fyKey,
+        asOfDate: isoDate,
+        vouchers: vouchersList,
+        openingBillReferences: existingPartition?.billReferences ?? [],
+        excludeOrderId: previousRecord?.id,
+      }
+    );
+
+    if (creditExposure.decision === 'HARD_BLOCK') {
+      if (options.creditLimitOverride) {
+        const overrideAudit = await verifyAndLogCreditLimitOverride(
+          safeId,
+          {
+            override: options.creditLimitOverride,
+            exposure: creditExposure,
+            documentType: 'SALES_ORDER',
+            documentRef: String(draft.voucherNo || previousRecord?.voucherNo || 'NEW_SO').trim(),
+          },
+          {
+            vault,
+            passphraseOrCompanyKey: options.passphraseOrCompanyKey,
+            skipCloudSync: options.skipCloudSync,
+          }
+        );
+        if (!overrideAudit.approved) {
+          return {
+            success: false,
+            error: overrideAudit.error || creditExposure.summaryMessage,
+            creditBlocked: true,
+            requiresAdminOverride: true,
+            creditExposure,
+          };
+        }
+      } else {
+        if (!options.silentToast && typeof document !== 'undefined') {
+          showToast(creditExposure.summaryMessage, 'error', 2000);
+        }
+        return {
+          success: false,
+          error: creditExposure.summaryMessage,
+          creditBlocked: true,
+          requiresAdminOverride: true,
+          creditExposure,
+        };
+      }
+    } else if (
+      creditExposure.decision === 'WARN' &&
+      !options.silentToast &&
+      typeof document !== 'undefined'
+    ) {
+      showToast(creditExposure.summaryMessage, 'warning', 2000);
+    }
+  }
+
   let finalVoucherNo = String(draft.voucherNo || '').trim();
   let seriesId = draft.seriesId;
   const voucherId =
@@ -1509,7 +1592,7 @@ export async function saveOrderVoucher(
     lines: meaningfulLines,
   };
 
-  const calc = calculateOrderTotals(normalizedDraft, { companyStateCode, f11 });
+  const calc = preCalc;
   const nowIso = new Date().toISOString();
 
   const persisted: AnkePersistedOrderBookVoucher = {
@@ -1641,7 +1724,7 @@ export async function saveOrderVoucher(
     );
   }
 
-  return { success: true, order: persisted };
+  return { success: true, order: persisted, creditExposure };
 }
 
 /**

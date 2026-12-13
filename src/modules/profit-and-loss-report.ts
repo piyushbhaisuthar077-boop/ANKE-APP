@@ -51,11 +51,15 @@ import {
 } from '../core/anke-accounting-engine';
 import {
   AnkeKeyboardController,
+  AnkeMagicRailAction,
   AnkeShellHandles,
   AnkeSidebarSection,
   attachUniversalAnkeKeyboard,
+  clearAnkeMagicRailReportActions,
   escapeAnkeHtml,
+  mountAnkeMagicRailDrawer,
   renderAnkeShell,
+  setAnkeMagicRailReportActions,
   showToast,
 } from '../ui/anke-ui-kit';
 import {
@@ -1416,7 +1420,7 @@ export function computeBudgetVarianceComparison(params: {
   const actualNetProfitPaise = totalActualIncomePaise - totalActualExpensePaise;
 
   return {
-    title: 'Actual vs Budget Variance (Rule 49)',
+    title: 'Actual vs Budget Variance',
     periodLabel: `${formatIsoToDisplayDate(report.fromDate)} to ${formatIsoToDisplayDate(report.toDate)}`,
     rows,
     totalBudgetIncome: fromPaise(totalBudgetIncomePaise),
@@ -2064,11 +2068,15 @@ export async function openProfitAndLossScreen(
     renderWorkspace();
   };
 
+  let comparisonDrawerUnmount: (() => void) | null = null;
+
   const closeComparisonDrawer = (): void => {
     if (!isComparisonDrawerOpen) return;
     isComparisonDrawerOpen = false;
     comparisonDrawerHandle?.destroy();
     comparisonDrawerHandle = null;
+    comparisonDrawerUnmount?.();
+    comparisonDrawerUnmount = null;
     const el = container.querySelector('.anke-pl-cmp-drawer') as HTMLElement | null;
     if (el) el.remove();
   };
@@ -2099,7 +2107,7 @@ export async function openProfitAndLossScreen(
     listHost.style.flex = '1';
     listHost.style.minHeight = '0';
     drawer.appendChild(listHost);
-    container.appendChild(drawer);
+    comparisonDrawerUnmount = mountAnkeMagicRailDrawer(drawer, container);
 
     const items: ComparisonDrawerItem[] = [
       {
@@ -2140,7 +2148,7 @@ export async function openProfitAndLossScreen(
       },
       {
         id: 'ACTUAL_VS_BUDGET',
-        label: 'Actual vs Budget Variance (Rule 49)',
+        label: 'Actual vs Budget Variance',
         subtitle: `${loadedBudgets.length} configured budget(s) for FY ${activeFyKey.replace('_', '-')}`,
         badge: 'BUDGET',
       },
@@ -2583,7 +2591,7 @@ export async function openProfitAndLossScreen(
         { id: 'pl-top-alte', shortcut: 'Alt+E', label: 'CSV', variant: 'topbar' },
         { id: 'pl-top-ctrlp', shortcut: 'Ctrl+P', label: 'Print', variant: 'topbar' },
       ],
-      sidebarSections: buildSidebarSections(),
+      sidebarSections: [],
       footerActions: [
         {
           id: 'pl-foot-altf1',
@@ -2616,6 +2624,17 @@ export async function openProfitAndLossScreen(
         },
       ],
     });
+
+    const railActions: AnkeMagicRailAction[] = buildSidebarSections().flatMap((sec) =>
+      sec.items.map((item) => ({
+        id: item.id,
+        shortcut: item.shortcut || '',
+        label: item.label,
+        active: item.active,
+        onClick: item.onClick,
+      }))
+    );
+    setAnkeMagicRailReportActions('Profit & Loss A/c', railActions);
 
     const host = shellHandles.mainEl ?? container;
     const wrap = document.createElement('div');
@@ -3689,6 +3708,7 @@ export async function openProfitAndLossScreen(
       if (destroyed) return;
       destroyed = true;
       closeComparisonDrawer();
+      clearAnkeMagicRailReportActions();
       activeTableHandle?.destroy();
       keyboardController?.destroy();
       if (typeof document !== 'undefined') {
