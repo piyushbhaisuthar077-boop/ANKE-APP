@@ -34,10 +34,10 @@
     <meta name="robots" content="index, follow" />
 
     <!-- PWA Web App Manifest & App Icons -->
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="apple-touch-icon" href="/icon.svg" />
-    <meta name="theme-color" content="#333333" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#800000" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -1417,6 +1417,28 @@
               <span>Go To</span>
               <span class="font-mono text-[10px] text-[#D4AF37]">Alt+G</span>
             </button>
+
+            <!-- Standalone Desktop App Controls (Visible ONLY in regular browser tabs; auto-hidden in Standalone / App Window Mode) -->
+            <div id="anke-standalone-shell-controls" class="anke-standalone-header-controls inline-flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                id="anke-install-desktop-btn"
+                class="anke-standalone-pill anke-standalone-pill-install inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#D4AF37]/70 bg-[#800000] hover:bg-[#660000] text-[11px] font-semibold text-[#FDFBF7] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="Install Anke Cloud OS as a dedicated Standalone Desktop Application"
+              >
+                <span aria-hidden="true">&#8681;</span>
+                <span>Install Desktop App</span>
+              </button>
+              <button
+                type="button"
+                id="anke-app-window-btn"
+                class="anke-standalone-pill anke-standalone-pill-window inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[#5C5C5C] bg-[#262626] hover:border-[#D4AF37] hover:text-[#D4AF37] text-[11px] font-medium text-[#FDFBF7] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="Open Anke Cloud OS in a dedicated frameless Standalone App Window"
+              >
+                <span aria-hidden="true">&#10697;</span>
+                <span>App Window Mode</span>
+              </button>
+            </div>
 
             <!-- Minimal Google Drive Sync Status Pill (Local Only / Syncing... / Drive Synced ✓) -->
             <button

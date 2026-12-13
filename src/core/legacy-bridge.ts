@@ -123,6 +123,7 @@ import {
   openCustomUdfBuilder,
 } from '../modules/custom-udf-and-audit-tags';
 import { openVaultBackupRestoreManager } from '../modules/vault-attachments-and-backup';
+import { initStandaloneAppShell } from './standalone-app-shell';
 
 // ============================================================================
 // Route Definitions & Pure Resolvers
@@ -1540,6 +1541,16 @@ export function initAnkeLegacyBridge(): AnkeBridgeHandle {
 
   initAnkeMagicRailController();
   setAnkeMagicRailState({ screenKind: 'gateway', screenTitle: 'GATEWAY' });
+  initStandaloneAppShell({
+    onUnhandledShortcut: (shortcutId) => {
+      if (!isWorkspaceActive()) return;
+      if (shortcutId === 'Ctrl+G') {
+        openGlobalGoToPalette();
+      } else if (shortcutId === 'F1') {
+        openAnkeShortcutGuide();
+      }
+    },
+  });
 
   // Provide clean compatibility hooks for legacy index.html callers
   w.AnkeAccountingVouchers = {

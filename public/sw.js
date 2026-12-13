@@ -1,109 +1,130 @@
-// Anke Cloud OS & Karma Accounts Service Worker
-const CACHE_NAME = 'anke-os-cache-v1';
+// Anke Cloud OS — Standalone Desktop Shell Service Worker
+// Caches static shell assets offline while strictly bypassing Google OAuth & Google Drive API traffic.
+
+const CACHE_NAME = 'anke-cloud-os-shell-v2';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
-  '/manifest.json',
+  '/manifest.webmanifest',
   '/icon.svg',
+  '/pwa-192x192.png',
+  '/pwa-512x512.png',
+  '/apple-touch-icon.png',
 ];
 
-// Install: precache shell
+/**
+ * Returns true if the request targets Google OAuth, Google Identity Services,
+ * Google Drive API, or any dynamic backend API that must NEVER be intercepted or cached.
+ */
+function shouldBypassServiceWorker(url) {
+  const host = (url.hostname || '').toLowerCase();
+  const path = url.pathname || '';
+
+  // Never interfere with Google OAuth or Google Drive API requests
+  if (
+    host === 'accounts.google.com' ||
+    host.endsWith('.accounts.google.com') ||
+    host === 'googleapis.com' ||
+    host.endsWith('.googleapis.com') ||
+    host === 'oauth2.googleapis.com' ||
+    host === 'content.googleapis.com' ||
+    host === 'play.google.com' ||
+    (host.endsWith('.gstatic.com') && path.includes('/gsi'))
+  ) {
+    return true;
+  }
+
+  // Never cache dynamic API routes or HMR/dev WebSocket endpoints
+  if (
+    path.startsWith('/api/') ||
+    path.startsWith('/@vite') ||
+    path.startsWith('/@fs')
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-        console.warn('[Anke ServiceWorker] Pre-cache partial warning:', err);
-      });
-    }).then(() => self.skipWaiting())
+    caches
+      .open(CACHE_NAME)
+      .then((cache) =>
+        cache.addAll(PRECACHE_ASSETS).catch((err) => {
+          console.warn('[Anke Cloud OS SW] Pre-cache partial warning:', err);
+        })
+      )
+      .then(() => self.skipWaiting())
   );
 });
 
-// Activate: clean old caches & claim clients
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys.map((key) => {
+            if (key !== CACHE_NAME) {
+              return caches.delete(key);
+            }
+            return Promise.resolve(false);
+          })
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch: Network first for HTML, Cache first for CDN fonts and static assets
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  const url = new URL(request.url);
+  if (request.method !== 'GET') return;
 
-  // Skip non-GET requests and browser extensions
-  if (request.method !== 'GET' || !url.protocol.startsWith('http')) {
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
     return;
   }
 
-  // Google Fonts & CDN scripts: Cache First
-  if (
-    url.hostname.includes('fonts.googleapis.com') ||
-    url.hostname.includes('fonts.gstatic.com') ||
-    url.hostname.includes('cdn.tailwindcss.com') ||
-    request.destination === 'font' ||
-    request.destination === 'image'
-  ) {
-    event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        if (cachedResponse) return cachedResponse;
-        return fetch(request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, responseClone);
-            });
-          }
-          return networkResponse;
-        }).catch(() => caches.match('/icon.svg'));
-      })
-    );
-    return;
-  }
+  if (!url.protocol.startsWith('http')) return;
+  if (shouldBypassServiceWorker(url)) return;
 
-  // HTML / App shell: Network First, fallback to cache
+  // App shell HTML navigations: Network-First with offline fallback to cached shell
   if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(request, responseClone);
-            });
+          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
           }
           return networkResponse;
         })
-        .catch(() => {
-          return caches.match('/index.html').then((fallback) => {
-            return fallback || caches.match('/');
-          });
-        })
+        .catch(() =>
+          caches.match('/index.html').then((fallback) => fallback || caches.match('/'))
+        )
     );
     return;
   }
 
-  // Standard Stale-While-Revalidate
-  event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(request, responseClone);
-          });
-        }
-        return networkResponse;
-      }).catch(() => cachedResponse);
+  // Same-origin static shell assets (JS, CSS, SVG, PNG, Manifest): Stale-While-Revalidate
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      caches.match(request).then((cachedResponse) => {
+        const fetchPromise = fetch(request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              const clone = networkResponse.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+            }
+            return networkResponse;
+          })
+          .catch(() => cachedResponse);
 
-      return cachedResponse || fetchPromise;
-    })
-  );
+        return cachedResponse || fetchPromise;
+      })
+    );
+  }
 });

@@ -13402,7 +13402,208 @@
   }
 }
 
+/* ============================================================================
+   STANDALONE DESKTOP APPLICATION SHELL & HEADER ACTION PILLS
+   Strict 60-30-10 Matte Corporate Palette (#FDFBF7, #333333, #800000, #D4AF37)
+   ============================================================================ */
 
+.anke-standalone-header-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
 
+.anke-standalone-header-controls.hidden {
+  display: none !important;
+}
 
+/* Automatically hide browser-tab install/window controls once running as a Standalone PWA */
+@media (display-mode: standalone), (display-mode: window-controls-overlay) {
+  #anke-standalone-shell-controls,
+  .anke-standalone-header-controls {
+    display: none !important;
+  }
+}
 
+.anke-standalone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.anke-standalone-pill-install {
+  background: rgba(253, 251, 247, 0.14);
+  color: #FDFBF7;
+  border: 1px solid rgba(253, 251, 247, 0.34);
+}
+
+.anke-standalone-pill-install:hover {
+  background: rgba(253, 251, 247, 0.24);
+  border-color: #D4AF37;
+}
+
+.anke-standalone-pill-install.is-install-ready {
+  background: rgba(212, 175, 55, 0.18);
+  border-color: #D4AF37;
+  color: #FDFBF7;
+}
+
+.anke-standalone-pill-window {
+  background: #333333;
+  color: #FDFBF7;
+  border: 1px solid rgba(212, 175, 55, 0.52);
+}
+
+.anke-standalone-pill-window:hover {
+  background: #1F1F1F;
+  border-color: #D4AF37;
+}
+
+.anke-standalone-pill:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: 1px;
+}
+
+/* 1-Step Install Instruction Popover (Matte Warm Ivory Card) */
+.anke-standalone-popover {
+  position: fixed;
+  top: 46px;
+  right: 16px;
+  width: 348px;
+  max-width: calc(100vw - 24px);
+  background: #FDFBF7;
+  color: #333333;
+  border: 1px solid #333333;
+  border-top: 3px solid #800000;
+  border-radius: 4px;
+  padding: 14px 16px;
+  box-shadow: 0 12px 28px rgba(51, 51, 51, 0.18);
+  z-index: 12050;
+}
+
+.anke-standalone-popover-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.anke-standalone-popover-kicker {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #800000;
+  margin-bottom: 2px;
+}
+
+.anke-standalone-popover-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #333333;
+}
+
+.anke-standalone-popover-close {
+  background: transparent;
+  border: 1px solid rgba(51, 51, 51, 0.22);
+  color: #333333;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.anke-standalone-popover-close:hover {
+  background: #333333;
+  color: #FDFBF7;
+}
+
+.anke-standalone-guide-steps {
+  margin: 0 0 12px 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #333333;
+}
+
+.anke-standalone-guide-steps li + li {
+  margin-top: 6px;
+}
+
+.anke-standalone-popover-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(51, 51, 51, 0.14);
+}
+
+.anke-standalone-popover-action {
+  background: #800000;
+  color: #FDFBF7;
+  border: 1px solid #800000;
+  border-radius: 3px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.anke-standalone-popover-action:hover {
+  background: #660000;
+}
+
+.anke-standalone-popover-dismiss {
+  background: #FDFBF7;
+  color: #333333;
+  border: 1px solid rgba(51, 51, 51, 0.35);
+  border-radius: 3px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.anke-standalone-popover-dismiss:hover {
+  background: #F4EFE6;
+}
+
+.anke-standalone-popover-action:focus-visible,
+.anke-standalone-popover-dismiss:focus-visible,
+.anke-standalone-popover-close:focus-visible {
+  outline: 2px solid #D4AF37;
+  outline-offset: 1px;
+}
+
+/* Full-Viewport Standalone Desktop Application Mode */
+html.anke-standalone-desktop-mode,
+html.anke-standalone-desktop-mode body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+@media print {
+  #anke-standalone-shell-controls,
+  .anke-standalone-popover {
+    display: none !important;
+  }
+}

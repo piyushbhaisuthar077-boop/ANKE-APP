@@ -1,14 +1,15 @@
 {
   "id": "/",
-  "name": "Karma Accounts & Anke Cloud OS",
+  "name": "Anke Cloud OS",
   "short_name": "Anke OS",
-  "description": "Premier Tax Consultancy, GST Compliance, ITR filing & Free Tally Prime-style Cloud Accounting OS.",
-  "start_url": "/#anke-workspace",
+  "description": "Anke Cloud OS — Keyboard-first cloud accounting, GST invoicing, inventory, and statutory compliance workspace.",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
-  "background_color": "#0B0F19",
-  "theme_color": "#0B2130",
+  "background_color": "#FDFBF7",
+  "theme_color": "#800000",
   "categories": ["finance", "business", "productivity"],
   "icons": [
     {
@@ -18,10 +19,16 @@
       "purpose": "any"
     },
     {
-      "src": "/icon.svg",
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
