@@ -1,0 +1,46 @@
+{
+  "id": "/",
+  "name": "Anke Cloud OS",
+  "short_name": "Anke OS",
+  "description": "Anke Cloud OS — Keyboard-first cloud accounting, GST invoicing, inventory, and statutory compliance workspace.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#FDFBF7",
+  "theme_color": "#800000",
+  "categories": ["finance", "business", "productivity"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='192' height='192'%3E%3Crect width='512' height='512' rx='96' fill='%23800000'/%3E%3Crect x='28' y='28' width='456' height='456' rx='76' fill='none' stroke='%23D4AF37' stroke-width='10' stroke-opacity='0.9'/%3E%3Cpath d='M256 106 L378 392 L322 392 L296 326 L216 326 L190 392 L134 392 Z M256 196 L232 276 L280 276 Z' fill='%23D4AF37'/%3E%3Crect x='196' y='348' width='120' height='10' rx='5' fill='%23FDFBF7'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'%3E%3Crect width='512' height='512' rx='96' fill='%23800000'/%3E%3Crect x='28' y='28' width='456' height='456' rx='76' fill='none' stroke='%23D4AF37' stroke-width='10' stroke-opacity='0.9'/%3E%3Cpath d='M256 106 L378 392 L322 392 L296 326 L216 326 L190 392 L134 392 Z M256 196 L232 276 L280 276 Z' fill='%23D4AF37'/%3E%3Crect x='196' y='348' width='120' height='10' rx='5' fill='%23FDFBF7'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' width='512' height='512'%3E%3Crect width='512' height='512' fill='%23800000'/%3E%3Crect x='56' y='56' width='400' height='400' rx='64' fill='none' stroke='%23D4AF37' stroke-width='10' stroke-opacity='0.9'/%3E%3Cpath d='M256 132 L360 374 L312 374 L290 318 L222 318 L200 374 L152 374 Z M256 208 L236 276 L276 276 Z' fill='%23D4AF37'/%3E%3Crect x='206' y='338' width='100' height='9' rx='4.5' fill='%23FDFBF7'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
