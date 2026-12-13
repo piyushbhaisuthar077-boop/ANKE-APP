@@ -1,49 +1,71 @@
-// Anke Cloud OS — Standalone Desktop Shell Service Worker
-// Caches static shell assets offline while strictly bypassing Google OAuth & Google Drive API traffic.
+/**
+ * Anke Cloud OS — Network-First Standalone Desktop PWA Service Worker
+ *
+ * Strictly caches same-origin application shell assets for offline launch
+ * using a Network-First strategy for all HTML, JS, and CSS resources so
+ * live deployments on ankeapp.in immediately receive fresh UI bundles without
+ * mixing stale cached CSS/JS.
+ * NEVER intercepts Google OAuth, Google APIs, Google Identity Services,
+ * or Google Drive endpoints.
+ */
 
-const CACHE_NAME = 'anke-cloud-os-shell-v2';
-const PRECACHE_ASSETS = [
+const CACHE_NAME = 'anke-cloud-os-shell-v3';
+const SHELL_PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/icon.svg',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/apple-touch-icon.png',
 ];
 
-/**
- * Returns true if the request targets Google OAuth, Google Identity Services,
- * Google Drive API, or any dynamic backend API that must NEVER be intercepted or cached.
- */
-function shouldBypassServiceWorker(url) {
-  const host = (url.hostname || '').toLowerCase();
-  const path = url.pathname || '';
+const BYPASS_HOST_PATTERNS = [
+  'accounts.google.com',
+  'oauth2.googleapis.com',
+  'www.googleapis.com',
+  'googleapis.com',
+  'gstatic.com',
+  'googleusercontent.com',
+  'google.com',
+];
 
-  // Never interfere with Google OAuth or Google Drive API requests
-  if (
-    host === 'accounts.google.com' ||
-    host.endsWith('.accounts.google.com') ||
-    host === 'googleapis.com' ||
-    host.endsWith('.googleapis.com') ||
-    host === 'oauth2.googleapis.com' ||
-    host === 'content.googleapis.com' ||
-    host === 'play.google.com' ||
-    (host.endsWith('.gstatic.com') && path.includes('/gsi'))
-  ) {
+function shouldBypassServiceWorker(url) {
+  if (!url || !url.protocol) return true;
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return true;
+
+  // Never touch cross-origin Google OAuth / Drive / CDN API traffic
+  if (url.origin !== self.location.origin) {
     return true;
   }
 
-  // Never cache dynamic API routes or HMR/dev WebSocket endpoints
-  if (
-    path.startsWith('/api/') ||
-    path.startsWith('/@vite') ||
-    path.startsWith('/@fs')
-  ) {
+  const host = url.hostname.toLowerCase();
+  for (const pattern of BYPASS_HOST_PATTERNS) {
+    if (host === pattern || host.endsWith('.' + pattern)) {
+      return true;
+    }
+  }
+
+  // Never cache OAuth callback URLs or explicit API routes
+  const path = url.pathname.toLowerCase();
+  if (path.startsWith('/api/') || path.includes('oauth') || path.includes('auth')) {
     return true;
   }
 
   return false;
+}
+
+function isNetworkFirstAsset(request, url) {
+  if (request.mode === 'navigate') return true;
+  const dest = (request.destination || '').toLowerCase();
+  if (dest === 'document' || dest === 'script' || dest === 'style') return true;
+
+  const path = (url.pathname || '').toLowerCase();
+  return (
+    path === '/' ||
+    path.endsWith('.html') ||
+    path.endsWith('.htm') ||
+    path.endsWith('.js') ||
+    path.endsWith('.mjs') ||
+    path.endsWith('.css')
+  );
 }
 
 self.addEventListener('install', (event) => {
@@ -51,9 +73,11 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE_NAME)
       .then((cache) =>
-        cache.addAll(PRECACHE_ASSETS).catch((err) => {
-          console.warn('[Anke Cloud OS SW] Pre-cache partial warning:', err);
-        })
+        Promise.allSettled(
+          SHELL_PRECACHE_URLS.map((assetUrl) =>
+            cache.add(new Request(assetUrl, { cache: 'reload' }))
+          )
+        )
       )
       .then(() => self.skipWaiting())
   );
@@ -63,23 +87,26 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
+      .then((cacheKeys) =>
         Promise.all(
-          keys.map((key) => {
-            if (key !== CACHE_NAME) {
-              return caches.delete(key);
-            }
-            return Promise.resolve(false);
-          })
+          cacheKeys
+            .filter((key) => key !== CACHE_NAME)
+            .map((staleKey) => caches.delete(staleKey))
         )
       )
       .then(() => self.clients.claim())
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
+  if (!request || request.method !== 'GET') return;
 
   let url;
   try {
@@ -88,43 +115,51 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (!url.protocol.startsWith('http')) return;
-  if (shouldBypassServiceWorker(url)) return;
+  if (shouldBypassServiceWorker(url)) {
+    return;
+  }
 
-  // App shell HTML navigations: Network-First with offline fallback to cached shell
-  if (request.mode === 'navigate' || request.destination === 'document') {
+  // Strict Network-First for all HTML navigations, .html, .js, .mjs, and .css files
+  // so production deployments always serve matched, up-to-date UI and stylesheets.
+  if (isNetworkFirstAsset(request, url)) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          if (networkResponse && networkResponse.ok && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
           }
           return networkResponse;
         })
-        .catch(() =>
-          caches.match('/index.html').then((fallback) => fallback || caches.match('/'))
-        )
+        .catch(async () => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          if (request.mode === 'navigate') {
+            return (
+              (await caches.match('/index.html')) ||
+              (await caches.match('/')) ||
+              new Response('Anke Cloud OS is offline.', {
+                status: 503,
+                headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+              })
+            );
+          }
+          return new Response('', { status: 504, statusText: 'Offline' });
+        })
     );
     return;
   }
 
-  // Same-origin static shell assets (JS, CSS, SVG, PNG, Manifest): Stale-While-Revalidate
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.match(request).then((cachedResponse) => {
-        const fetchPromise = fetch(request)
-          .then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              const clone = networkResponse.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-            }
-            return networkResponse;
-          })
-          .catch(() => cachedResponse);
-
-        return cachedResponse || fetchPromise;
+  // Static non-code assets (icons, manifest, images): network-first with cache fallback
+  event.respondWith(
+    fetch(request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.ok && networkResponse.status === 200) {
+          const copy = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+        }
+        return networkResponse;
       })
-    );
-  }
+      .catch(() => caches.match(request))
+  );
 });

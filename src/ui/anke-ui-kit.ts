@@ -2006,6 +2006,22 @@ export const DEFAULT_ANKE_GOTO_ITEMS: readonly AnkeGoToItem[] = [
     route: 'credit-interest-reminders',
   },
   {
+    id: 'gstr-1',
+    label: 'GSTR-1 Return (Outward Supplies & Portal JSON)',
+    category: 'Statutory',
+    description: 'Table-wise GSTR-1 classification (4A-13), pre-filing mismatch validator, HSN/Doc summaries & Portal JSON export',
+    keywords: 'gstr1 gstr-1 gst outward b2b b2cl b2cs cdnr cdnur exports hsn json return statutory',
+    route: 'gstr-1',
+  },
+  {
+    id: 'gstr-2b-ims',
+    label: 'GSTR-2B & IMS Purchase Reconciliation (ITC)',
+    category: 'Statutory',
+    description: '4-way GSTR-2B & IMS purchase reconciliation, Accept/Reject/Pending workflow, Section 16(2)(aa) holds & GSTR-3B Table 4 ITC',
+    keywords: 'gstr2b gstr-2b ims invoice management system itc reconciliation accept reject pending purchase statutory 3b',
+    route: 'gstr-2b-ims',
+  },
+  {
     id: 'gst-reports',
     label: 'GST Reports',
     category: 'Statutory',
@@ -2964,7 +2980,16 @@ function renderMagicRailBaseDom(): void {
   }
 }
 
+export function resetRailModifierState(): void {
+  magicRailModifier = 'none';
+  renderMagicRailModifierDom();
+}
+
 export function setAnkeMagicRailModifier(modifier: AnkeMagicRailModifier): void {
+  if (modifier === 'none') {
+    resetRailModifierState();
+    return;
+  }
   if (magicRailModifier === modifier) return;
   magicRailModifier = modifier;
   renderMagicRailModifierDom();
@@ -3081,13 +3106,19 @@ export function initAnkeMagicRailController(): AnkeMagicRailControllerHandle {
       const rail = document.getElementById('anke-right-shortcut-sidebar');
       if (!rail || rail.classList.contains('is-drawer-open')) return;
 
-      if (ev.key === 'Alt') {
+      // Immediately release on Alt+Tab / Ctrl+Tab window or tab switching
+      if (ev.key === 'Tab') {
+        if (magicRailModifier !== 'none') resetRailModifierState();
+        return;
+      }
+
+      if (ev.key === 'Alt' && !ev.ctrlKey && !ev.metaKey) {
         setAnkeMagicRailModifier('alt');
-      } else if (ev.key === 'Control' || ev.key === 'Meta') {
+      } else if ((ev.key === 'Control' || ev.key === 'Meta') && !ev.altKey) {
         setAnkeMagicRailModifier('ctrl');
       } else if (magicRailModifier !== 'none') {
         // User pressed a shortcut combo (e.g. Alt+C or Ctrl+A) — release overlay cleanly
-        setAnkeMagicRailModifier('none');
+        resetRailModifierState();
       }
     };
 
@@ -3098,29 +3129,37 @@ export function initAnkeMagicRailController(): AnkeMagicRailControllerHandle {
         ((ev.key === 'Control' || ev.key === 'Meta') && magicRailModifier === 'ctrl') ||
         (!ev.altKey && !ev.ctrlKey && !ev.metaKey && magicRailModifier !== 'none')
       ) {
-        setAnkeMagicRailModifier('none');
+        resetRailModifierState();
       }
     };
 
-    const onReset = (): void => {
-      setAnkeMagicRailModifier('none');
+    const onPointerGuard = (ev: MouseEvent): void => {
+      if (magicRailModifier !== 'none' && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+        resetRailModifierState();
+      }
     };
 
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
-    window.addEventListener('blur', onReset);
-    document.addEventListener('visibilitychange', onReset);
+    window.addEventListener('blur', resetRailModifierState);
+    window.addEventListener('focus', resetRailModifierState);
+    window.addEventListener('pagehide', resetRailModifierState);
+    document.addEventListener('visibilitychange', resetRailModifierState);
+    window.addEventListener('pointerdown', onPointerGuard, true);
 
     magicRailControllerCleanup = () => {
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp, true);
-      window.removeEventListener('blur', onReset);
-      document.removeEventListener('visibilitychange', onReset);
+      window.removeEventListener('blur', resetRailModifierState);
+      window.removeEventListener('focus', resetRailModifierState);
+      window.removeEventListener('pagehide', resetRailModifierState);
+      document.removeEventListener('visibilitychange', resetRailModifierState);
+      window.removeEventListener('pointerdown', onPointerGuard, true);
       magicRailControllerCleanup = null;
     };
 
     renderMagicRailBaseDom();
-    renderMagicRailModifierDom();
+    resetRailModifierState();
     syncAnkeMagicRailDrawerState();
   }
 
@@ -3136,6 +3175,9 @@ export function initAnkeMagicRailController(): AnkeMagicRailControllerHandle {
       magicRailControllerCleanup?.();
       magicRailModifier = 'none';
       magicRailContext = { screenKind: 'gateway', screenTitle: 'GATEWAY', reportActions: [] };
+      renderMagicRailBaseDom();
+      renderMagicRailModifierDom();
+      syncAnkeMagicRailDrawerState();
     },
   };
 }

@@ -47,7 +47,8 @@ export type AnkeVaultPartitionKind =
   | 'masters'
   | 'vouchers'
   | 'inventory'
-  | 'edit_log';
+  | 'edit_log'
+  | 'gst_2b_ims';
 
 export type AnkeVoucherNumberingMethod =
   | 'Automatic'
@@ -270,6 +271,8 @@ export function resolveVaultFileName(partition: AnkeVaultPartitionKind, fy?: str
       return 'inventory.anke';
     case 'edit_log':
       return 'edit_log.anke';
+    case 'gst_2b_ims':
+      return `gst_2b_ims_${normalizeFyKey(fy)}.anke`;
   }
 }
 

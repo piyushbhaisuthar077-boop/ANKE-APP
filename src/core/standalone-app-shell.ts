@@ -400,6 +400,9 @@ export async function registerAnkeServiceWorker(
   }
   try {
     const registration = await navLike.serviceWorker.register('/sw.js', { scope: '/' });
+    if (registration && typeof registration.update === 'function') {
+      void registration.update().catch(() => undefined);
+    }
     return registration;
   } catch {
     return null;

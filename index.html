@@ -267,12 +267,14 @@
         box-shadow: inset 0 0 0 1px #800000 !important;
       }
 
-      .sidebar-shortcut-btn.is-active-shortcut {
+      #anke-right-shortcut-sidebar[data-rail-state="voucher"] .sidebar-shortcut-btn.is-active-shortcut,
+      #anke-right-shortcut-sidebar[data-rail-state="report"] .sidebar-shortcut-btn.is-active-shortcut {
         background-color: #800000 !important;
         color: #FDFBF7 !important;
         border-color: #D4AF37 !important;
       }
-      .sidebar-shortcut-btn.is-active-shortcut .shortcut-key-token {
+      #anke-right-shortcut-sidebar[data-rail-state="voucher"] .sidebar-shortcut-btn.is-active-shortcut .shortcut-key-token,
+      #anke-right-shortcut-sidebar[data-rail-state="report"] .sidebar-shortcut-btn.is-active-shortcut .shortcut-key-token {
         color: #D4AF37 !important;
       }
 
@@ -3146,14 +3148,6 @@
         <!-- TOP MATTE CHARCOAL HEADER STRIP (Matches F4-F7 Accounting Vouchers) -->
         <header class="h-11 bg-[#333333] text-[#FDFBF7] border-b border-[#444444] px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
           <div class="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              id="vch-mobile-sidebar-toggle"
-              class="md:hidden px-2 py-1 rounded bg-[#444444] hover:bg-[#525252] text-[11px] font-mono text-[#FDFBF7] cursor-pointer shrink-0"
-              aria-label="Toggle voucher types"
-            >
-              Types
-            </button>
             <svg viewBox="0 0 64 64" class="w-5 h-5 shrink-0" aria-hidden="true">
               <circle cx="32" cy="32" r="24" fill="none" stroke="#800000" stroke-width="5" stroke-dasharray="105 46" stroke-linecap="round" transform="rotate(-35 32 32)" />
               <circle cx="32" cy="32" r="24" fill="none" stroke="#D4AF37" stroke-width="5" stroke-dasharray="40 111" stroke-linecap="round" transform="rotate(218 32 32)" />
@@ -3185,54 +3179,9 @@
           </div>
         </header>
 
-        <!-- FULL-CANVAS 3-ZONE VOUCHER WORKSPACE (Zone A 200px Sidebar + Zone B 100% Open Canvas + Zone C 260px Dynamic Drawer) -->
+        <!-- FULL-CANVAS VOUCHER WORKSPACE (Zero left sidebar; single global Anke Magic Right Rail) -->
         <div class="flex-1 flex min-h-0 overflow-hidden relative">
-          <!-- ZONE A: Left Matte Charcoal Voucher Rail (200px) -->
-          <aside id="vch-left-sidebar" class="hidden md:flex flex-col w-[200px] shrink-0 bg-[#333333] text-[#FDFBF7] border-r border-[#444444] overflow-y-auto">
-            <div class="px-3.5 py-2.5 border-b border-[#444444]">
-              <div class="text-[10px] font-mono font-semibold text-[#D4AF37] uppercase tracking-wider">Voucher Types</div>
-            </div>
-            <nav class="p-2 space-y-1 flex-1" aria-label="Voucher Type Switcher">
-              <button type="button" class="anke-fkey-btn w-full flex items-center justify-between px-3 py-2 rounded text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] transition-colors cursor-pointer" data-key="F4" title="Contra Voucher [F4]">
-                <span>Contra</span><span class="font-mono text-[10px] text-[#D4AF37]">F4</span>
-              </button>
-              <button type="button" class="anke-fkey-btn w-full flex items-center justify-between px-3 py-2 rounded text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] transition-colors cursor-pointer" data-key="F5" title="Payment Voucher [F5]">
-                <span>Payment</span><span class="font-mono text-[10px] text-[#D4AF37]">F5</span>
-              </button>
-              <button type="button" class="anke-fkey-btn w-full flex items-center justify-between px-3 py-2 rounded text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] transition-colors cursor-pointer" data-key="F6" title="Receipt Voucher [F6]">
-                <span>Receipt</span><span class="font-mono text-[10px] text-[#D4AF37]">F6</span>
-              </button>
-              <button type="button" class="anke-fkey-btn w-full flex items-center justify-between px-3 py-2 rounded text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] transition-colors cursor-pointer" data-key="F7" title="Journal Voucher [F7]">
-                <span>Journal</span><span class="font-mono text-[10px] text-[#D4AF37]">F7</span>
-              </button>
-              <div class="my-2 border-t border-[#444444]"></div>
-              <button type="button" class="anke-fkey-btn w-full flex items-center justify-between px-3 py-2 rounded text-xs font-semibold bg-[#800000] text-[#FDFBF7] transition-colors cursor-pointer" data-key="F8" title="Sales Voucher [F8]">
-                <span>Sales</span><span class="font-mono text-[10px] text-[#D4AF37]">F8</span>
-              </button>
-              <button type="button" class="anke-fkey-btn w-full flex items-center justify-between px-3 py-2 rounded text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] transition-colors cursor-pointer" data-key="F9" title="Purchase Voucher [F9]">
-                <span>Purchase</span><span class="font-mono text-[10px] text-[#D4AF37]">F9</span>
-              </button>
-            </nav>
-
-            <div class="p-2 border-t border-[#444444] space-y-1">
-              <button
-                type="button"
-                id="vch-rail-mode-btn"
-                class="w-full flex items-center justify-between px-3 py-2 rounded text-xs text-[#E5E0D5] hover:bg-[#444444] transition-colors cursor-pointer"
-              >
-                <span>Change Mode</span><span class="font-mono text-[10px] text-[#D4AF37]">Ctrl+H</span>
-              </button>
-              <button
-                type="button"
-                id="vch-rail-back-btn"
-                class="w-full flex items-center justify-between px-3 py-2 rounded text-xs text-[#E5E0D5] hover:bg-[#444444] transition-colors cursor-pointer"
-              >
-                <span>Back to Gateway</span><span class="font-mono text-[10px] text-[#D4AF37]">Esc</span>
-              </button>
-            </div>
-          </aside>
-
-          <!-- ZONE B: Full-Canvas Open Warm Cream Voucher Workspace (100% Width & Height) -->
+          <!-- Full-Canvas Open Warm Ivory Voucher Workspace (100% Width & Height) -->
           <div class="flex-1 min-w-0 flex flex-col bg-[#FDFBF7] overflow-hidden">
             <!-- Full-Width Top Voucher Header Bar (1px solid #DFD8C8 divider) -->
             <div class="px-5 py-2.5 bg-[#F7F3EA] border-b border-[#DFD8C8] flex flex-wrap items-center justify-between gap-3 shrink-0">
@@ -14033,14 +13982,6 @@
           <!-- Compact Top Workspace Bar (Single-line Charcoal Header) -->
           <header class="h-[48px] bg-[#333333] text-[#FDFBF7] border-b border-[#4A4A4A] px-4 flex items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
-              <button
-                type="button"
-                id="av-mobile-sidebar-toggle"
-                aria-label="Toggle Voucher Types Menu"
-                class="md:hidden px-2 py-1 rounded bg-[#262626] border border-[#4D4D4D] text-xs font-mono text-[#FDFBF7] cursor-pointer shrink-0"
-              >
-                ☰
-              </button>
               <svg width="22" height="22" class="w-[22px] h-[22px] shrink-0" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Karma Accounts Circle Logo">
                 <g transform="translate(50 50)">
                   <path d="M -2,-44 A 44,44 0 0,0 -35,28 C -25,40 -10,43 9,33 A 31,31 0 0,1 -31,1 A 31,31 0 0,1 -6,-31 C -4,-36 -3,-40 -2,-44 Z" fill="#A01C1C"/>
@@ -14067,65 +14008,9 @@
             </div>
           </header>
 
-          <!-- 3-Zone Main Split -->
+          <!-- Full-Width Voucher Workspace (Zero left sidebar; single global Anke Magic Right Rail) -->
           <div class="flex-1 flex min-h-0 overflow-hidden relative">
-            <!-- ZONE A: Left Voucher & Settings Sidebar (200px solid Charcoal Grey #333333) -->
-            <aside
-              id="av-left-sidebar"
-              aria-label="Voucher Types and Settings"
-              class="hidden md:flex fixed md:static inset-y-[48px] left-0 z-30 w-[200px] shrink-0 bg-[#333333] text-[#FDFBF7] border-r border-[#4A4A4A] flex-col justify-between overflow-y-auto"
-            >
-              <div class="p-2.5 space-y-1">
-                <div class="px-2.5 py-1.5 text-[11px] font-medium text-[#BDB6A8]">Voucher Types</div>
-                <button type="button" data-av-type="CONTRA" class="av-nav-btn w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F4:</span>
-                  <span>Contra</span>
-                </button>
-                <button type="button" data-av-type="PAYMENT" class="av-nav-btn w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F5:</span>
-                  <span>Payment</span>
-                </button>
-                <button type="button" data-av-type="RECEIPT" class="av-nav-btn w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F6:</span>
-                  <span>Receipt</span>
-                </button>
-                <button type="button" data-av-type="JOURNAL" class="av-nav-btn w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F7:</span>
-                  <span>Journal</span>
-                </button>
-                <div class="my-1.5 border-t border-[#4A4A4A]"></div>
-                <button type="button" data-av-type="SALES" class="av-nav-btn w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F8:</span>
-                  <span>Sales</span>
-                </button>
-                <button type="button" data-av-type="PURCHASE" class="av-nav-btn w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F9:</span>
-                  <span>Purchase</span>
-                </button>
-                <button type="button" data-av-type="OTHER" class="av-nav-btn w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-7 shrink-0">F10:</span>
-                  <span>Other Vouchers</span>
-                </button>
-              </div>
-
-              <div class="p-2.5 pt-3 border-t border-[#4A4A4A] space-y-1">
-                <div class="px-2.5 py-1 text-[11px] font-medium text-[#BDB6A8]">Voucher Settings</div>
-                <button type="button" id="av-btn-change-mode" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] shrink-0">Ctrl+H:</span>
-                  <span class="truncate">Change Mode</span>
-                </button>
-                <button type="button" id="av-btn-f12-config" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] shrink-0">F12:</span>
-                  <span>Configure</span>
-                </button>
-                <button type="button" id="av-btn-back-gateway" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] shrink-0">Esc:</span>
-                  <span class="truncate">Back to Gateway</span>
-                </button>
-              </div>
-            </aside>
-
-            <!-- ZONE B: Full-Canvas Open Warm Cream Voucher Workspace (100% width & height, zero narrow centered box) -->
+            <!-- Full-Canvas Open Warm Ivory Voucher Workspace -->
             <main class="flex-1 min-w-0 flex flex-col bg-[#FDFBF7] overflow-hidden">
               <!-- Full-Width Top Voucher Header Bar (1px solid #DFD8C8 divider) -->
               <div class="px-5 py-3 bg-[#F7F3EA] border-b border-[#DFD8C8] flex flex-wrap items-center justify-between gap-3 shrink-0">
@@ -14571,14 +14456,6 @@
           <!-- Top Workspace Bar (Charcoal Grey #333333) -->
           <header class="h-[48px] bg-[#333333] text-[#FDFBF7] border-b border-[#4A4A4A] px-4 flex items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
-              <button
-                type="button"
-                id="sv-mobile-sidebar-toggle"
-                aria-label="Toggle Voucher Types Menu"
-                class="md:hidden px-2 py-1 rounded bg-[#262626] border border-[#4D4D4D] text-xs font-mono text-[#FDFBF7] cursor-pointer shrink-0"
-              >
-                ☰
-              </button>
               <svg width="22" height="22" class="w-[22px] h-[22px] shrink-0" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Karma Accounts Circle Logo">
                 <g transform="translate(50 50)">
                   <path d="M -2,-44 A 44,44 0 0,0 -35,28 C -25,40 -10,43 9,33 A 31,31 0 0,1 -31,1 A 31,31 0 0,1 -6,-31 C -4,-36 -3,-40 -2,-44 Z" fill="#A01C1C"/>
@@ -14607,52 +14484,9 @@
             </div>
           </header>
 
-          <!-- 3-Zone Main Split: Left Voucher Rail + Center Sales Canvas + Right Docked Tally Selection & Quick Actions Panel -->
+          <!-- Full-Width Sales Voucher Workspace (Zero left sidebar; single global Anke Magic Right Rail) -->
           <div class="flex-1 flex min-h-0 overflow-hidden relative">
-            <!-- ZONE A: Left Voucher Types Rail (172px Charcoal #333333) -->
-            <aside
-              id="sv-left-sidebar"
-              aria-label="Voucher Types Navigation"
-              class="hidden md:flex fixed md:static inset-y-[48px] left-0 z-30 w-[172px] shrink-0 bg-[#333333] text-[#FDFBF7] border-r border-[#4A4A4A] flex-col justify-between overflow-y-auto"
-            >
-              <div class="p-2.5 space-y-1">
-                <div class="px-2 py-1.5 text-[11px] font-medium text-[#BDB6A8]">Voucher Types</div>
-                <button type="button" data-sv-nav="CONTRA" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-6 shrink-0">F4:</span>
-                  <span>Contra</span>
-                </button>
-                <button type="button" data-sv-nav="PAYMENT" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-6 shrink-0">F5:</span>
-                  <span>Payment</span>
-                </button>
-                <button type="button" data-sv-nav="RECEIPT" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-6 shrink-0">F6:</span>
-                  <span>Receipt</span>
-                </button>
-                <button type="button" data-sv-nav="JOURNAL" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-6 shrink-0">F7:</span>
-                  <span>Journal</span>
-                </button>
-                <div class="my-1.5 border-t border-[#4A4A4A]"></div>
-                <button type="button" data-sv-nav="SALES" aria-current="page" class="w-full px-2.5 py-2 rounded text-left text-xs font-bold text-[#FDFBF7] bg-[#800000] border border-[#D4AF37]/50 flex items-center gap-2 whitespace-nowrap cursor-pointer">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-6 shrink-0">F8:</span>
-                  <span>Sales</span>
-                </button>
-                <button type="button" data-sv-nav="PURCHASE" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#FDFBF7] hover:bg-[#444444] flex items-center gap-2 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] w-6 shrink-0">F9:</span>
-                  <span>Purchase</span>
-                </button>
-              </div>
-
-              <div class="p-2.5 pt-3 border-t border-[#4A4A4A] space-y-1">
-                <button type="button" id="sv-sidebar-back-btn" class="w-full px-2.5 py-2 rounded text-left text-xs font-medium text-[#D6D0C4] hover:bg-[#444444] flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors">
-                  <span class="font-mono text-[11px] text-[#D4AF37] shrink-0">Esc:</span>
-                  <span>Quit Voucher</span>
-                </button>
-              </div>
-            </aside>
-
-            <!-- ZONE B: Main Sales Voucher Canvas (Warm Cream #FDFBF7) -->
+            <!-- Main Sales Voucher Canvas (Warm Ivory #FDFBF7) -->
             <main class="flex-1 min-w-0 bg-[#FDFBF7] flex flex-col overflow-hidden">
               <!-- Voucher Strip Header (Dynamic TAX INVOICE / BILL OF SUPPLY + Mode + Invoice No + Date) -->
               <div class="px-4 py-2.5 bg-[#FFFFFF] border-b border-[#DFD8C8] flex flex-wrap items-center justify-between gap-2.5 shrink-0">

@@ -29,6 +29,8 @@ const {
   setAnkeMagicRailState,
   setAnkeMagicRailReportActions,
   setAnkeMagicRailModifier,
+  resetRailModifierState,
+  initAnkeMagicRailController,
   mountAnkeMagicRailDrawer,
   syncAnkeMagicRailDrawerState,
 } = uiKit;
@@ -356,6 +358,109 @@ test('Anke Magic Right Rail (States A, C, D): portals selection & report drawers
     } else {
       (globalThis as Record<string, unknown>).document = prevDoc;
     }
+  }
+});
+
+test('Anke Magic Right Rail: auto-resets Alt/Ctrl overlay on blur, visibilitychange, focus, and Alt+Tab', () => {
+  const attrs = new Map<string, string>();
+  const modAttrs = new Map<string, string>();
+  const makeEl = (attrMap: Map<string, string>) => ({
+    children: [] as unknown[],
+    innerHTML: '',
+    textContent: '',
+    classList: {
+      contains: () => false,
+      toggle: () => false,
+      add: () => {},
+      remove: () => {},
+    },
+    setAttribute(k: string, v: string) { attrMap.set(k, v); },
+    getAttribute(k: string) { return attrMap.get(k) ?? null; },
+    querySelectorAll: () => [],
+    appendChild() {},
+  });
+
+  const rail = makeEl(attrs);
+  const modPanel = makeEl(modAttrs);
+  const modBadge = makeEl(new Map());
+  const modContext = makeEl(new Map());
+  const modList = makeEl(new Map());
+  const slot = makeEl(new Map());
+
+  const byId = new Map<string, unknown>([
+    ['anke-right-shortcut-sidebar', rail],
+    ['anke-magic-rail-modifier', modPanel],
+    ['anke-magic-rail-mod-badge', modBadge],
+    ['anke-magic-rail-mod-context', modContext],
+    ['anke-magic-rail-mod-list', modList],
+    ['anke-magic-rail-drawer-slot', slot],
+  ]);
+
+  const winListeners = new Map<string, Set<(ev?: unknown) => void>>();
+  const docListeners = new Map<string, Set<(ev?: unknown) => void>>();
+
+  const addL = (map: Map<string, Set<(ev?: unknown) => void>>, type: string, fn: (ev?: unknown) => void) => {
+    if (!map.has(type)) map.set(type, new Set());
+    map.get(type)!.add(fn);
+  };
+  const remL = (map: Map<string, Set<(ev?: unknown) => void>>, type: string, fn: (ev?: unknown) => void) => {
+    map.get(type)?.delete(fn);
+  };
+  const emit = (map: Map<string, Set<(ev?: unknown) => void>>, type: string, ev?: unknown) => {
+    for (const fn of map.get(type) ?? []) fn(ev);
+  };
+
+  const prevWin = (globalThis as Record<string, unknown>).window;
+  const prevDoc = (globalThis as Record<string, unknown>).document;
+
+  (globalThis as Record<string, unknown>).window = {
+    addEventListener: (t: string, fn: (ev?: unknown) => void) => addL(winListeners, t, fn),
+    removeEventListener: (t: string, fn: (ev?: unknown) => void) => remL(winListeners, t, fn),
+  };
+  (globalThis as Record<string, unknown>).document = {
+    getElementById: (id: string) => byId.get(id) ?? null,
+    createElement: () => ({ ...makeEl(new Map()), addEventListener: () => {} }),
+    addEventListener: (t: string, fn: (ev?: unknown) => void) => addL(docListeners, t, fn),
+    removeEventListener: (t: string, fn: (ev?: unknown) => void) => remL(docListeners, t, fn),
+  };
+
+  const ctrl = initAnkeMagicRailController();
+  try {
+    // 1. Hold Alt -> State B activates; window blur -> resets cleanly
+    emit(winListeners, 'keydown', { key: 'Alt', altKey: true, ctrlKey: false, metaKey: false });
+    assert.equal(attrs.get('data-rail-modifier'), 'alt');
+    assert.equal(modAttrs.get('aria-hidden'), 'false');
+
+    emit(winListeners, 'blur');
+    assert.equal(attrs.get('data-rail-modifier'), 'none');
+    assert.equal(modAttrs.get('aria-hidden'), 'true');
+
+    // 2. Hold Ctrl -> document visibilitychange -> resets cleanly
+    emit(winListeners, 'keydown', { key: 'Control', altKey: false, ctrlKey: true, metaKey: false });
+    assert.equal(attrs.get('data-rail-modifier'), 'ctrl');
+
+    emit(docListeners, 'visibilitychange');
+    assert.equal(attrs.get('data-rail-modifier'), 'none');
+    assert.equal(modAttrs.get('aria-hidden'), 'true');
+
+    // 3. Alt+Tab keydown sequence -> immediately resets without getting stuck
+    emit(winListeners, 'keydown', { key: 'Alt', altKey: true, ctrlKey: false, metaKey: false });
+    assert.equal(attrs.get('data-rail-modifier'), 'alt');
+    emit(winListeners, 'keydown', { key: 'Tab', altKey: true, ctrlKey: false, metaKey: false });
+    assert.equal(attrs.get('data-rail-modifier'), 'none');
+
+    // 4. Direct resetRailModifierState() recovers even if DOM drifted
+    attrs.set('data-rail-modifier', 'alt');
+    modAttrs.set('aria-hidden', 'false');
+    resetRailModifierState();
+    assert.equal(attrs.get('data-rail-modifier'), 'none');
+    assert.equal(modAttrs.get('aria-hidden'), 'true');
+  } finally {
+    ctrl.destroy();
+    if (prevWin === undefined) delete (globalThis as Record<string, unknown>).window;
+    else (globalThis as Record<string, unknown>).window = prevWin;
+    if (prevDoc === undefined) delete (globalThis as Record<string, unknown>).document;
+    else (globalThis as Record<string, unknown>).document = prevDoc;
   }
 });
 

@@ -46,6 +46,8 @@ import {
   openAccountingVoucherScreen,
 } from '../modules/accounting-vouchers';
 import {
+  AnkeInvoiceDraft,
+  AnkeInvoiceEntryMode,
   AnkeInvoiceVoucherType,
   openSalesOrPurchaseInvoiceScreen,
 } from '../modules/sales-purchase-invoicing';
@@ -113,6 +115,8 @@ import { openRatioAnalysisScreen } from '../modules/ratio-analysis-report';
 import { openBillsOutstandingScreen } from '../modules/receivables-payables-aging';
 import { openSection43BhComplianceScreen } from '../modules/msme-section-43bh-compliance';
 import { openInterestAndReminderScreen } from '../modules/credit-limit-interest-and-reminders';
+import { openGstr1ReturnScreen } from '../modules/gst-gstr1-engine';
+import { openGstr2bImsReconciliationScreen } from '../modules/gst-gstr2b-ims-reconciliation';
 import { openSecurityRolesAndLockScreen } from '../modules/security-roles-and-lock';
 import {
   openEditLogViewer,
@@ -177,6 +181,8 @@ export type AnkeBridgeRouteId =
   | 'bills-payable'
   | 'msme-43bh-compliance'
   | 'credit-interest-reminders'
+  | 'gstr-1'
+  | 'gstr-2b-ims'
   // Configuration, Company & Period
   | 'f11-features'
   | 'company-switch'
@@ -199,6 +205,8 @@ export interface AnkeBridgeRouteParams {
   companyName?: string;
   fyKey?: string;
   date?: string;
+  initialDraft?: Partial<AnkeInvoiceDraft>;
+  initialMode?: AnkeInvoiceEntryMode;
 }
 
 export interface AnkeShortcutLikeEvent {
@@ -430,6 +438,16 @@ const MENU_ACTION_ROUTE_MAP: Readonly<Record<string, AnkeBridgeRouteId>> = {
   'interest-calculation': 'credit-interest-reminders',
   'payment-reminders': 'credit-interest-reminders',
   'balance-confirmation': 'credit-interest-reminders',
+  'gstr-1': 'gstr-1',
+  'gstr1': 'gstr-1',
+  'gst-gstr1': 'gstr-1',
+  'gstr-1-return': 'gstr-1',
+  'gstr-2b-ims': 'gstr-2b-ims',
+  'gstr-2b': 'gstr-2b-ims',
+  'gstr2b': 'gstr-2b-ims',
+  'gstr2b-ims': 'gstr-2b-ims',
+  'ims-reconciliation': 'gstr-2b-ims',
+  'gst-gstr2b': 'gstr-2b-ims',
 
   // Company, Period & Features
   'f11-features': 'f11-features',
@@ -703,6 +721,10 @@ export function resolveMagicRailContextForRoute(routeId: AnkeBridgeRouteId): Ank
       return { screenKind: 'report', screenTitle: 'MSME 43B(h)' };
     case 'credit-interest-reminders':
       return { screenKind: 'report', screenTitle: 'Interest & Reminders' };
+    case 'gstr-1':
+      return { screenKind: 'report', screenTitle: 'GSTR-1 Return' };
+    case 'gstr-2b-ims':
+      return { screenKind: 'report', screenTitle: 'GSTR-2B & IMS' };
     case 'bank-reconciliation':
       return { screenKind: 'report', screenTitle: 'Bank Reconciliation' };
     case 'cheque-register':
@@ -998,13 +1020,18 @@ export async function openAnkeBridgeRoute(
       case 'purchase': {
         const voucherType: AnkeInvoiceVoucherType =
           routeId === 'sales' ? 'F8_SALES' : 'F9_PURCHASE';
+        const mergedDraft =
+          params.initialDraft || params.date
+            ? { ...(params.initialDraft || {}), ...(params.date ? { date: params.date } : {}) }
+            : undefined;
         nextHandle = await openSalesOrPurchaseInvoiceScreen(staging, {
           companyId: ctx.companyId,
           companyName: ctx.companyName,
           voucherType,
           voucherId: params.voucherId,
+          initialMode: params.initialMode,
           fyKey: ctx.fyKey,
-          initialDraft: params.date ? { date: params.date } : undefined,
+          initialDraft: mergedDraft,
           onSaved: onSavedNotify,
           onSwitchVoucherType: (nextType) => {
             void openAnkeBridgeRoute(mapVoucherCodeToRoute(nextType));
@@ -1405,6 +1432,36 @@ export async function openAnkeBridgeRoute(
             void openAnkeBridgeRoute(mapVoucherCodeToRoute(voucherType || 'F8_SALES'), { voucherId });
           },
           onExit: onReturnGateway,
+        });
+        return commitMountedModule(nextHandle);
+      }
+      case 'gstr-1': {
+        nextHandle = await openGstr1ReturnScreen(staging, {
+          companyId: ctx.companyId,
+          companyName: ctx.companyName,
+          fyKey: ctx.fyKey,
+          onOpenVoucher: (voucherId, voucherType) => {
+            void openAnkeBridgeRoute(mapVoucherCodeToRoute(voucherType || 'F8_SALES'), { voucherId });
+          },
+          onEscape: onReturnGateway,
+        });
+        return commitMountedModule(nextHandle);
+      }
+      case 'gstr-2b-ims': {
+        nextHandle = await openGstr2bImsReconciliationScreen(staging, {
+          companyId: ctx.companyId,
+          companyName: ctx.companyName,
+          fyKey: ctx.fyKey,
+          onOpenVoucher: (voucherId, voucherType) => {
+            void openAnkeBridgeRoute(mapVoucherCodeToRoute(voucherType || 'F9_PURCHASE'), { voucherId });
+          },
+          onCreatePurchaseVoucher: (prefill) => {
+            void openAnkeBridgeRoute('purchase', {
+              initialDraft: prefill,
+              initialMode: 'ACCOUNTING_INVOICE',
+            });
+          },
+          onEscape: onReturnGateway,
         });
         return commitMountedModule(nextHandle);
       }
